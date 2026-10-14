@@ -1,0 +1,491 @@
+{
+  "schema_version": "1.0",
+  "piece_id": "1c16b4221771acd3",
+  "version_id": "original",
+  "note_count": 30,
+  "duration_seconds": 13.0,
+  "style": "neutral",
+  "key": {
+    "status": "candidate",
+    "method": "music21 duration-weighted key profile",
+    "candidates": [
+      {
+        "name": "F major",
+        "correlation": 0.8527661990862154,
+        "confidence": null
+      },
+      {
+        "name": "C major",
+        "correlation": 0.8117614789431148,
+        "confidence": null
+      },
+      {
+        "name": "d minor",
+        "correlation": 0.6320288797859076,
+        "confidence": null
+      }
+    ]
+  },
+  "tempo": {
+    "status": "unknown",
+    "bpm": null
+  },
+  "meter": {
+    "status": "unknown",
+    "value": null
+  },
+  "segments": [
+    {
+      "id": "s0000",
+      "start": 0.4876190476190476,
+      "end": 2.996658049886621,
+      "measure": null,
+      "note_ids": [
+        "n000000",
+        "n000001",
+        "n000002",
+        "n000003",
+        "n000004"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "C",
+          "common_name": "major triad",
+          "bass": "C3",
+          "pitches": [
+            "C3",
+            "C4",
+            "E4",
+            "G4",
+            "G5"
+          ],
+          "note_ids": [
+            "n000000",
+            "n000001",
+            "n000002",
+            "n000003",
+            "n000004"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0001",
+      "start": 2.996658049886621,
+      "end": 5.494087074829932,
+      "measure": null,
+      "note_ids": [
+        "n000005",
+        "n000006",
+        "n000007",
+        "n000008",
+        "n000009",
+        "n000010",
+        "n000011"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "Am",
+          "common_name": "minor triad",
+          "bass": "A2",
+          "pitches": [
+            "A2",
+            "A3",
+            "C4",
+            "E4",
+            "A4",
+            "C5",
+            "A5"
+          ],
+          "note_ids": [
+            "n000005",
+            "n000006",
+            "n000007",
+            "n000008",
+            "n000009",
+            "n000010",
+            "n000011"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0002",
+      "start": 5.494087074829932,
+      "end": 6.470609070294785,
+      "measure": null,
+      "note_ids": [
+        "n000012",
+        "n000013",
+        "n000014",
+        "n000015",
+        "n000016",
+        "n000017",
+        "n000018",
+        "n000019"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "F",
+          "common_name": "major triad",
+          "bass": "F2",
+          "pitches": [
+            "F2",
+            "F3",
+            "C4",
+            "F4",
+            "A4",
+            "C5",
+            "F5",
+            "A5"
+          ],
+          "note_ids": [
+            "n000012",
+            "n000013",
+            "n000014",
+            "n000015",
+            "n000016",
+            "n000017",
+            "n000018",
+            "n000019"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0003",
+      "start": 6.470609070294785,
+      "end": 7.981190022675737,
+      "measure": null,
+      "note_ids": [
+        "n000020"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "F",
+          "common_name": "major triad",
+          "bass": "F2",
+          "pitches": [
+            "F2",
+            "F3",
+            "C4",
+            "F4",
+            "A4",
+            "C5"
+          ],
+          "note_ids": [
+            "n000013",
+            "n000015",
+            "n000016",
+            "n000017",
+            "n000018",
+            "n000020"
+          ],
+          "basis": "onsets_plus_sustained",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0004",
+      "start": 7.981190022675737,
+      "end": 9.629806802721088,
+      "measure": null,
+      "note_ids": [
+        "n000021",
+        "n000022",
+        "n000023",
+        "n000024",
+        "n000025",
+        "n000026",
+        "n000027"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "G",
+          "common_name": "major triad",
+          "bass": "G2",
+          "pitches": [
+            "G2",
+            "G3",
+            "B3",
+            "D4",
+            "G4",
+            "G5",
+            "D6"
+          ],
+          "note_ids": [
+            "n000021",
+            "n000022",
+            "n000023",
+            "n000024",
+            "n000025",
+            "n000026",
+            "n000027"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0005",
+      "start": 9.629806802721088,
+      "end": 9.850396371882086,
+      "measure": null,
+      "note_ids": [
+        "n000028"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "G",
+          "common_name": "major triad",
+          "bass": "G2",
+          "pitches": [
+            "G2",
+            "G3",
+            "B3",
+            "D4",
+            "G4"
+          ],
+          "note_ids": [
+            "n000021",
+            "n000025",
+            "n000026",
+            "n000027",
+            "n000028"
+          ],
+          "basis": "onsets_plus_sustained",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0006",
+      "start": 9.850396371882086,
+      "end": 9.967780045351475,
+      "measure": null,
+      "note_ids": [
+        "n000029"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "G",
+          "common_name": "major triad",
+          "bass": "G2",
+          "pitches": [
+            "G2",
+            "B3",
+            "D4",
+            "G4"
+          ],
+          "note_ids": [
+            "n000025",
+            "n000026",
+            "n000027",
+            "n000029"
+          ],
+          "basis": "onsets_plus_sustained",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    }
+  ],
+  "outer_voice_candidates": [
+    {
+      "start": 0.4876190476190476,
+      "top_note_id": "n000000",
+      "bottom_note_id": "n000001",
+      "top": "G5",
+      "bottom": "C3",
+      "confirmed": false
+    },
+    {
+      "start": 2.996658049886621,
+      "top_note_id": "n000009",
+      "bottom_note_id": "n000005",
+      "top": "A5",
+      "bottom": "A2",
+      "confirmed": false
+    },
+    {
+      "start": 5.494087074829932,
+      "top_note_id": "n000012",
+      "bottom_note_id": "n000013",
+      "top": "A5",
+      "bottom": "F2",
+      "confirmed": false
+    },
+    {
+      "start": 6.470609070294785,
+      "top_note_id": "n000020",
+      "bottom_note_id": "n000020",
+      "top": "F3",
+      "bottom": "F3",
+      "confirmed": false
+    },
+    {
+      "start": 7.981190022675737,
+      "top_note_id": "n000023",
+      "bottom_note_id": "n000021",
+      "top": "D6",
+      "bottom": "G2",
+      "confirmed": false
+    },
+    {
+      "start": 9.629806802721088,
+      "top_note_id": "n000028",
+      "bottom_note_id": "n000028",
+      "top": "G3",
+      "bottom": "G3",
+      "confirmed": false
+    },
+    {
+      "start": 9.850396371882086,
+      "top_note_id": "n000029",
+      "bottom_note_id": "n000029",
+      "top": "G2",
+      "bottom": "G2",
+      "confirmed": false
+    }
+  ],
+  "motif_candidates": [],
+  "review_flags": [
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000000"
+      ],
+      "start": 0.4876190476190476,
+      "end": 0.7198185941043084,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000006"
+      ],
+      "start": 2.996658049886621,
+      "end": 3.1359777777777778,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000009"
+      ],
+      "start": 2.996658049886621,
+      "end": 3.542326984126984,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000011"
+      ],
+      "start": 3.0082680272108844,
+      "end": 4.135719727891156,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000012"
+      ],
+      "start": 5.494087074829932,
+      "end": 5.807556462585034,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000014"
+      ],
+      "start": 5.505697052154195,
+      "end": 5.9946,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000018"
+      ],
+      "start": 5.505697052154195,
+      "end": 6.482219047619048,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000019"
+      ],
+      "start": 5.505697052154195,
+      "end": 6.180359637188209,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000020"
+      ],
+      "start": 6.470609070294785,
+      "end": 6.7260285714285715,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000022"
+      ],
+      "start": 7.981190022675737,
+      "end": 8.701008616780046,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000023"
+      ],
+      "start": 7.981190022675737,
+      "end": 8.155339682539681,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000024"
+      ],
+      "start": 7.992799999999999,
+      "end": 9.200237641723355,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    },
+    {
+      "kind": "transcription_review",
+      "note_ids": [
+        "n000028"
+      ],
+      "start": 9.629806802721088,
+      "end": 9.850396371882086,
+      "message": "较低模型激活；先核对录音，不据此判断弹错或自动改音。"
+    }
+  ],
+  "limitations": [
+    "Onset groups use an 80 ms tolerance; not measures or confirmed harmonic rhythm",
+    "Highest/lowest notes are outer-voice candidates, not confirmed melody/bass or hand assignments",
+    "Sustained notes can reflect pedal resonance; arpeggio harmony and phrase/form detection are not resolved",
+    "Chord names are symbolic candidates; spelling may be enharmonically ambiguous"
+  ]
+}

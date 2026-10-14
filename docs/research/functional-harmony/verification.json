@@ -1,0 +1,154 @@
+{
+  "stage": "0.5-B",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "secondary: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "secondary: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "secondary: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "secondary: degree V",
+      "passed": true
+    },
+    {
+      "name": "secondary: tension and chromatic evidence",
+      "passed": true
+    },
+    {
+      "name": "secondary: report.md",
+      "passed": true
+    },
+    {
+      "name": "secondary: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "borrowed: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "borrowed: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "borrowed: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "borrowed: Fm retained",
+      "passed": true
+    },
+    {
+      "name": "borrowed: report.md",
+      "passed": true
+    },
+    {
+      "name": "borrowed: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: unknown despite key profile",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: report.md",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "multiple: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "multiple: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "multiple: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "multiple: C and A minor retained",
+      "passed": true
+    },
+    {
+      "name": "multiple: report.md",
+      "passed": true
+    },
+    {
+      "name": "multiple: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "protected: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: analysis identical",
+      "passed": true
+    },
+    {
+      "name": "protected: complete piece including grid labels locks constraints unchanged",
+      "passed": true
+    },
+    {
+      "name": "protected: MIDI byte identical",
+      "passed": true
+    },
+    {
+      "name": "protected: functional locations use harmony grid",
+      "passed": true
+    },
+    {
+      "name": "reload: complete piece including grid labels locks constraints unchanged",
+      "passed": true
+    },
+    {
+      "name": "reload: MIDI byte identical",
+      "passed": true
+    },
+    {
+      "name": "reload: functional locations use harmony grid",
+      "passed": true
+    },
+    {
+      "name": "original protected source hash unchanged",
+      "passed": true
+    }
+  ],
+  "output": "C:\\Users\\29227\\Desktop\\piano\\work\\0.5-B\\trial-1",
+  "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.4-C\\trial-1\\constrained\\piece.json",
+  "source_sha256": "2528c24be0cfcdbb73123311addda807a608ed2f9ce0eddd232abf44f83b79f0",
+  "baseline_midi_sha256": "1c7bd2dd3ad6eb317ce45d58393a740b96f6f311f470b5be0b6db267855a5436",
+  "limits": [
+    "Synthetic examples only; real harmonic accuracy unverified",
+    "No audio inference, user sample parsing, or user label confirmation"
+  ]
+}

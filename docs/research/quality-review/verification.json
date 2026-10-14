@@ -1,0 +1,215 @@
+{
+  "status": "passed",
+  "pieces_checked": 22,
+  "rules_version": "0.2-D.1",
+  "rules_sha256": "3d156e85356b7bd7e0dd6cd6b6d0c94f523ba4f8ea055b26a9b9f39b7c562cad",
+  "accuracy": "not evaluated; heuristic flags are not error labels",
+  "results": [
+    {
+      "sample": "arpeggios--basic-pitch",
+      "source_sha256": "e35eadde522149b38c436bfe56bee803cf2f91f6ff9a9b1da56a163cb2b87e7b",
+      "notes": 37,
+      "flags": {
+        "transcription_review": 14
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "arpeggios--transkun",
+      "source_sha256": "b865a450beab14b2e225b835db28e6523bcbd65bd58f57462ea3430d94022c4e",
+      "notes": 16,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "block_chords--basic-pitch",
+      "source_sha256": "426d180e3a0f00675b4979b6cc0cf46a64ebac0613994c1a11d9f17d2ecb47df",
+      "notes": 30,
+      "flags": {
+        "transcription_review": 13
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "block_chords--transkun",
+      "source_sha256": "d0f2614935acfb08d9da1e3be770d2a710d7dd326b56e76393e89a3b2cbd2a26",
+      "notes": 15,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "extended_chords--basic-pitch",
+      "source_sha256": "5950e7ecaf1ac4d29bed1ad60bddd5938812a42c3eea3ac79688cacdecf667e4",
+      "notes": 25,
+      "flags": {
+        "transcription_review": 6
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "extended_chords--transkun",
+      "source_sha256": "c51d65f9416308139b102226051c173346fb17f0e777042678b5b699e63ea1c2",
+      "notes": 19,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "incomplete_idea--basic-pitch",
+      "source_sha256": "bdaf41f8ae0576d206aa384c14670d51450a65ee895e0b80271380922dc8a4a3",
+      "notes": 6,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "incomplete_idea--transkun",
+      "source_sha256": "2b227f1509bda721775ccbda22a482cd69e9b765cdfa040c3f50d404dc5a92fc",
+      "notes": 5,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "intentional_altered_note--basic-pitch",
+      "source_sha256": "4f999ec2987f359c5924a28b02ebcdaf5eb9faa11e1bb9d7820a3c8e5649d969",
+      "notes": 12,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "intentional_altered_note--transkun",
+      "source_sha256": "fdea7804b00fc240ebfad2f65f4a25b278b3821d89c2a22372b51d14ba7956c6",
+      "notes": 12,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "melody_accompaniment--basic-pitch",
+      "source_sha256": "5919d28dcadc2edf00f5f9d3bc7ec63cd05e7f363916d0e643c24b4dfb2773d9",
+      "notes": 20,
+      "flags": {
+        "transcription_review": 3
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "melody_accompaniment--transkun",
+      "source_sha256": "788e56d455545b188c7f18a85b2f93d2541182bffdc8f8fbe9a2a066ae2349eb",
+      "notes": 15,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "noise_added--basic-pitch",
+      "source_sha256": "3cd7ae4615ac06f59134a20aa429c4047e24c3e2ce0e5a314070b49dbcdaba49",
+      "notes": 17,
+      "flags": {
+        "transcription_review": 1
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "noise_added--transkun",
+      "source_sha256": "690c52356d17c9ea3a883929df724f105f3058d48851f5b84f230d6e7116abc2",
+      "notes": 16,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "pedal_like_decay--basic-pitch",
+      "source_sha256": "07f27f52212a8e2128a14b805f0ef39a45156228c30a62b8652c11a1a8244183",
+      "notes": 33,
+      "flags": {
+        "transcription_review": 15
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "pedal_like_decay--transkun",
+      "source_sha256": "2a55fe9850f81bfcc0ad7c7d84c40db45ae2bef26309fd9449f80cdd458c272f",
+      "notes": 12,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "real_pistachio_15s--basic-pitch",
+      "source_sha256": "2c07bbda789ee7ae5b56d655598d35b89971702258f53c204e7ed99b480342a8",
+      "notes": 115,
+      "flags": {
+        "transcription_review": 58
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "real_pistachio_15s--transkun",
+      "source_sha256": "221ad00ead54de62506075c439a1a5bc0506a33af5283b4063b6c2f72a83e610",
+      "notes": 100,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "rubato--basic-pitch",
+      "source_sha256": "18337a44b5085cd68e5f8e99a7c9df9a3353950fc35de8faffef6689be84eb14",
+      "notes": 15,
+      "flags": {
+        "transcription_review": 2
+      },
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "rubato--transkun",
+      "source_sha256": "836ae24e2f06e95ffb952af9b1345cf9543ec9cfb35ecaeaa2803659c1e241c1",
+      "notes": 12,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "single_melody--basic-pitch",
+      "source_sha256": "036bd806fca5fe8b618310fbc309f1955fbd0b85eedbed05c62f2bf2951a15f7",
+      "notes": 12,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    },
+    {
+      "sample": "single_melody--transkun",
+      "source_sha256": "800d51d74ba0e1b18fdac8cd5c3ef522fef9e85441df3d07d78e03e381162202",
+      "notes": 11,
+      "flags": {},
+      "piece_unchanged": true,
+      "midi_bytes_unchanged": true
+    }
+  ],
+  "audio_smoke": [
+    {
+      "folder": "default-audio-1",
+      "backend": "basic-pitch",
+      "notes": 30,
+      "notes_pedals_and_midi_unchanged_from_C": true
+    },
+    {
+      "folder": "transkun-audio-1",
+      "backend": "transkun",
+      "notes": 15,
+      "notes_pedals_and_midi_unchanged_from_C": true
+    }
+  ]
+}

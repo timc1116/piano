@@ -1,0 +1,170 @@
+{
+  "stage": "0.5-C",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "motions: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "motions: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "motions: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "motions: hand-calculated sequence",
+      "passed": true
+    },
+    {
+      "name": "motions: common semitone and leap",
+      "passed": true
+    },
+    {
+      "name": "motions: no confirmed selection",
+      "passed": true
+    },
+    {
+      "name": "motions: report.md",
+      "passed": true
+    },
+    {
+      "name": "motions: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "crossing: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "crossing: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "crossing: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "crossing: remains unknown",
+      "passed": true
+    },
+    {
+      "name": "crossing: no confirmed selection",
+      "passed": true
+    },
+    {
+      "name": "crossing: report.md",
+      "passed": true
+    },
+    {
+      "name": "crossing: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "multi_inner: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "multi_inner: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "multi_inner: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "multi inner: all alternatives retained",
+      "passed": true
+    },
+    {
+      "name": "multi_inner: no confirmed selection",
+      "passed": true
+    },
+    {
+      "name": "multi_inner: report.md",
+      "passed": true
+    },
+    {
+      "name": "multi_inner: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "unknown: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "unknown: piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "unknown: source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "unknown: no forced pairs",
+      "passed": true
+    },
+    {
+      "name": "unknown: no confirmed selection",
+      "passed": true
+    },
+    {
+      "name": "unknown: report.md",
+      "passed": true
+    },
+    {
+      "name": "unknown: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "protected: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: full analysis identical",
+      "passed": true
+    },
+    {
+      "name": "protected: complete protected piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "protected: MIDI byte identical",
+      "passed": true
+    },
+    {
+      "name": "protected: edge positions use source note grid",
+      "passed": true
+    },
+    {
+      "name": "reload: complete protected piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "reload: MIDI byte identical",
+      "passed": true
+    },
+    {
+      "name": "reload: edge positions use source note grid",
+      "passed": true
+    },
+    {
+      "name": "protected original hash unchanged",
+      "passed": true
+    }
+  ],
+  "output": "C:\\Users\\29227\\Desktop\\piano\\work\\0.5-C\\trial-1",
+  "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.4-C\\trial-1\\constrained\\piece.json",
+  "source_sha256": "2528c24be0cfcdbb73123311addda807a608ed2f9ce0eddd232abf44f83b79f0",
+  "baseline_midi_sha256": "1c7bd2dd3ad6eb317ce45d58393a740b96f6f311f470b5be0b6db267855a5436",
+  "limits": [
+    "Synthetic examples and simulated labels only; real accuracy unverified",
+    "No audio inference, sample parsing, or actual user label confirmation"
+  ]
+}

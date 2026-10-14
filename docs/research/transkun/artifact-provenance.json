@@ -1,0 +1,22 @@
+{
+  "source": "https://pypi.org/project/transkun/2.0.1/",
+  "files": [
+    {
+      "path": ".venv-transkun\\Lib\\site-packages\\transkun\\pretrained\\2.0.pt",
+      "bytes": 56408978,
+      "sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c"
+    },
+    {
+      "path": ".venv-transkun\\Lib\\site-packages\\transkun\\pretrained\\2.0.conf",
+      "bytes": 782,
+      "sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6"
+    },
+    {
+      "path": "work\\0.2-B\\transkun-2.0.1-py3-none-any.whl",
+      "bytes": 50758783,
+      "sha256": "7d7f5bf88b0d21f7da0415b089cff3bcbcbdda04e1a3c9719964947942c859fe"
+    }
+  ],
+  "license": "Package includes MIT LICENSE; no separate checkpoint license found. Local evaluation only; no checkpoint redistribution.",
+  "ncls": "0.0.68 official CPython 3.11 Windows wheel; satisfies unconstrained upstream requirement"
+}

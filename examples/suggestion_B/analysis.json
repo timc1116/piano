@@ -1,0 +1,229 @@
+{
+  "schema_version": "1.0",
+  "piece_id": "7673f417d740bba6",
+  "version_id": "revision-673dfa366559",
+  "note_count": 16,
+  "duration_seconds": 9.8,
+  "style": "neutral",
+  "key": {
+    "status": "candidate",
+    "method": "music21 duration-weighted key profile",
+    "candidates": [
+      {
+        "name": "C major",
+        "correlation": 0.8735536487203025,
+        "confidence": null
+      },
+      {
+        "name": "a minor",
+        "correlation": 0.7738898242508467,
+        "confidence": null
+      },
+      {
+        "name": "F major",
+        "correlation": 0.7436618660153791,
+        "confidence": null
+      }
+    ]
+  },
+  "tempo": {
+    "status": "midi_encoding_only",
+    "bpm": null,
+    "source_map": [
+      {
+        "time": 0.0,
+        "bpm": 120.0
+      }
+    ]
+  },
+  "meter": {
+    "status": "source_midi",
+    "value": [
+      {
+        "time": 0.0,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ]
+  },
+  "segments": [
+    {
+      "id": "s0000",
+      "start": 0.5,
+      "end": 3.0,
+      "measure": null,
+      "note_ids": [
+        "n000000",
+        "n000001",
+        "n000002",
+        "n000003"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "C",
+          "common_name": "major triad",
+          "bass": "C3",
+          "pitches": [
+            "C3",
+            "C4",
+            "E4",
+            "G4"
+          ],
+          "note_ids": [
+            "n000000",
+            "n000001",
+            "n000002",
+            "n000003"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0001",
+      "start": 3.0,
+      "end": 5.5,
+      "measure": null,
+      "note_ids": [
+        "n000004",
+        "n000005",
+        "n000006",
+        "n000007"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "Am",
+          "common_name": "minor triad",
+          "bass": "A2",
+          "pitches": [
+            "A2",
+            "C4",
+            "E4",
+            "A4"
+          ],
+          "note_ids": [
+            "n000004",
+            "n000005",
+            "n000006",
+            "n000007"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0002",
+      "start": 5.5,
+      "end": 8.0,
+      "measure": null,
+      "note_ids": [
+        "n000008",
+        "n000009",
+        "n000010",
+        "n000011"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "Chord Symbol Cannot Be Identified",
+          "common_name": "incomplete major-seventh chord",
+          "bass": "F2",
+          "pitches": [
+            "F2",
+            "E4",
+            "F4",
+            "A4"
+          ],
+          "note_ids": [
+            "n000008",
+            "n000009",
+            "n000010",
+            "n000011"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    },
+    {
+      "id": "s0003",
+      "start": 8.0,
+      "end": 9.8,
+      "measure": null,
+      "note_ids": [
+        "n000012",
+        "n000013",
+        "n000014",
+        "n000015"
+      ],
+      "chord_candidates": [
+        {
+          "symbol": "G",
+          "common_name": "major triad",
+          "bass": "G2",
+          "pitches": [
+            "G2",
+            "B3",
+            "D4",
+            "G4"
+          ],
+          "note_ids": [
+            "n000012",
+            "n000013",
+            "n000014",
+            "n000015"
+          ],
+          "basis": "new_onsets",
+          "confidence": null,
+          "status": "candidate"
+        }
+      ]
+    }
+  ],
+  "outer_voice_candidates": [
+    {
+      "start": 0.5,
+      "top_note_id": "n000003",
+      "bottom_note_id": "n000000",
+      "top": "G4",
+      "bottom": "C3",
+      "confirmed": false
+    },
+    {
+      "start": 3.0,
+      "top_note_id": "n000007",
+      "bottom_note_id": "n000004",
+      "top": "A4",
+      "bottom": "A2",
+      "confirmed": false
+    },
+    {
+      "start": 5.5,
+      "top_note_id": "n000011",
+      "bottom_note_id": "n000008",
+      "top": "A4",
+      "bottom": "F2",
+      "confirmed": false
+    },
+    {
+      "start": 8.0,
+      "top_note_id": "n000015",
+      "bottom_note_id": "n000012",
+      "top": "G4",
+      "bottom": "G2",
+      "confirmed": false
+    }
+  ],
+  "motif_candidates": [],
+  "review_flags": [],
+  "limitations": [
+    "Onset groups use an 80 ms tolerance; not measures or confirmed harmonic rhythm",
+    "Highest/lowest notes are outer-voice candidates, not confirmed melody/bass or hand assignments",
+    "Sustained notes can reflect pedal resonance; arpeggio harmony and phrase/form detection are not resolved",
+    "Chord names are symbolic candidates; spelling may be enharmonically ambiguous"
+  ]
+}

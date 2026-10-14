@@ -1,0 +1,16 @@
+{
+  "python": "3.9.7 (tags/v3.9.7:1016ef3, Aug 30 2021, 20:19:38) [MSC v.1929 64 bit (AMD64)]",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "mir_eval": "0.8.2",
+  "pretty_midi": "0.2.10",
+  "numpy": "1.26.4",
+  "files_sha256": {
+    "scripts/compare_backends.py": "84b625dfbec3f7ee4437781f547fe1f50bab9a147f93c6eaad2b9bfcca8f6347",
+    "scripts/benchmark.py": "306425c57263936f273c097aef67707af31dbceb5ba8deaaf83e88f3cd7cc276",
+    "scripts/verify_backend_comparison.py": "6637a37471f15fee3b19c6ad60da3c291f819f6b8fd92f54e1d9298685a2a68a",
+    "scripts/verify_transkun_trial.py": "888749ebc0c3fb08eaeb55478d68d2780bf7afbd503b4759e571ec439d4e0efb",
+    "scripts/report_backend_comparison.py": "119d99cb6b508344b7b9004d38e9388fed2f66b66aacee010ade9901bde475ca",
+    "requirements-windows-py39.lock.txt": "5ae16adad6b212d0dc1af2a49460c84a760fbcaed49047ce5c32ff1c62684f65",
+    "requirements-transkun-windows-py311.lock.txt": "1108396f7cdd0d39f74aaf64618f324e8f0cd4df7845c5a31826477781e54df0"
+  }
+}

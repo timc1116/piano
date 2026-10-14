@@ -1,0 +1,279 @@
+{
+  "schema_version": "1.0",
+  "piece_id": "7673f417d740bba6",
+  "version_id": "revision-673dfa366559",
+  "parent_version": "original",
+  "source": {
+    "path": "C:\\Users\\29227\\Desktop\\piano\\examples\\fixtures\\block_chords.mid",
+    "sha256": "7673f417d740bba625313faac7ef8ae8f82a141e2b56a5b7b76348abd1e6451b"
+  },
+  "engine": {
+    "name": "midi-import",
+    "library_version": "0.2.10"
+  },
+  "duration_seconds": 9.8,
+  "notes": [
+    {
+      "id": "n000000",
+      "pitch": 48,
+      "start": 0.5,
+      "end": 2.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000001",
+      "pitch": 60,
+      "start": 0.5,
+      "end": 2.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000002",
+      "pitch": 64,
+      "start": 0.5,
+      "end": 2.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000003",
+      "pitch": 67,
+      "start": 0.5,
+      "end": 2.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000004",
+      "pitch": 45,
+      "start": 3.0,
+      "end": 4.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000005",
+      "pitch": 60,
+      "start": 3.0,
+      "end": 4.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000006",
+      "pitch": 64,
+      "start": 3.0,
+      "end": 4.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000007",
+      "pitch": 69,
+      "start": 3.0,
+      "end": 4.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000008",
+      "pitch": 41,
+      "start": 5.5,
+      "end": 7.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000009",
+      "pitch": 64,
+      "start": 5.5,
+      "end": 7.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "explicit_revision",
+      "program": 0
+    },
+    {
+      "id": "n000010",
+      "pitch": 65,
+      "start": 5.5,
+      "end": 7.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000011",
+      "pitch": 69,
+      "start": 5.5,
+      "end": 7.3,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000012",
+      "pitch": 43,
+      "start": 8.0,
+      "end": 9.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000013",
+      "pitch": 59,
+      "start": 8.0,
+      "end": 9.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000014",
+      "pitch": 62,
+      "start": 8.0,
+      "end": 9.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    },
+    {
+      "id": "n000015",
+      "pitch": 67,
+      "start": 8.0,
+      "end": 9.8,
+      "velocity": 85,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    }
+  ],
+  "pedals": [],
+  "tempo": {
+    "status": "midi_encoding_only",
+    "bpm": null,
+    "source_map": [
+      {
+        "time": 0.0,
+        "bpm": 120.0
+      }
+    ]
+  },
+  "meter": {
+    "status": "source_midi",
+    "value": [
+      {
+        "time": 0.0,
+        "numerator": 4,
+        "denominator": 4
+      }
+    ]
+  },
+  "warnings": [
+    "MIDI tempo metadata is not an audio tempo estimate; source MIDI accuracy is not independently verified",
+    "Explicit note edits applied; playability and preservation of unconfirmed voices require review"
+  ],
+  "preferences": {
+    "style": "neutral",
+    "preserve_original_idea": true
+  },
+  "revision": {
+    "plan": {
+      "description": "Harmony color: change F-chord inner C4 to E4, yielding Fmaj7(no5); preserve bass and top notes.",
+      "locked_note_ids": [
+        "n000000",
+        "n000003",
+        "n000004",
+        "n000007",
+        "n000008",
+        "n000011",
+        "n000012",
+        "n000015"
+      ],
+      "edits": [
+        {
+          "note_id": "n000009",
+          "set": {
+            "pitch": 64
+          }
+        }
+      ]
+    },
+    "playability": "not_verified",
+    "style": "neutral"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "piece_id": "7673f417d740bba6",
+  "original": "original",
+  "revised": "revision-f555d3748f74",
+  "changes": [
+    {
+      "note_id": "n000008",
+      "before": {
+        "pitch": 41,
+        "start": 5.5,
+        "end": 7.3,
+        "velocity": 85
+      },
+      "after": {
+        "pitch": 41,
+        "start": 5.5,
+        "end": 7.1,
+        "velocity": 85
+      }
+    },
+    {
+      "note_id": "n000009",
+      "before": {
+        "pitch": 60,
+        "start": 5.5,
+        "end": 7.3,
+        "velocity": 85
+      },
+      "after": {
+        "pitch": 60,
+        "start": 5.5,
+        "end": 7.1,
+        "velocity": 85
+      }
+    },
+    {
+      "note_id": "n000010",
+      "before": {
+        "pitch": 65,
+        "start": 5.5,
+        "end": 7.3,
+        "velocity": 85
+      },
+      "after": {
+        "pitch": 65,
+        "start": 5.5,
+        "end": 7.1,
+        "velocity": 85
+      }
+    },
+    {
+      "note_id": "n000011",
+      "before": {
+        "pitch": 69,
+        "start": 5.5,
+        "end": 7.3,
+        "velocity": 85
+      },
+      "after": {
+        "pitch": 69,
+        "start": 5.5,
+        "end": 7.1,
+        "velocity": 85
+      }
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "scope": "Known synthetic MIDI fixtures and saved 24-note reference; simulated user approval only",
+  "real_accuracy_evaluated": false,
+  "fixtures": {
+    "single_melody": {
+      "notes": 4,
+      "strands": 1,
+      "ambiguous_links": 0,
+      "source_unchanged": true,
+      "draft_rejected": true,
+      "output_overwrite_rejected": true,
+      "accept_reload_midi_verified": true
+    },
+    "melody_accompaniment": {
+      "notes": 8,
+      "strands": 2,
+      "ambiguous_links": 0,
+      "source_unchanged": true,
+      "draft_rejected": true,
+      "output_overwrite_rejected": true,
+      "accept_reload_midi_verified": true
+    },
+    "crossing": {
+      "notes": 8,
+      "strands": 8,
+      "ambiguous_links": 12,
+      "source_unchanged": true,
+      "draft_rejected": true,
+      "output_overwrite_rejected": true,
+      "accept_reload_midi_verified": false
+    },
+    "hand_overlap": {
+      "notes": 8,
+      "strands": 8,
+      "ambiguous_links": 12,
+      "source_unchanged": true,
+      "draft_rejected": true,
+      "output_overwrite_rejected": true,
+      "accept_reload_midi_verified": false
+    }
+  },
+  "saved_reference": {
+    "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.4-A\\trial-2\\tagged\\piece.json",
+    "sha256": "95a5fdb7d0ed031d0e8a1e08863c66f56f7abe261757a873c2e999183c51ed85",
+    "notes": 24,
+    "piece_annotations_locks_grid_unchanged": true,
+    "midi_bytes_equal": true,
+    "analysis_candidates_equal": true
+  }
+}

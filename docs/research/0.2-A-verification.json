@@ -1,0 +1,26 @@
+{
+  "status": "passed",
+  "audio_notes": 30,
+  "midi_notes": 16,
+  "audio_fields_exactly_match_v01": true,
+  "explicit_matches_default": true,
+  "midi_timing_tolerance_seconds": 0.001,
+  "unknown_meter_preserved": true,
+  "python": "3.9.7 (tags/v3.9.7:1016ef3, Aug 30 2021, 20:19:38) [MSC v.1929 64 bit (AMD64)]",
+  "commands": {
+    "legacy_audio": [
+      "analyze",
+      "C:\\Users\\29227\\Desktop\\piano\\examples\\fixtures\\block_chords.wav"
+    ],
+    "explicit_audio": [
+      "analyze",
+      "C:\\Users\\29227\\Desktop\\piano\\examples\\fixtures\\block_chords.wav",
+      "--backend",
+      "basic-pitch"
+    ],
+    "legacy_midi": [
+      "analyze",
+      "C:\\Users\\29227\\Desktop\\piano\\examples\\fixtures\\block_chords.mid"
+    ]
+  }
+}

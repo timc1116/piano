@@ -1,0 +1,114 @@
+{
+  "stage": "0.5-A",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "block: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "block: source representation unchanged",
+      "passed": true
+    },
+    {
+      "name": "block: five windows",
+      "passed": true
+    },
+    {
+      "name": "block: expected exact chords",
+      "passed": true
+    },
+    {
+      "name": "block: nonchord alternative retained",
+      "passed": true
+    },
+    {
+      "name": "arpeggio: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "arpeggio: source representation unchanged",
+      "passed": true
+    },
+    {
+      "name": "arpeggio: five windows",
+      "passed": true
+    },
+    {
+      "name": "arpeggio: expected exact chords",
+      "passed": true
+    },
+    {
+      "name": "arpeggio: nonchord alternative retained",
+      "passed": true
+    },
+    {
+      "name": "block/arpeggio: same candidate sets",
+      "passed": true
+    },
+    {
+      "name": "sustain-pedal: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "sustain separated from pedal",
+      "passed": true
+    },
+    {
+      "name": "pedal same track only",
+      "passed": true
+    },
+    {
+      "name": "pedal source untouched",
+      "passed": true
+    },
+    {
+      "name": "protected-reference: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "protected reference: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "protected reference: MIDI bytes unchanged",
+      "passed": true
+    },
+    {
+      "name": "reload-reference: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: identical analysis",
+      "passed": true
+    },
+    {
+      "name": "reload: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "reload: MIDI bytes unchanged",
+      "passed": true
+    },
+    {
+      "name": "original source hash unchanged",
+      "passed": true
+    },
+    {
+      "name": "report.md: harmonic evidence and protection visible",
+      "passed": true
+    },
+    {
+      "name": "critique_context.md: harmonic evidence and protection visible",
+      "passed": true
+    }
+  ],
+  "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.4-C\\trial-1\\constrained\\piece.json",
+  "source_sha256": "2528c24be0cfcdbb73123311addda807a608ed2f9ce0eddd232abf44f83b79f0",
+  "baseline_midi_sha256": "1c7bd2dd3ad6eb317ce45d58393a740b96f6f311f470b5be0b6db267855a5436",
+  "output": "C:\\Users\\29227\\Desktop\\piano\\work\\0.5-A\\trial-1",
+  "limits": [
+    "Synthetic reference only; no real transcription accuracy claim",
+    "No user sample correspondence assumed; no audio transcription or label confirmation performed"
+  ]
+}

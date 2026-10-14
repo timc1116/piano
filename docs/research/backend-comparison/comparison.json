@@ -1,0 +1,1245 @@
+{
+  "protocol": {
+    "version": 1,
+    "onset_tolerance_seconds": 0.05,
+    "pitch_tolerance_cents": 50,
+    "offset_metrics": null,
+    "pedal_metrics": null,
+    "reason": "Synthetic decay is not key release or physical pedal ground truth; real audio has no reference.",
+    "timing": "Fresh CLI process per job, wall time includes decode/model loading/analysis/export; local CPU.",
+    "inputs": {
+      "single_melody": {
+        "audio_sha256": "fdbb725d09025a15a25fec50c5e4a96d98f2cccaf5ba97ea2ec09b31ff9d3f25",
+        "reference_sha256": "6b8a67d60bccd289c796114d84306289499bcd78038298ff06bf65909de0ceba"
+      },
+      "block_chords": {
+        "audio_sha256": "1c16b4221771acd364bd08d4e5c8991929eafc6aac38951d55a4b119d9434703",
+        "reference_sha256": "7673f417d740bba625313faac7ef8ae8f82a141e2b56a5b7b76348abd1e6451b"
+      },
+      "arpeggios": {
+        "audio_sha256": "7e0784631ba110a079d6eba7b901ce1be9c0f290c770012ad85e87428f2b2ed8",
+        "reference_sha256": "9d855669303da3c68b021a6ead426e44970dde30db72fa74bea5d2760c3f54c5"
+      },
+      "melody_accompaniment": {
+        "audio_sha256": "926654e6337be2dbf1fcc9e82e5e69df75ef9ffdd3f68a11e5b2ceb3f6df5c68",
+        "reference_sha256": "0f85505f12614dc7dc86d43fded8e113cc1e929d086d3e3777d5bb6cc2ff38b9"
+      },
+      "pedal_like_decay": {
+        "audio_sha256": "248d3a6ad0d93467f7f8da87b1ac30ec5b696cd71f73abc7dd49254953a79f0d",
+        "reference_sha256": "d2e0b979cea5dcd69e76899532a7d3b465ecccb1bdd90a1ecb704d966586cf0f"
+      },
+      "rubato": {
+        "audio_sha256": "585c7d8429c5633e146c3e8a537c072429a6d69f39f8866c888243162d3ef3fd",
+        "reference_sha256": "d02d60008c68d991268996057be495c0db8b57b7be6358eb75316a9a1eb6a345"
+      },
+      "extended_chords": {
+        "audio_sha256": "4905869f1327b3d908a5c2aa62f172734acdfc3838c7d1090a850700338a5724",
+        "reference_sha256": "c369a51aaf8acf1d2832fd4b58e6abd42885305e67cbbfc16e219a9c89f25fc0"
+      },
+      "noise_added": {
+        "audio_sha256": "a7b8e1f5205a364c0bf6960efa9fcda6d3a784a96f89d46db7ec23d12c93756e",
+        "reference_sha256": "0f85505f12614dc7dc86d43fded8e113cc1e929d086d3e3777d5bb6cc2ff38b9"
+      },
+      "intentional_altered_note": {
+        "audio_sha256": "d35537e0e9a6a84f4686d4c5b9b99653e33142bc6b4a4d06b93d5e58a4b6e924",
+        "reference_sha256": "94748db69b2832f1068fc67a2cdf33fa368b73fa28bdfbf417182fa37f7314d7"
+      },
+      "incomplete_idea": {
+        "audio_sha256": "4d5981c94c0bdee6bf32b92cee764632d5fab421eb2d3874903772b01b36a95d",
+        "reference_sha256": "fcea0f489b4684a9614b29f55fb62502369e7c477138db877f6c3b64bb9dbd86"
+      },
+      "real_pistachio_15s": {
+        "audio_sha256": "90814139694a583880f219f2e1f0966eb071465d7c9dd6206ec2c90a845fc0fb",
+        "reference_sha256": null
+      }
+    }
+  },
+  "jobs": [
+    {
+      "case": "single_melody",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 12,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 12,
+        "estimated_notes": 12,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 9.789
+    },
+    {
+      "case": "single_melody",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 11,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 12,
+        "estimated_notes": 11,
+        "onset_precision": 1.0,
+        "onset_recall": 0.9166666666666666,
+        "onset_f1": 0.9565217391304348,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 31.67794660013169,
+        "peak_working_set_bytes": 1445240832,
+        "resident_bytes_at_end": 564015104,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 11,
+        "notes": 11,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 36.619
+    },
+    {
+      "case": "block_chords",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 30,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 30,
+        "onset_precision": 0.5333333333333333,
+        "onset_recall": 1.0,
+        "onset_f1": 0.6956521739130436,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 9.059
+    },
+    {
+      "case": "block_chords",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 15,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 1"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 15,
+        "onset_precision": 1.0,
+        "onset_recall": 0.9375,
+        "onset_f1": 0.967741935483871,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 33.43787700030953,
+        "peak_working_set_bytes": 1402351616,
+        "resident_bytes_at_end": 566624256,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 16,
+        "notes": 15,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 38.714
+    },
+    {
+      "case": "arpeggios",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 37,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 37,
+        "onset_precision": 0.43243243243243246,
+        "onset_recall": 1.0,
+        "onset_f1": 0.6037735849056604,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 8.836
+    },
+    {
+      "case": "arpeggios",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 16,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 16,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 31.548290899954736,
+        "peak_working_set_bytes": 1401516032,
+        "resident_bytes_at_end": 566407168,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 16,
+        "notes": 16,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 36.664
+    },
+    {
+      "case": "melody_accompaniment",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 20,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 20,
+        "onset_precision": 0.8,
+        "onset_recall": 1.0,
+        "onset_f1": 0.888888888888889,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 8.409
+    },
+    {
+      "case": "melody_accompaniment",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 15,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 15,
+        "onset_precision": 1.0,
+        "onset_recall": 0.9375,
+        "onset_f1": 0.967741935483871,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 32.39841310027987,
+        "peak_working_set_bytes": 1402748928,
+        "resident_bytes_at_end": 566923264,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 15,
+        "notes": 15,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 37.292
+    },
+    {
+      "case": "pedal_like_decay",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 33,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 33,
+        "onset_precision": 0.48484848484848486,
+        "onset_recall": 1.0,
+        "onset_f1": 0.653061224489796,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 9.271
+    },
+    {
+      "case": "pedal_like_decay",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 12,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 12,
+        "onset_precision": 1.0,
+        "onset_recall": 0.75,
+        "onset_f1": 0.8571428571428571,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 33.48779120016843,
+        "peak_working_set_bytes": 1403351040,
+        "resident_bytes_at_end": 566571008,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 12,
+        "notes": 12,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 38.673
+    },
+    {
+      "case": "rubato",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 15,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 12,
+        "estimated_notes": 15,
+        "onset_precision": 0.8,
+        "onset_recall": 1.0,
+        "onset_f1": 0.888888888888889,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 8.72
+    },
+    {
+      "case": "rubato",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 12,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 12,
+        "estimated_notes": 12,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 31.347275799605995,
+        "peak_working_set_bytes": 1401376768,
+        "resident_bytes_at_end": 564252672,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 12,
+        "notes": 12,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 36.477
+    },
+    {
+      "case": "extended_chords",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 25,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 20,
+        "estimated_notes": 25,
+        "onset_precision": 0.76,
+        "onset_recall": 0.95,
+        "onset_f1": 0.8444444444444444,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 9.565
+    },
+    {
+      "case": "extended_chords",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 19,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 20,
+        "estimated_notes": 19,
+        "onset_precision": 1.0,
+        "onset_recall": 0.95,
+        "onset_f1": 0.9743589743589743,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 32.305556300096214,
+        "peak_working_set_bytes": 1380372480,
+        "resident_bytes_at_end": 546562048,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 19,
+        "notes": 19,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 37.557
+    },
+    {
+      "case": "noise_added",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 17,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 17,
+        "onset_precision": 0.9411764705882353,
+        "onset_recall": 1.0,
+        "onset_f1": 0.9696969696969697,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 8.784
+    },
+    {
+      "case": "noise_added",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 16,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 1"
+      ],
+      "metrics": {
+        "reference_notes": 16,
+        "estimated_notes": 16,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 31.14016229985282,
+        "peak_working_set_bytes": 1400639488,
+        "resident_bytes_at_end": 563531776,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 17,
+        "notes": 16,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 35.962
+    },
+    {
+      "case": "intentional_altered_note",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 12,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 12,
+        "estimated_notes": 12,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 8.427
+    },
+    {
+      "case": "intentional_altered_note",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 12,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 12,
+        "estimated_notes": 12,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 31.617354900110513,
+        "peak_working_set_bytes": 1402187776,
+        "resident_bytes_at_end": 565174272,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 12,
+        "notes": 12,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 36.64
+    },
+    {
+      "case": "incomplete_idea",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 6,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": {
+        "reference_notes": 6,
+        "estimated_notes": 6,
+        "onset_precision": 1.0,
+        "onset_recall": 1.0,
+        "onset_f1": 1.0,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "wall_seconds": 9.036
+    },
+    {
+      "case": "incomplete_idea",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": true,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 5,
+      "pedal_events": 0,
+      "duration_seconds": 13.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": {
+        "reference_notes": 6,
+        "estimated_notes": 5,
+        "onset_precision": 1.0,
+        "onset_recall": 0.8333333333333334,
+        "onset_f1": 0.9090909090909091,
+        "offset_metrics": "not comparable: synthesized decay differs from key release"
+      },
+      "worker_telemetry": {
+        "elapsed_seconds": 31.315698199905455,
+        "peak_working_set_bytes": 1390284800,
+        "resident_bytes_at_end": 564715520,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 5,
+        "notes": 5,
+        "pedal_events": 0,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 36.35
+    },
+    {
+      "case": "real_pistachio_15s",
+      "backend": "basic-pitch",
+      "status": "passed",
+      "reference_available": false,
+      "exit_code": 0,
+      "engine": {
+        "name": "basic-pitch",
+        "version": "0.4.0",
+        "runtime": "onnx",
+        "runtime_version": "1.19.2",
+        "model_sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec",
+        "parameters": {
+          "onset_threshold": 0.5,
+          "frame_threshold": 0.3,
+          "minimum_note_length_ms": 90
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "basic-pitch",
+          "sample_rate": 22050,
+          "pedal_estimation": false,
+          "offset_semantics": "acoustic_model_end_may_include_resonance",
+          "velocity_source": "model_activation_proxy",
+          "calibrated_confidence": false,
+          "runtime": "onnx",
+          "environment": ".venv (existing baseline)"
+        }
+      },
+      "notes": 115,
+      "pedal_events": 0,
+      "duration_seconds": 15.0,
+      "warnings": [
+        "Activation scores are uncalibrated model evidence, not probabilities of correct notes",
+        "Velocity is an activation proxy, not measured keyboard velocity",
+        "Pedal was not estimated; note ends may include resonance; no quantization applied",
+        "Basic Pitch analyzes 88 pitches; higher-level analysis must not treat transcription as ground truth"
+      ],
+      "metrics": null,
+      "wall_seconds": 10.649
+    },
+    {
+      "case": "real_pistachio_15s",
+      "backend": "transkun",
+      "status": "passed",
+      "reference_available": false,
+      "exit_code": 0,
+      "engine": {
+        "name": "transkun",
+        "version": "2.0.1",
+        "runtime": "pytorch-cpu",
+        "runtime_version": "2.5.1+cpu",
+        "model_sha256": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+        "config_sha256": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+        "parameters": {
+          "threads": 4,
+          "segment_seconds": 16,
+          "hop_seconds": 8,
+          "discard_second_half": false
+        },
+        "backend_contract_version": "1",
+        "capabilities": {
+          "name": "transkun",
+          "sample_rate": 44100,
+          "pedal_estimation": true,
+          "offset_semantics": "key_release_without_sustain_extension",
+          "velocity_source": "model_prediction",
+          "calibrated_confidence": false,
+          "runtime": "pytorch-cpu",
+          "environment": ".venv-transkun (optional isolated worker)"
+        }
+      },
+      "notes": 100,
+      "pedal_events": 2,
+      "duration_seconds": 15.0,
+      "warnings": [
+        "Transkun confidence is not calibrated; velocity is a model prediction",
+        "Bundled checkpoint predicts note ends without sustain-pedal extension",
+        "Only CC64 mapped; other controllers remain in raw-events.json",
+        "Boundary-clipped events: 0; dropped empty/outside events: 0; other controllers: 0"
+      ],
+      "metrics": null,
+      "worker_telemetry": {
+        "elapsed_seconds": 31.975120399612933,
+        "peak_working_set_bytes": 1391185920,
+        "resident_bytes_at_end": 565829632,
+        "device": "cpu",
+        "python": "3.11.13 (main, Sep 18 2025, 19:43:06) [MSC v.1944 64 bit (AMD64)]",
+        "raw_events": 101,
+        "notes": 100,
+        "pedal_events": 2,
+        "weight_bytes": 56408978
+      },
+      "wall_seconds": 38.921
+    }
+  ],
+  "state": "complete"
+}

@@ -1,0 +1,5 @@
+{
+  "description": "Harmony color: change F-chord inner C4 to E4, yielding Fmaj7(no5); preserve bass and top notes.",
+  "locked_note_ids": ["n000000", "n000003", "n000004", "n000007", "n000008", "n000011", "n000012", "n000015"],
+  "edits": [{"note_id": "n000009", "set": {"pitch": 64}}]
+}

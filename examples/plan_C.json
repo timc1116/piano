@@ -1,0 +1,5 @@
+{
+  "description": "Optional experiment: invert final G chord by changing G2 to B2, retaining the right hand.",
+  "locked_note_ids": ["n000013", "n000014", "n000015"],
+  "edits": [{"note_id": "n000012", "set": {"pitch": 47}}]
+}

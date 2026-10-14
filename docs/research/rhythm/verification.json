@@ -1,0 +1,22 @@
+{
+  "scope": "saved synthetic 24-note reference; simulated correction, not real-user confirmation",
+  "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.3-B\\trial-1\\confirmed\\piece.json",
+  "source_sha256": "2fa96604ac361ca5fbf9f5736f4b1005e6e422be5702f378789853f0d048b420",
+  "source_unchanged": true,
+  "events_and_metadata_unchanged": true,
+  "json_reload_equal": true,
+  "analysis_reload_equal": true,
+  "midi_sha256": "1c7bd2dd3ad6eb317ce45d58393a740b96f6f311f470b5be0b6db267855a5436",
+  "midi_bytes_equal": true,
+  "first_note_position_before": {
+    "bar": 1,
+    "beat_in_bar": 1
+  },
+  "first_note_position_after": {
+    "bar": 1,
+    "beat_in_bar": 2
+  },
+  "note_count": 24,
+  "density_count_conserved": true,
+  "rest_candidate_count": 25
+}

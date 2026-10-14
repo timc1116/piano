@@ -1,0 +1,18 @@
+{
+  "kind": "synthetic additive harmonic tones",
+  "seed": 42,
+  "license": "project-generated test data",
+  "cases": [
+    "single_melody",
+    "block_chords",
+    "arpeggios",
+    "melody_accompaniment",
+    "pedal_like_decay",
+    "rubato",
+    "extended_chords",
+    "noise_added",
+    "intentional_altered_note",
+    "incomplete_idea"
+  ],
+  "limitations": "No acoustic piano, physical pedal or phone microphone was recorded. MIDI note ends differ from synthetic decay tails."
+}

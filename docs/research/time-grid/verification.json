@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "fixture": "synthetic reference only; demo grid is not a user recording claim",
+  "source": "examples\\midi_reference\\piece.json",
+  "source_sha256": "8e5bde00850cf6e94cb22ed59e4d9d4b94ab2f4d2793400aad6cdf6afe4ec723",
+  "notes": 16,
+  "source_unchanged": true,
+  "performance_fields_unchanged": true,
+  "json_reload_identical": true,
+  "midi_bytes_identical": true,
+  "max_midi_note_error_seconds": 0.0,
+  "max_beat_roundtrip_error": 7.105427357601002e-15,
+  "max_position_roundtrip_error_quarters": 1.1102230246251565e-16,
+  "test_record": {
+    "command": ".venv/Scripts/python.exe -m pytest -q",
+    "passed": 83,
+    "seconds": 21.15
+  },
+  "code_sha256": {
+    "piano_assistant\\time_grid.py": "38d6a2063dcd33dd3c9ee77f83ebee43539e3b83f06bb53754ff1d1eb9189f26",
+    "tests\\test_time_grid.py": "5224ca2f63836c529f4366d4d89be2016273b773f6164ffda3853d6e0d366a13"
+  },
+  "artifact_root": "work\\0.3-A"
+}

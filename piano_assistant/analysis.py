@@ -1,0 +1,106 @@
+"""Conservative symbolic evidence, not an aesthetic or performance verdict."""
+
+from collections import defaultdict
+from copy import deepcopy
+
+from music21 import chord, harmony, note as m21note, stream
+
+from .model import validate_piece
+from .quality import review_quality
+from .rhythm import analyze_rhythm, attach_locations
+from .voice_candidates import estimate_voices
+from .harmonic_windows import analyze_harmony
+from .functional_harmony import analyze_functional_harmony
+from .voice_leading import analyze_voice_leading
+from .melodic_structure import analyze_melodic_structure
+
+
+def note_name(pitch):
+    return m21note.Note(pitch).nameWithOctave.replace("-", "b")
+
+
+def onset_groups(notes, tolerance=0.08):
+    groups = []
+    for note in sorted(notes, key=lambda n: (n["start"], n["pitch"])):
+        if not groups or note["start"] - groups[-1][0]["start"] > tolerance:
+            groups.append([])
+        groups[-1].append(note)
+    return groups
+
+
+def chord_candidate(notes, basis):
+    if len({n["pitch"] % 12 for n in notes}) < 3:
+        return None
+    obj = chord.Chord(sorted({n["pitch"] for n in notes}))
+    figure = harmony.chordSymbolFigureFromChord(obj)
+    return {"symbol": str(figure), "common_name": obj.commonName,
+            "bass": note_name(min(n["pitch"] for n in notes)),
+            "pitches": [note_name(p) for p in sorted({n["pitch"] for n in notes})],
+            "note_ids": [n["id"] for n in notes], "basis": basis,
+            "confidence": None, "status": "candidate"}
+
+
+def analyze(piece):
+    validate_piece(piece)
+    notes = sorted(piece["notes"], key=lambda n: (n["start"], n["pitch"]))
+    groups = onset_groups(notes)
+    result = {"schema_version": "1.0", "piece_id": piece["piece_id"], "version_id": piece["version_id"],
+              "note_count": len(notes), "duration_seconds": piece["duration_seconds"],
+              "style": "neutral", "key": {"status": "unknown", "candidates": []},
+              "tempo": piece["tempo"], "meter": piece["meter"], "segments": [],
+              "outer_voice_candidates": [], "motif_candidates": [], "review_flags": [],
+              "limitations": ["Onset groups use an 80 ms tolerance; not measures or confirmed harmonic rhythm",
+                              "Highest/lowest notes are outer-voice candidates, not confirmed melody/bass or hand assignments",
+                              "Sustained notes can reflect pedal resonance; harmonic windows and gap-based phrase/section boundaries are unconfirmed hypotheses; formal labels remain unknown",
+                              "Chord names are symbolic candidates; spelling may be enharmonically ambiguous"]}
+    if "time_grid" in piece:
+        result["time_grid"] = deepcopy(piece["time_grid"])
+    if "annotations" in piece:
+        result["annotations"] = deepcopy(piece["annotations"])
+    if "constraints" in piece:
+        result["constraints"] = deepcopy(piece["constraints"])
+    for i, group in enumerate(groups):
+        start = group[0]["start"]
+        end = groups[i + 1][0]["start"] if i + 1 < len(groups) else max(n["end"] for n in group)
+        active = [n for n in notes if n["start"] <= start + 0.001 and n["end"] > start + 0.001]
+        by_id = {n["id"]: n for n in active + group}
+        candidates = []
+        for selected, basis in ((group, "new_onsets"), (list(by_id.values()), "onsets_plus_sustained")):
+            candidate = chord_candidate(selected, basis)
+            if candidate and not any(c["note_ids"] == candidate["note_ids"] for c in candidates):
+                candidates.append(candidate)
+        result["segments"].append({"id": "s%04d" % i, "start": start, "end": end,
+                                   "measure": None, "note_ids": [n["id"] for n in group], "chord_candidates": candidates})
+        top, bottom = max(group, key=lambda n: n["pitch"]), min(group, key=lambda n: n["pitch"])
+        result["outer_voice_candidates"].append({"start": start, "top_note_id": top["id"], "bottom_note_id": bottom["id"],
+                                                  "top": note_name(top["pitch"]), "bottom": note_name(bottom["pitch"]), "confirmed": False})
+    if len(notes) >= 8 and len({n["pitch"] % 12 for n in notes}) >= 4:
+        score = stream.Stream()
+        # Proportional durations are adequate for a duration-weighted profile; no beat claim.
+        for n in notes:
+            item = m21note.Note(n["pitch"], quarterLength=max(0.01, n["end"] - n["start"]))
+            score.insert(n["start"], item)
+        key = score.analyze("key")
+        candidates = [key] + list(key.alternateInterpretations[:2])
+        result["key"] = {"status": "candidate", "method": "music21 duration-weighted key profile",
+                         "candidates": [{"name": str(k), "correlation": float(k.correlationCoefficient), "confidence": None} for k in candidates]}
+    result["quality_review"], result["review_flags"] = review_quality(piece)
+    tops = [max(g, key=lambda n: n["pitch"]) for g in groups]
+    patterns = defaultdict(list)
+    for i in range(len(tops) - 2):
+        a, b, c = tops[i:i + 3]
+        ratio = (c["start"] - b["start"]) / max(0.001, b["start"] - a["start"])
+        signature = (b["pitch"] - a["pitch"], c["pitch"] - b["pitch"], round(ratio, 1))
+        patterns[signature].append({"start": a["start"], "end": c["end"], "note_ids": [n["id"] for n in (a, b, c)]})
+    for signature, occurrences in patterns.items():
+        if len(occurrences) > 1:
+            result["motif_candidates"].append({"intervals": list(signature[:2]), "ioi_ratio": signature[2],
+                                               "occurrences": occurrences, "status": "outer_voice_pattern_only"})
+    result["rhythm"] = analyze_rhythm(piece)
+    result["voice_candidates"] = estimate_voices(piece)
+    result["melodic_structure"] = analyze_melodic_structure(piece)
+    result["voice_leading"] = analyze_voice_leading(piece)
+    result["harmony"] = analyze_harmony(piece)
+    result["functional_harmony"] = analyze_functional_harmony(piece, result["harmony"])
+    attach_locations(piece, result)
+    return result

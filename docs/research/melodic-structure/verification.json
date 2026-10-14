@@ -1,0 +1,358 @@
+{
+  "stage": "0.5-D",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "repeat: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "repeat: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "repeat: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "repeat: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "repeat: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "repeat: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "repeat: report.md",
+      "passed": true
+    },
+    {
+      "name": "repeat: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "transposed: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "transposed: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "transposed: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "transposed: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "transposed: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "transposed: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "transposed: report.md",
+      "passed": true
+    },
+    {
+      "name": "transposed: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: report.md",
+      "passed": true
+    },
+    {
+      "name": "rhythm_changed: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "scaled: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "scaled: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "scaled: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "scaled: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "scaled: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "scaled: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "scaled: factor two",
+      "passed": true
+    },
+    {
+      "name": "scaled: report.md",
+      "passed": true
+    },
+    {
+      "name": "scaled: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "tempo grid: musical time features",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: report.md",
+      "passed": true
+    },
+    {
+      "name": "tempo_grid: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "sequence: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "sequence: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "sequence: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "sequence: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "sequence: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "sequence: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "sequence: equal two-semitone steps",
+      "passed": true
+    },
+    {
+      "name": "sequence: report.md",
+      "passed": true
+    },
+    {
+      "name": "sequence: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "unknown: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "unknown: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "unknown: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "unknown: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "unknown: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "ambiguous: no forced fragments",
+      "passed": true
+    },
+    {
+      "name": "unknown: report.md",
+      "passed": true
+    },
+    {
+      "name": "unknown: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "syncopation: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "syncopation: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "syncopation: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "syncopation: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "syncopation: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "syncopation: three held offbeats",
+      "passed": true
+    },
+    {
+      "name": "syncopation: report.md",
+      "passed": true
+    },
+    {
+      "name": "syncopation: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "sections: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "sections: source unchanged",
+      "passed": true
+    },
+    {
+      "name": "sections: complete piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "sections: MIDI unchanged",
+      "passed": true
+    },
+    {
+      "name": "sections: no forced identity or form",
+      "passed": true
+    },
+    {
+      "name": "sections: hand-calculated relationship",
+      "passed": true
+    },
+    {
+      "name": "sections: gap boundary",
+      "passed": true
+    },
+    {
+      "name": "sections: report.md",
+      "passed": true
+    },
+    {
+      "name": "sections: critique_context.md",
+      "passed": true
+    },
+    {
+      "name": "protected: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: CLI exit",
+      "passed": true
+    },
+    {
+      "name": "reload: full analysis identical",
+      "passed": true
+    },
+    {
+      "name": "protected: complete protected piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "protected: MIDI byte identical",
+      "passed": true
+    },
+    {
+      "name": "protected: fragment original coordinates",
+      "passed": true
+    },
+    {
+      "name": "reload: complete protected piece unchanged",
+      "passed": true
+    },
+    {
+      "name": "reload: MIDI byte identical",
+      "passed": true
+    },
+    {
+      "name": "reload: fragment original coordinates",
+      "passed": true
+    },
+    {
+      "name": "protected original source hash unchanged",
+      "passed": true
+    }
+  ],
+  "output": "C:\\Users\\29227\\Desktop\\piano\\work\\0.5-D\\trial-2",
+  "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.4-C\\trial-1\\constrained\\piece.json",
+  "source_sha256": "2528c24be0cfcdbb73123311addda807a608ed2f9ce0eddd232abf44f83b79f0",
+  "baseline_midi_sha256": "1c7bd2dd3ad6eb317ce45d58393a740b96f6f311f470b5be0b6db267855a5436",
+  "limitations": [
+    "Synthetic cases and simulated grid only; real accuracy unverified",
+    "No inference, installations, user music parsing, or actual user confirmation"
+  ]
+}

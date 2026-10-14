@@ -1,0 +1,22 @@
+{
+  "piece_id": "7673f417d740bba6",
+  "original": "original",
+  "revised": "revision-673dfa366559",
+  "changes": [
+    {
+      "note_id": "n000009",
+      "before": {
+        "pitch": 60,
+        "start": 5.5,
+        "end": 7.3,
+        "velocity": 85
+      },
+      "after": {
+        "pitch": 64,
+        "start": 5.5,
+        "end": 7.3,
+        "velocity": 85
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scope": "24-note saved synthetic reference; simulated user annotations, not real user approval",
+  "source": "C:\\Users\\29227\\Desktop\\piano\\work\\0.3-C\\trial-1\\corrected\\piece.json",
+  "source_sha256": "134a1b6cfc3baa6606a2823ea732f9f426e1f8f97d48d2f736ac46660c6a54a4",
+  "source_unchanged": true,
+  "note_count": 24,
+  "annotation_events_metadata_grid_unchanged": true,
+  "annotation_midi_bytes_equal": true,
+  "baseline_midi_sha256": "1c7bd2dd3ad6eb317ce45d58393a740b96f6f311f470b5be0b6db267855a5436",
+  "piece_and_analysis_reload_equal": true,
+  "locked_note_id": "n000000",
+  "lock_survives_reload_and_other_note_edit": true,
+  "empty_plan_locks_cannot_unlock": true,
+  "invalid_plan_atomic": true,
+  "existing_output_rejected": true,
+  "pitch_edit_demotes_label_to_candidate": true,
+  "explicit_unlock_then_edit_passed": true,
+  "prior_versions_unchanged": true
+}

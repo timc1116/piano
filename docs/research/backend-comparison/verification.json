@@ -1,0 +1,8 @@
+{
+  "status": "passed",
+  "jobs": 22,
+  "synthetic_jobs": 20,
+  "unlabelled_real_jobs": 2,
+  "transkun_midi_checks": 11,
+  "limitations": "No real-piano accuracy, physical pedal accuracy or comparable offsets established."
+}
