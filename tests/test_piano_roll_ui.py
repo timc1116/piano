@@ -13,7 +13,7 @@ class Player:
 
 def test_roll_window_events_save_and_layout(project):
     root=create_root()
-    w=ReviewWindow(root,project,player_factory=Player)
+    w=ReviewWindow(root,project,player_factory=Player, language='zh')
     try:
         root.update()
         roll=w.roll

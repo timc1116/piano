@@ -1,4 +1,14 @@
-# R3 → R4 交接（2026-10-21）
+# UI中英切换交接（2026-10-21）
+
+最新独立任务：用户要求“继续，同时UI变成可调节中英文的版本，排版按照现有的来”。现已新增标题行右上中文/English选择，原窗口控件及排版保留。用户输入和模型已有理由保留原文，显示状态/标签页/按钮/提示随语言切换；偏好保存在被Git排除的.cache/review-ui.json。切换不改项目、不重新生成、不停止播放、不丢选区和输入。
+
+接手先读MEMORY.md、docs/iterations/v0.6-ui-language.md、piano_assistant/ui_language.py、review_ui.py及tests/test_ui_language.py。16专项通过，work/ui-language/targeted-final.xml留证；最终增量回归见work/ui-language/regression.xml及阶段记录。源码/测试/文档按用户授权同步既有timc1116/piano的main，work/凭据/录音继续排除，不修改仓库可见性。
+
+下一任务仅接收确认，等待用户对UI或R3试听的实际反馈。新界面需重新打开程序，然后使用右上角语言选择；默认中文，无需安装依赖。原R3计划/一次许可已耗尽及音乐等待边界继续有效（见下方）。不自动生成/调提示/消耗留出，不递归创建纯接收任务。旧任务在交接后停止开发。
+
+以下为仍有效的R3音乐交接内容；固定R3快照保留，UI有独立固定快照。
+
+# R3 → R4 交接（2026-10-21，音乐待反馈）
 
 项目：C:\Users\29227\Desktop\piano。R3限定原型试验已交付；整体音乐目标未完成。用户已授权按同目录local拆小阶段交接，不fork。实际有Git及大量历史未提交，保留所有改动，不reset/清理/提交。
 

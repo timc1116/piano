@@ -54,7 +54,7 @@ def finish(window):
 @pytest.mark.parametrize('outcome', ['success', 'partial', 'failure', 'cancel', 'stale', 'aba', 'close'])
 def test_background_generation_lifecycle(project, baseline, tmp_path, outcome):
     root = create_root()
-    w = ReviewWindow(root, project, player_factory=Player)
+    w = ReviewWindow(root, project, player_factory=Player, language='zh')
     provider = Provider(failed=outcome=='failure', partial=outcome=='partial')
     before = store.inspect_project(project)
     try:
@@ -115,7 +115,7 @@ def test_ab_loop_uses_candidate_parent_and_freezes_interval(project, baseline):
     result = save_batch(project, request, response(request), CALL, 1)
     candidate = result['slots'][0]['version_id']
     store.restore_project(project, 'original', 2)  # Work head is no longer the candidate parent.
-    root = create_root(); w = ReviewWindow(root, project, player_factory=Player)
+    root = create_root(); w = ReviewWindow(root, project, player_factory=Player, language='zh')
     try:
         w.start.set('.2'); w.end.set('2.5')
         w.version.set(candidate); w.select_version()
@@ -139,7 +139,7 @@ def test_ab_loop_uses_candidate_parent_and_freezes_interval(project, baseline):
 
 
 def test_playback_failure_disarms_loop(project, baseline):
-    root=create_root(); w=ReviewWindow(root, project, player_factory=Player)
+    root=create_root(); w=ReviewWindow(root, project, player_factory=Player, language='zh')
     try:
         w.loop_enabled.set(True); w.play_midi(); w.player.mode='stopped'
         def fail(*args): raise RuntimeError('device lost')
@@ -163,7 +163,7 @@ def test_closed_window_releases_tcl_traces_before_next_worker(project):
 
 
 def assert_window_released(project):
-    root=create_root(); w=ReviewWindow(root,project,player_factory=Player)
+    root=create_root(); w=ReviewWindow(root,project,player_factory=Player, language='zh')
     variables=(w.start,w.end)
     assert all(v.trace_info() for v in variables)
     reference=weakref.ref(w)

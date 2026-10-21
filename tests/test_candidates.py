@@ -331,7 +331,7 @@ def test_candidate_ui_reads_actual_changes_and_blocks_restore(project,baseline):
     from piano_assistant.review_ui import ReviewWindow,create_root
     from tests.test_piano_roll_ui import Player
     request=request_for(baseline); result=save_batch(project,request,response(request),CALL,1)
-    root=create_root(); window=ReviewWindow(root,project,player_factory=Player)
+    root=create_root(); window=ReviewWindow(root,project,player_factory=Player, language='zh')
     try:
         root.update()
         window.version.set(result['slots'][0]['version_id']); window.select_version(); root.update()

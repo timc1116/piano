@@ -13,6 +13,7 @@ from .playback import WindowsPlayer, decode_recording
 from .protection import protected_ids
 from .review_session import ReviewSession
 from .piano_roll import PianoRoll, piece_position
+from .ui_language import Language, LABELS, SETTINGS, EN, load_language, save_language
 
 
 def create_root():
@@ -33,9 +34,12 @@ def create_root():
 
 
 class ReviewWindow:
-    def __init__(self, root, project, player_factory=WindowsPlayer):
+    def __init__(self, root, project, player_factory=WindowsPlayer, language=None, settings_path=SETTINGS):
         self.root = root
-        self.root.title('钢琴创作助手 · 录音核对')
+        self.settings_path = settings_path
+        self.i18n = Language(language or load_language(settings_path))
+        self.language_choice = tk.StringVar(root, value=next(k for k, v in LABELS.items() if v == self.i18n.language))
+        self.i18n.bind('title', root.title, '钢琴创作助手 · 录音核对')
         width, height = min(1180, root.winfo_screenwidth()-80), min(850, root.winfo_screenheight()-100)
         self.root.geometry('%dx%d+30+30' % (width, height))
         self.root.minsize(min(1080, width), min(760, height))
@@ -57,13 +61,13 @@ class ReviewWindow:
         self.loop_enabled = tk.BooleanVar(value=False)
         self.intent = tk.StringVar(value='保留可辨认的旋律动机、演奏感和有效原意，判断伴奏是否支持旋律及乐句发展。可保留和声而调整织体、节奏、音区或留白，也可适度改善和声；难度接近原版，不为变化而变化，原版合适时请明确建议保留。')
         self.proxy = tk.StringVar()
-        self.generation_status = tk.StringVar(value='从当前工作版本生成；请先保存范围和锁。')
+        self.generation_status = self.i18n.variable(root, '从当前工作版本生成；请先保存范围和锁。')
         try:
             self.player = player_factory()
         except Exception as exc:
             self.playback_error = str(exc)
-        self.message = tk.StringVar(value='已打开项目；请选择片段，先听原录音，再对照钢琴 MIDI。')
-        self.overview = tk.StringVar()
+        self.message = self.i18n.variable(root, '已打开项目；请选择片段，先听原录音，再对照钢琴 MIDI。')
+        self.overview = self.i18n.variable(root)
         self.version = tk.StringVar()
         self.start = tk.StringVar(value='0')
         self.end = tk.StringVar(value=str(self.session.piece['duration_seconds']))
@@ -76,8 +80,11 @@ class ReviewWindow:
         self.reason = tk.StringVar(value='听辨核对修正')
         self.reviewer = tk.StringVar(value='本机用户')
         self.problem = tk.StringVar()
-        self.location = tk.StringVar(value='点击音符或拖框选片段，再描述问题。')
+        self.location = self.i18n.variable(root, '点击音符或拖框选片段，再描述问题。')
+        self.default_entries = [(v, v.get()) for v in (self.intent, self.reason, self.reviewer)]
         self._build()
+        self.i18n.widgets(self.root)
+        self._translate_defaults()
         self.refresh_view()
         self.root.protocol('WM_DELETE_WINDOW', self.close)
         self.poll_id = self.root.after(150, self.poll)
@@ -90,8 +97,34 @@ class ReviewWindow:
                 function()
             except Exception as exc:
                 self.message.set('操作未完成：' + str(exc))
-                messagebox.showerror('操作未完成', str(exc), parent=self.root)
+                messagebox.showerror(self.t('操作未完成'), self.t(str(exc)), parent=self.root)
         return guarded
+
+    def t(self, text):
+        return self.i18n.text(text)
+
+    def display(self, widget, source):
+        self.i18n.bind((str(widget), 'text'), lambda text: widget.configure(text=text), source)
+
+    def _translate_defaults(self):
+        for variable, source in self.default_entries:
+            if variable.get() in (source, EN.get(source)):
+                variable.set(self.t(source))
+
+    def set_language(self, language):
+        self.i18n.set(language)
+        self.language_choice.set(next(k for k, v in LABELS.items() if v == language))
+        self._translate_defaults()
+        self._refresh_candidate()
+        self._refresh_marks_and_flags()
+        locks = protected_ids(self.session.piece)
+        for ident in self.notes.get_children():
+            self.notes.set(ident, 'locked', self.t('锁') if ident in locks else '')
+        # Language is a local UI preference, never a project revision.
+        try:
+            save_language(language, self.settings_path)
+        except OSError:
+            self.message.set(self.t('语言已切换，但无法保存偏好；下次启动可能恢复默认语言。'))
 
     def button(self, parent, text, function):
         ttk.Button(parent, text=text, command=self.action(function)).pack(side='left', padx=3, pady=3)
@@ -99,7 +132,14 @@ class ReviewWindow:
     def _build(self):
         body = ttk.Frame(self.root, padding=12)
         body.pack(fill='both', expand=True)
-        ttk.Label(body, text='录音核对与校正', font=('Microsoft YaHei UI', 18, 'bold')).pack(anchor='w')
+        header = ttk.Frame(body)
+        header.pack(fill='x')
+        ttk.Label(header, text='录音核对与校正', font=('Microsoft YaHei UI', 18, 'bold')).pack(side='left')
+        self.language_box = ttk.Combobox(header, textvariable=self.language_choice,
+                                        values=list(LABELS), state='readonly', width=10)
+        self.language_box.pack(side='right')
+        self.language_box.bind('<<ComboboxSelected>>', lambda _: self.set_language(LABELS[self.language_choice.get()]))
+        ttk.Label(header, text='语言 / Language').pack(side='right', padx=6)
         ttk.Label(body, textvariable=self.overview, wraplength=1100).pack(anchor='w', pady=5)
         versions = ttk.Frame(body)
         versions.pack(fill='x')
@@ -236,7 +276,7 @@ class ReviewWindow:
             raise ValueError('请选择作品时长内的有效秒数范围')
         return start, end
 
-    def refresh_view(self):
+    def _refresh_candidate(self):
         s = self.session
         kind = dict(s.versions)[s.piece['version_id']]
         self.candidate_text.configure(state='normal')
@@ -247,19 +287,24 @@ class ReviewWindow:
             slot = s.piece['candidate']['plan']['slot']
             baseline = store.read_version(s.path, s.piece['parent_version'])
             changes = {c['note_id']: c for c in compare(baseline, s.piece)['changes']}
-            lines = [slot['strategy'] + ' · 待试听，尚未采用', '基准：' + s.piece['parent_version'],
-                     slot['reason'], '以下修改组不可拆分；音乐效果仍需试听。']
+            lines = [slot['strategy'] + self.t(' · 待试听，尚未采用'), self.t('基准：') + s.piece['parent_version'],
+                     slot['reason'], self.t('以下修改组不可拆分；音乐效果仍需试听。')]
             for group in slot['groups']:
                 lines.append('\n' + group['id'] + '：' + group['reason'])
                 for op in group['operations']:
                     change = changes[op['note_id']]
                     lines.append('%s %s：%s → %s；%s%s' % (op['op'], op['note_id'],
                         change['before'], change['after'], op['reason'],
-                        '（超出原选区，位于允许范围）' if change.get('outside_selection') else ''))
+                        self.t('（超出原选区，位于允许范围）') if change.get('outside_selection') else ''))
             self.candidate_text.insert('end', '\n'.join(lines))
         else:
-            self.candidate_text.insert('end', '在上方版本列表选择 candidate- 开头的候选，可查看实际变化与理由，并试听或导出。候选不会自动成为工作版本。')
+            self.candidate_text.insert('end', self.t('在上方版本列表选择 candidate- 开头的候选，可查看实际变化与理由，并试听或导出。候选不会自动成为工作版本。'))
         self.candidate_text.configure(state='disabled')
+
+    def refresh_view(self):
+        s = self.session
+        kind = dict(s.versions)[s.piece['version_id']]
+        self._refresh_candidate()
         self.version_box.configure(values=[v for v, _ in s.versions])
         self.version.set(s.piece['version_id'])
         status = '用户已声明全曲核对' if s.review['status'] == 'user_confirmed' else '未核对'
@@ -271,22 +316,36 @@ class ReviewWindow:
         self.problem.set('')
         self.location.set('点击音符或拖框选片段，再描述问题。')
         self.populate_notes()
-        stale = s.marks['status'] == 'needs_relocation'
-        self.mark_box.configure(values=[('%s %.2f–%.2f s · %s' %
-            ('待重新定位' if stale else '疑点', m['start'], m['end'], m['comment'])) for m in s.marks['marks']])
-        self.mark_box.set('旧标记位置已失效；请选择新位置重新记录' if stale else '已保存 %d 个问题标记' % len(s.marks['marks']))
-        self.flags.delete(0, 'end')
-        for flag in s.analysis['review_flags']:
-            self.flags.insert('end', '%.2f–%.2f  %s' % (flag['start'], flag['end'], flag['message']))
+        self._refresh_marks_and_flags(reset=True)
         p = s.piece.get('protection')
         if p:
             self.mode.set(p['mode'])
             self.allowed_start.set(str(p['allowed_range']['start']))
             self.allowed_end.set(str(p['allowed_range']['end']))
-        self.scope_label.configure(text=('已保存：%s；选区 %s；允许 %s；单音锁 %d；片段锁 %d。' %
+        self.display(self.scope_label, ('已保存：%s；选区 %s；允许 %s；单音锁 %d；片段锁 %d。' %
                                   (p['mode'], p['selection'], p['allowed_range'], len(p['locked_note_ids']), len(p['locked_ranges']))
                                   if p else '尚未保存局部范围：请先选择范围并点击“保存范围”，默认 Strict。已有其他层约束始终生效。'))
         self.message.set('已载入并重新分析；核对流程：' + s.review['workflow'])
+
+    def _refresh_marks_and_flags(self, reset=False):
+        s = self.session
+        selected = -1 if reset else self.mark_box.current()
+        stale = s.marks['status'] == 'needs_relocation'
+        self.mark_box.configure(values=['%s %.2f–%.2f s · %s' %
+            (self.t('待重新定位' if stale else '疑点'), m['start'], m['end'], m['comment']) for m in s.marks['marks']])
+        if selected >= 0:
+            self.mark_box.current(selected)
+        else:
+            self.mark_box.set(self.t('旧标记位置已失效；请选择新位置重新记录' if stale else '已保存 %d 个问题标记' % len(s.marks['marks'])))
+        selection, position = self.flags.curselection(), self.flags.yview()
+        self.flags.delete(0, 'end')
+        for flag in s.analysis['review_flags']:
+            self.flags.insert('end', '%.2f–%.2f  %s' % (flag['start'], flag['end'], self.t(flag['message'])))
+        if not reset:
+            for index in selection:
+                self.flags.selection_set(index)
+            if position:
+                self.flags.yview_moveto(position[0])
 
     def populate_notes(self):
         start, end = self.interval()
@@ -296,7 +355,7 @@ class ReviewWindow:
             if note['start'] < end and note['end'] > start:
                 self.notes.insert('', 'end', iid=note['id'], text=note['id'], values=(
                     note_name(note['pitch']), note['pitch'], '%.3f' % note['start'], '%.3f' % note['end'], note['velocity'],
-                    '锁' if note['id'] in locks else ''))
+                    self.t('锁') if note['id'] in locks else ''))
         self.message.set('已显示 %.3f–%.3f 秒内音符（含跨界音）。' % (start, end))
 
     def selected_id(self):
@@ -466,7 +525,7 @@ class ReviewWindow:
         if kind != 'delete':
             operation['set'] = {k: (int(v.get()) if k in ('pitch', 'velocity') else float(v.get()))
                                 for k, v in self.fields.items()}
-        if not messagebox.askyesno('保存音符校正', '将保存一个新校正版本并重新分析，确认继续？', parent=self.root):
+        if not messagebox.askyesno(self.t('保存音符校正'), self.t('将保存一个新校正版本并重新分析，确认继续？'), parent=self.root):
             return
         self.session.correct([operation])
         self.refresh_view()
@@ -497,7 +556,7 @@ class ReviewWindow:
             if value not in config['locked_ranges']:
                 config['locked_ranges'].append(value)
         elif action == 'clear_fragments':
-            if not messagebox.askyesno('清除片段锁', '清除本保护层的全部片段锁？其他层的锁仍然生效。', parent=self.root):
+            if not messagebox.askyesno(self.t('清除片段锁'), self.t('清除本保护层的全部片段锁？其他层的锁仍然生效。'), parent=self.root):
                 return
             config['locked_ranges'] = []
         self.session.protect(config)
@@ -506,8 +565,8 @@ class ReviewWindow:
     def review(self, decision):
         self.require_idle()
         self.stop()
-        if decision == 'user_confirmed' and not messagebox.askyesno('全曲核对声明',
-                '是否已对照原录音核对整个当前版本，确认它足以代表实际演奏？这不会清除自动疑点，也不是准确率验收。', parent=self.root):
+        if decision == 'user_confirmed' and not messagebox.askyesno(self.t('全曲核对声明'),
+                self.t('是否已对照原录音核对整个当前版本，确认它足以代表实际演奏？这不会清除自动疑点，也不是准确率验收。'), parent=self.root):
             return
         self.session.review_decision(decision, self.reviewer.get(), self.reason.get())
         self.refresh_view()
@@ -517,12 +576,12 @@ class ReviewWindow:
         self.stop()
         if dict(self.session.versions)[self.session.piece['version_id']] == 'candidate':
             raise ValueError('此版本是待试听候选，不能通过恢复历史来采用。采用流程将在下一阶段提供。')
-        if messagebox.askyesno('恢复历史版本', '恢复此版本的音符、核对记录和全部保护设置？历史分支仍保留。', parent=self.root):
+        if messagebox.askyesno(self.t('恢复历史版本'), self.t('恢复此版本的音符、核对记录和全部保护设置？历史分支仍保留。'), parent=self.root):
             self.session.restore()
             self.refresh_view()
 
     def export(self):
-        path = filedialog.asksaveasfilename(title='输入一个尚不存在的导出文件夹名', parent=self.root)
+        path = filedialog.asksaveasfilename(title=self.t('输入一个尚不存在的导出文件夹名'), parent=self.root)
         if path:
             store.export_version(self.session.path, path, self.session.piece['version_id'])
             self.message.set('已导出 piece.json 和 version.mid：' + path)
@@ -552,13 +611,13 @@ class ReviewWindow:
                     self.roll.set_cursor(None)
                 source = ('原手机录音 · 原始音色' if self.playback_kind == 'recording' else
                           self.player.device_name + ' · Acoustic Grand Piano')
-                self.playback_label.configure(text='%s · %s · 播放位置 %.2f 秒（软件/设备计时，非声音同步测量）' %
+                self.display(self.playback_label, '%s · %s · 播放位置 %.2f 秒（软件/设备计时，非声音同步测量）' %
                     (source, status['mode'], status['position_ms']/1000))
             else:
-                self.playback_label.configure(text='播放不可用：' + self.playback_error)
+                self.display(self.playback_label, '播放不可用：' + self.playback_error)
         except Exception as exc:
             self.loop_target = None
-            self.playback_label.configure(text='播放状态错误：' + str(exc))
+            self.display(self.playback_label, '播放状态错误：' + str(exc))
         self.poll_id = self.root.after(150, self.poll)
 
     def close(self):
@@ -577,6 +636,7 @@ class ReviewWindow:
         for variable, trace in self.range_traces:
             variable.trace_remove('write', trace)
         self.range_traces.clear()
+        self.i18n.bindings.clear()
         try:
             if self.player:
                 self.player.close()
@@ -654,9 +714,10 @@ class ReviewWindow:
 
 def launch(project=None):
     root = create_root()
+    language = Language(load_language())
     if project is None:
         root.withdraw()
-        project = filedialog.askopenfilename(title='打开本地钢琴项目', filetypes=[('钢琴项目', '*.piano')])
+        project = filedialog.askopenfilename(title=language.text('打开本地钢琴项目'), filetypes=[(language.text('钢琴项目'), '*.piano')])
         if not project:
             root.destroy()
             return
