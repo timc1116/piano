@@ -82,9 +82,9 @@ def test_preserved_voices_reject_all_edits_and_same_value(piece, changes):
     assert saved['constraints']['protected_notes'] == [
         {'note_id': 'n000000', 'role': 'melody'}, {'note_id': 'n000001', 'role': 'bass'}]
     with pytest.raises(ValueError, match='preserved voice'):
-        apply_edits(saved, edit('n000000', **changes))
+        apply_edits(saved, {**(edit('n000000', **changes)), "source": source_reference(saved)})
     with pytest.raises(ValueError, match='preserved voice'):
-        apply_edits(saved, edit('n000001', velocity=90))
+        apply_edits(saved, {**(edit('n000001', velocity=90)), "source": source_reference(saved)})
     assert saved['notes'] == piece['notes']
 
 
@@ -98,16 +98,16 @@ def test_preserved_voices_reject_all_edits_and_same_value(piece, changes):
 def test_range_checks_before_and_after_full_interval(piece, ident, changes):
     saved = constrain(piece, plan(piece, interval={'start': .5, 'end': 1.4}))
     with pytest.raises(ValueError, match='editable_range'):
-        apply_edits(saved, edit(ident, **changes))
+        apply_edits(saved, {**(edit(ident, **changes)), "source": source_reference(saved)})
 
 
 def test_boundary_straddling_and_exact_containment(piece):
     saved = constrain(piece, plan(piece, interval={'start': .2, 'end': .7}))
     for ident in ('n000000', 'n000001'):
         with pytest.raises(ValueError, match='editable_range'):
-            apply_edits(saved, edit(ident, velocity=90))
+            apply_edits(saved, {**(edit(ident, velocity=90)), "source": source_reference(saved)})
     saved = constrain(piece, plan(piece, interval={'start': .5, 'end': 1.4}))
-    result = apply_edits(saved, edit('n000001', start=.5, end=1.4))
+    result = apply_edits(saved, {**(edit('n000001', start=.5, end=1.4)), "source": source_reference(saved)})
     assert result['notes'][1]['end'] == 1.4
 
 
@@ -126,28 +126,29 @@ def test_constraints_survive_reload_grid_relabel_unlock_and_repeated_edits(piece
     assert '已保存的修改约束' in report
     loaded = confirm_grid(loaded, {'version': '1', 'status': 'user_confirmed', 'origin_seconds': .2,
                                   'tempo_map': [{'beat': 0, 'bpm': 60}], 'meter_map': [], 'pickup_quarters': 0})
-    loaded = annotate(loaded, {'version': '1', 'status': 'user_confirmed', 'updates': [
-        {'note_id': 'n000000', 'role': {'value': 'inner', 'status': 'user_confirmed'}, 'locked': False}]})
+    with pytest.raises(ValueError, match='preserved voice'):
+        annotate(loaded, {'version': '1', 'status': 'user_confirmed', 'updates': [
+            {'note_id': 'n000000', 'role': {'value': 'inner', 'status': 'user_confirmed'}, 'locked': False}]})
     for velocity in (90, 91):
-        loaded = apply_edits(loaded, edit('n000002', velocity=velocity))
+        loaded = apply_edits(loaded, {**(edit('n000002', velocity=velocity)), "source": source_reference(loaded)})
         assert loaded['constraints'] == saved['constraints']
         with pytest.raises(ValueError, match='preserved voice'):
-            apply_edits(loaded, edit('n000000', pitch=49))
+            apply_edits(loaded, {**(edit('n000000', pitch=49)), "source": source_reference(loaded)})
         with pytest.raises(ValueError, match='locked'):
-            apply_edits(loaded, edit('n000003', pitch=65))
+            apply_edits(loaded, {**(edit('n000003', pitch=65)), "source": source_reference(loaded)})
     # Clearing the intent layer is explicit and cannot remove a separate note lock.
     cleared = constrain(loaded, plan(loaded))
-    apply_edits(cleared, edit('n000000', pitch=49))
+    apply_edits(cleared, {**(edit('n000000', pitch=49)), "source": source_reference(cleared)})
     with pytest.raises(ValueError, match='locked'):
-        apply_edits(cleared, edit('n000003', pitch=65))
+        apply_edits(cleared, {**(edit('n000003', pitch=65)), "source": source_reference(cleared)})
 
 
 def test_pitch_edit_of_inner_does_not_reresolve_saved_roles(piece):
     piece = tagged(piece)
     saved = constrain(piece, plan(piece, ['melody']))
-    changed = apply_edits(saved, edit('n000002', pitch=61))
+    changed = apply_edits(saved, {**(edit('n000002', pitch=61)), "source": source_reference(saved)})
     assert changed['annotations']['notes'][2]['role']['status'] == 'candidate'
-    apply_edits(changed, edit('n000002', pitch=62))
+    apply_edits(changed, {**(edit('n000002', pitch=62)), "source": source_reference(changed)})
     with pytest.raises(ValueError, match='Review unconfirmed'):
         constrain(changed, plan(changed, ['melody']))
 
@@ -201,10 +202,10 @@ def test_revision_cannot_override_constraints_and_failures_atomic(piece):
         proposal = edit('n000001', pitch=73)
         proposal[field] = None
         with pytest.raises(ValueError, match='Use constrain'):
-            apply_edits(saved, proposal)
+            apply_edits(saved, {**(proposal), "source": source_reference(saved)})
     before = copy.deepcopy(saved)
     proposal = {'edits': [{'note_id': 'n000001', 'set': {'pitch': 73}},
                           {'note_id': 'n000000', 'set': {'velocity': 90}}]}
     with pytest.raises(ValueError):
-        apply_edits(saved, proposal)
+        apply_edits(saved, {**(proposal), "source": source_reference(saved)})
     assert saved == before

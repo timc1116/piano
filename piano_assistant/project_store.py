@@ -1,0 +1,363 @@
+"""Transactional local project archive. SQLite owns assets, versions and head.
+
+All writes enter through source-bound operations, never arbitrary replacement
+pieces. External source paths remain historical provenance only. Blobs are
+checked on read; this is corruption detection, not hostile-tamper protection.
+"""
+
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import sqlite3
+import tempfile
+from contextlib import contextmanager
+
+from .constraints import source_reference
+from .correction import apply_correction
+from .midi_io import export_midi, import_midi, validate_midi_export
+from .model import validate_piece
+from .revision import compare
+from .protection import protect
+from .listening_review import apply_review, review_state
+from .review_marks import apply_marks, marks_state
+
+
+SCHEMA = "piano-project-1"
+MIDI_TOLERANCE_SECONDS = .001
+
+
+def _json(value):
+    return json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
+
+
+def _hash(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def _checked(data, digest, label):
+    if _hash(data) != digest:
+        raise ValueError("Project integrity failure: " + label)
+    return data
+
+
+@contextmanager
+def _connection(path, write=False):
+    path = Path(path).resolve()
+    # mode=rw must not create an empty database on a misspelled path.
+    # Readers also permit SQLite's automatic hot-journal recovery after a crash.
+    # They execute only SELECTs under BEGIN; missing files still cannot be created.
+    connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True, timeout=5)
+    try:
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA synchronous=FULL")
+        connection.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        yield connection
+        if write:
+            connection.commit()
+    finally:
+        connection.close()  # Rolls back any incomplete transaction.
+
+
+def _verify_midi(piece, path):
+    """Compare playable notes/controllers, not generated IDs or encoding tempo."""
+    validate_midi_export(piece)
+    restored = import_midi(path)
+    def notes(value):
+        return sorted((n.get("track", 0), n["pitch"], n["velocity"], n["start"], n["end"])
+                      for n in value["notes"])
+    def pedals(value):
+        return sorted((p.get("track", 0), p["value"], p["time"]) for p in value.get("pedals", []))
+    for expected, actual, discrete in ((notes(piece), notes(restored), 3),
+                                       (pedals(piece), pedals(restored), 2)):
+        if len(expected) != len(actual):
+            raise ValueError("MIDI roundtrip event count mismatch")
+        for before, after in zip(expected, actual):
+            if before[:discrete] != after[:discrete] or any(
+                    abs(a - b) > MIDI_TOLERANCE_SECONDS for a, b in zip(before[discrete:], after[discrete:])):
+                raise ValueError("MIDI roundtrip event mismatch")
+
+
+def _render_midi(piece):
+    with tempfile.TemporaryDirectory(prefix="piano-midi-") as folder:
+        path = Path(folder) / "version.mid"
+        validate_midi_export(piece)
+        export_midi(piece, path)
+        _verify_midi(piece, path)
+        return path.read_bytes()
+
+
+def _insert_version(db, piece, midi, kind):
+    data = _json(piece).encode("utf-8")
+    db.execute("INSERT INTO versions VALUES (?, ?, ?, ?, ?, ?, ?)",
+               (piece["version_id"], piece["parent_version"], kind, data, _hash(data), midi, _hash(midi)))
+
+
+def _binding(binding, recording, input_audio, piece):
+    fields = {"recording_sha256", "input_sha256", "start_seconds", "end_seconds"}
+    if not isinstance(binding, dict) or set(binding) != fields:
+        raise ValueError("Audio binding requires recording/input hashes and start/end seconds")
+    if binding["recording_sha256"] != _hash(recording) or binding["input_sha256"] != _hash(input_audio):
+        raise ValueError("Audio binding hash mismatch")
+    start, end = binding["start_seconds"], binding["end_seconds"]
+    if any(type(v) not in (int, float) or not math.isfinite(v) for v in (start, end)):
+        raise ValueError("Invalid audio binding time")
+    if not 0 <= start < end or abs(end - start - piece["duration_seconds"]) > .001:
+        raise ValueError("Audio binding duration mismatch")
+    if piece["source"]["sha256"] != binding["input_sha256"]:
+        raise ValueError("Transcription input does not match piece source")
+    if recording == input_audio and start != 0:
+        raise ValueError("An uncut input must start at zero")
+
+
+def create_project(output, recording, input_audio, piece_path, midi_path, binding):
+    """Preserve original bytes. Mapping is declared, not an acoustic assertion.
+
+    Publish a fully committed database via an exclusive hard link on the same
+    filesystem. A competing creator or existing output is never overwritten.
+    """
+    output = Path(output).resolve()
+    if output.exists():
+        raise FileExistsError(output)
+    paths = {"recording": Path(recording), "transcription_input": Path(input_audio),
+             "initial_piece": Path(piece_path), "initial_midi": Path(midi_path)}
+    assets = {key: path.read_bytes() for key, path in paths.items()}
+    piece = validate_piece(json.loads(assets["initial_piece"].decode("utf-8-sig")))
+    if piece["version_id"] != "original" or piece["parent_version"] is not None:
+        raise ValueError("Project initialization requires the original transcription")
+    _binding(binding, assets["recording"], assets["transcription_input"], piece)
+    # Verify the exact bytes to be stored, not a potentially changing input path.
+    with tempfile.TemporaryDirectory(prefix="piano-import-") as folder:
+        snapshot = Path(folder) / "initial.mid"
+        snapshot.write_bytes(assets["initial_midi"])
+        _verify_midi(piece, snapshot)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary = tempfile.mkstemp(prefix=".piano-create-", suffix=".sqlite3", dir=output.parent)
+    os.close(descriptor)
+    try:
+        db = sqlite3.connect(temporary)
+        try:
+            db.executescript("""
+                PRAGMA foreign_keys=ON;
+                CREATE TABLE assets(name TEXT PRIMARY KEY, filename TEXT NOT NULL,
+                                    content BLOB NOT NULL, sha256 TEXT NOT NULL);
+                CREATE TABLE versions(id TEXT PRIMARY KEY, parent TEXT REFERENCES versions(id),
+                    kind TEXT NOT NULL, piece BLOB NOT NULL, piece_hash TEXT NOT NULL,
+                    midi BLOB NOT NULL, midi_hash TEXT NOT NULL);
+                CREATE TABLE state(singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    schema TEXT NOT NULL, head TEXT REFERENCES versions(id), revision INTEGER NOT NULL,
+                    binding TEXT NOT NULL);
+                CREATE TABLE history(revision INTEGER PRIMARY KEY, action TEXT NOT NULL,
+                    previous TEXT, current TEXT NOT NULL REFERENCES versions(id));
+            """)
+            for name, data in assets.items():
+                db.execute("INSERT INTO assets VALUES (?, ?, ?, ?)", (name, paths[name].name, data, _hash(data)))
+            _insert_version(db, piece, assets["initial_midi"], "initial")
+            db.execute("INSERT INTO state VALUES (1, ?, 'original', 0, ?)", (SCHEMA, _json(binding)))
+            db.execute("INSERT INTO history VALUES (0, 'initialize', NULL, 'original')")
+            db.commit()
+        finally:
+            db.close()
+        # Verify before publishing so failures cannot leave a success-shaped project.
+        inspect_project(temporary)
+        os.link(temporary, output)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return inspect_project(output)
+
+
+def _load(db):
+    if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+        raise ValueError("Project database integrity failure")
+    state = db.execute("SELECT schema, head, revision, binding FROM state WHERE singleton=1").fetchone()
+    if state is None or state[0] != SCHEMA:
+        raise ValueError("Unsupported project schema")
+    assets = {}
+    for name, filename, data, digest in db.execute("SELECT * FROM assets"):
+        assets[name] = {"filename": filename, "sha256": digest, "data": _checked(data, digest, name)}
+    if set(assets) != {"recording", "transcription_input", "initial_piece", "initial_midi"}:
+        raise ValueError("Missing or unexpected project asset")
+    versions = {}
+    for ident, parent, kind, data, digest, midi, midi_digest in db.execute("SELECT * FROM versions"):
+        piece = validate_piece(json.loads(_checked(data, digest, "piece " + ident)))
+        _checked(midi, midi_digest, "MIDI " + ident)
+        if piece["version_id"] != ident or piece["parent_version"] != parent or kind not in {"initial", "correction", "protection", "review", "marks", "candidate"}:
+            raise ValueError("Invalid project version identity")
+        versions[ident] = {"piece": piece, "midi": midi, "kind": kind, "piece_hash": digest, "midi_hash": midi_digest}
+    if "original" not in versions or state[1] not in versions:
+        raise ValueError("Missing initial or current version")
+    original = versions["original"]["piece"]
+    if original != json.loads(assets["initial_piece"]["data"].decode("utf-8-sig")):
+        raise ValueError("Initial transcription changed")
+    if versions["original"]["midi"] != assets["initial_midi"]["data"]:
+        raise ValueError("Initial MIDI changed")
+    binding = json.loads(state[3])
+    _binding(binding, assets["recording"]["data"], assets["transcription_input"]["data"], original)
+    for ident, version in versions.items():
+        piece = version["piece"]
+        if piece["piece_id"] != original["piece_id"] or piece["source"] != original["source"]:
+            raise ValueError("Project source identity changed")
+        if ident == "original":
+            if piece["parent_version"] is not None or version["kind"] != "initial":
+                raise ValueError("Invalid initial version")
+        elif piece["parent_version"] not in versions or version["kind"] not in {"correction", "protection", "review", "marks", "candidate"}:
+            raise ValueError("Missing parent or invalid version kind")
+    # Reconstruct stored corrections independently; do not accept arbitrary
+    # replacement notes or changed locks even if the row hash was updated.
+    verified = {"original"}
+    while len(verified) < len(versions):
+        ready = [ident for ident, v in versions.items() if ident not in verified
+                 and v["piece"]["parent_version"] in verified]
+        if not ready:
+            raise ValueError("Cyclic project version ancestry")
+        for ident in ready:
+            piece = versions[ident]["piece"]
+            parent = versions[piece["parent_version"]]["piece"]
+            kind = versions[ident]['kind']
+            if kind == 'protection':
+                expected = protect(parent, piece.get('protection'))
+            elif kind == 'review':
+                expected = apply_review(parent, piece.get('listening_review', {}).get('plan'))
+            elif kind == 'marks':
+                expected = apply_marks(parent, piece.get('review_marks', {}).get('plan'))
+            elif kind == 'candidate':
+                from .candidates import apply_candidate
+                expected = apply_candidate(parent, piece.get('candidate', {}).get('plan'), check_subsets=False)
+            else:
+                expected = apply_correction(parent, piece.get('correction', {}).get('plan'))
+            if expected != piece:
+                raise ValueError("Stored version does not match its plan")
+            verified.add(ident)
+    history = db.execute("SELECT revision, action, previous, current FROM history ORDER BY revision").fetchall()
+    if len(history) != state[2] + 1 or not history or history[0] != (0, "initialize", None, "original"):
+        raise ValueError("Invalid project history")
+    for i, event in enumerate(history[1:], 1):
+        if event[0] != i or event[1] not in {"correct", "protect", "review", "marks", "restore", "generate"} or event[2] != history[i-1][3] or event[3] not in versions:
+            raise ValueError("Broken project history")
+        if versions[event[3]]['kind'] == 'candidate':
+            raise ValueError('Unadopted candidate cannot be a working version')
+        if event[1] == 'generate':
+            if event[2] != event[3]:
+                raise ValueError('Generation cannot move the working head')
+        elif event[1] != 'restore':
+            kind = {'correct': 'correction', 'protect': 'protection', 'review': 'review', 'marks': 'marks'}[event[1]]
+            if versions[event[3]]['kind'] != kind or versions[event[3]]['piece']['parent_version'] != event[2]:
+                raise ValueError('History operation does not match version ancestry')
+    if history[-1][3] != state[1]:
+        raise ValueError("Project head/history mismatch")
+    from .candidate_store import verify_batches
+    verify_batches(db, versions, history)
+    return state, assets, versions, history
+
+
+def inspect_project(path):
+    with _connection(path) as db:
+        state, assets, versions, history = _load(db)
+        return {"project": str(Path(path).resolve()), "schema": SCHEMA, "head": state[1], "revision": state[2],
+                "source": source_reference(versions[state[1]]["piece"]),
+                "audio_binding": json.loads(state[3]), "audio_mapping_status": "declared_not_acoustically_verified",
+                "assets": {name: {"filename": a["filename"], "sha256": a["sha256"], "bytes": len(a["data"])}
+                           for name, a in assets.items()},
+                "versions": [{"version_id": ident, "parent_version": v["piece"]["parent_version"],
+                              "kind": v["kind"], "piece_hash": v["piece_hash"], "midi_hash": v["midi_hash"]}
+                             for ident, v in versions.items()],
+                "history": [{"revision": r, "action": a, "previous": p, "current": c} for r, a, p, c in history],
+                "review_status": review_state(versions[state[1]]['piece'])['status'],
+                "listening_review": review_state(versions[state[1]]['piece']),
+                "review_marks": marks_state(versions[state[1]]['piece'])}
+
+
+def read_version(path, version_id=None):
+    with _connection(path) as db:
+        state, _, versions, _ = _load(db)
+        ident = state[1] if version_id is None else version_id
+        if ident not in versions:
+            raise ValueError("Unknown project version")
+        return versions[ident]["piece"]
+
+
+def _expect(state, expected_revision):
+    if type(expected_revision) is not int or state[2] != expected_revision:
+        raise ValueError("Stale project revision; reopen before editing")
+
+
+def _move_head(db, state, ident, action):
+    revision = state[2] + 1
+    db.execute("UPDATE state SET head=?, revision=? WHERE singleton=1", (ident, revision))
+    db.execute("INSERT INTO history VALUES (?, ?, ?, ?)", (revision, action, state[1], ident))
+
+
+def correct_project(path, plan, expected_revision):
+    return _apply_project(path, plan, expected_revision, "correction", "correct", apply_correction)
+
+
+def protect_project(path, plan, expected_revision):
+    return _apply_project(path, plan, expected_revision, "protection", "protect", protect)
+
+
+def review_project(path, plan, expected_revision):
+    return _apply_project(path, plan, expected_revision, 'review', 'review', apply_review)
+
+
+def mark_project(path, plan, expected_revision):
+    return _apply_project(path, plan, expected_revision, 'marks', 'marks', apply_marks)
+
+
+def _apply_project(path, plan, expected_revision, kind, action, operation):
+    with _connection(path, write=True) as db:
+        state, _, versions, _ = _load(db)
+        _expect(state, expected_revision)
+        original = versions[state[1]]["piece"]
+        updated = operation(original, plan)
+        midi = _render_midi(updated)
+        ident = updated["version_id"]
+        if ident in versions:
+            if versions[ident]["piece"] != updated or versions[ident]["midi"] != midi:
+                raise ValueError("Version identity conflict")
+        else:
+            _insert_version(db, updated, midi, kind)
+        _move_head(db, state, ident, action)
+        result = {"head": ident, "revision": state[2] + 1, "comparison": compare(original, updated)}
+    return result
+
+
+def restore_project(path, version_id, expected_revision):
+    with _connection(path, write=True) as db:
+        state, _, versions, _ = _load(db)
+        _expect(state, expected_revision)
+        if version_id not in versions:
+            raise ValueError("Unknown project version")
+        if versions[version_id]['kind'] == 'candidate':
+            raise ValueError('Candidate adoption is not available through history restore')
+        if version_id == state[1]:
+            raise ValueError("Version is already current")
+        _move_head(db, state, version_id, "restore")
+        result = {"head": version_id, "revision": state[2] + 1}
+    return result
+
+
+def export_asset(path, name, output):
+    with _connection(path) as db:
+        _, assets, _, _ = _load(db)
+        if name not in assets:
+            raise ValueError("Unknown project asset")
+        data = assets[name]["data"]
+    with Path(output).open("xb") as stream:
+        stream.write(data)
+    return {"output": str(Path(output).resolve()), "sha256": _hash(data)}
+
+
+def export_version(path, output, version_id=None):
+    with _connection(path) as db:
+        state, _, versions, _ = _load(db)
+        ident = state[1] if version_id is None else version_id
+        if ident not in versions:
+            raise ValueError("Unknown project version")
+        version = versions[ident]
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    # A failed export cannot modify the archive or any existing directory.
+    (output / "piece.json").write_text(_json(version["piece"]) + "\n", encoding="utf-8")
+    (output / "version.mid").write_bytes(version["midi"])
+    return {"output": str(output.resolve()), "version_id": ident}

@@ -35,8 +35,12 @@ def import_midi(path):
     return validate_piece(piece)
 
 
+class MidiExportError(ValueError):
+    """Valid symbolic data that cannot be exported without losing events."""
+
+
 def validate_midi_export(piece):
-    """Preflight for the new correction workflow; raises before writing."""
+    """Mandatory preflight for all exports; raises before writing."""
     validate_piece(piece)
     # A fixed encoding tempo preserves absolute performance timing. It is not an estimate.
     midi = pretty_midi.PrettyMIDI(initial_tempo=120, resolution=960)
@@ -47,15 +51,14 @@ def validate_midi_export(piece):
         start, end = (midi.time_to_tick(note[field]) for field in ("start", "end"))
         key = (note.get("track", 0), note["pitch"])
         if end <= start:
-            raise ValueError("Note shorter than MIDI tick resolution: " + note["id"])
+            raise MidiExportError("Note shorter than MIDI tick resolution: " + note["id"])
         if start < ends.get(key, -1):
-            raise ValueError("Overlapping same-pitch MIDI notes are not safely representable: " + note["id"])
+            raise MidiExportError("Overlapping same-pitch MIDI notes are not safely representable: " + note["id"])
         ends[key] = end
 
 
 def export_midi(piece, path):
-    validate_piece(piece)
-    # Legacy callers migrate to mandatory preflight during stage 3 integration.
+    validate_midi_export(piece)
     midi = pretty_midi.PrettyMIDI(initial_tempo=120, resolution=960)
     tracks = {}
     for note in piece["notes"]:

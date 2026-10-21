@@ -94,7 +94,8 @@ def main():
             assert read_json(folder / "reloaded/analysis.json") == read_json(folder / "accepted/analysis.json")
             assert sha256(folder / "reloaded/revised.mid") == sha256(baseline_midi)
             if name == "melody_accompaniment":
-                write_json(folder / "locked-edit.json", {"edits": [{"note_id": anchors[0]["note_id"], "set": {"pitch": 49}}]})
+                from piano_assistant.constraints import source_reference
+                write_json(folder / "locked-edit.json", {"source": source_reference(read_json(folder / 'accepted/piece.json')), "edits": [{"note_id": anchors[0]["note_id"], "set": {"pitch": 49}}]})
                 cli(folder, "reject-locked", ["revise", folder / "accepted/piece.json", folder / "locked-edit.json",
                                              "--out", folder / "rejected-lock"], 1)
                 assert not (folder / "rejected-lock").exists()

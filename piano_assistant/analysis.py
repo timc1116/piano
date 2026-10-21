@@ -7,6 +7,7 @@ from music21 import chord, harmony, note as m21note, stream
 
 from .model import validate_piece
 from .quality import review_quality
+from .listening_review import review_state
 from .rhythm import analyze_rhythm, attach_locations
 from .voice_candidates import estimate_voices
 from .harmonic_windows import analyze_harmony
@@ -59,6 +60,8 @@ def analyze(piece):
         result["annotations"] = deepcopy(piece["annotations"])
     if "constraints" in piece:
         result["constraints"] = deepcopy(piece["constraints"])
+    if "protection" in piece:
+        result["protection"] = deepcopy(piece["protection"])
     for i, group in enumerate(groups):
         start = group[0]["start"]
         end = groups[i + 1][0]["start"] if i + 1 < len(groups) else max(n["end"] for n in group)
@@ -85,6 +88,7 @@ def analyze(piece):
         result["key"] = {"status": "candidate", "method": "music21 duration-weighted key profile",
                          "candidates": [{"name": str(k), "correlation": float(k.correlationCoefficient), "confidence": None} for k in candidates]}
     result["quality_review"], result["review_flags"] = review_quality(piece)
+    result['listening_review'] = review_state(piece)
     tops = [max(g, key=lambda n: n["pitch"]) for g in groups]
     patterns = defaultdict(list)
     for i in range(len(tops) - 2):

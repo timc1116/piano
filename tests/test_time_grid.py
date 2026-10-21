@@ -1,3 +1,4 @@
+from piano_assistant.constraints import source_reference
 import copy
 import json
 import subprocess
@@ -154,7 +155,7 @@ def test_confirmation_immutable_old_data_and_reconfirmation(piece, grid, tmp_pat
     assert analysis["time_grid"] == confirmed["time_grid"]
     analysis["time_grid"]["origin_seconds"] = 77
     assert confirmed["time_grid"]["origin_seconds"] == 0.5
-    revised = apply_edits(confirmed, {"edits": [{"note_id": confirmed["notes"][0]["id"], "set": {"pitch": 62}}]})
+    revised = apply_edits(confirmed, {**({"edits": [{"note_id": confirmed["notes"][0]["id"], "set": {"pitch": 62}}]}), "source": source_reference(confirmed)})
     assert revised["time_grid"] == confirmed["time_grid"]
     confirmed["time_grid"]["status"] = "candidate"
     with pytest.raises(ValueError):

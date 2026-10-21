@@ -1,0 +1,3 @@
+# Optional ChatGPT plan OAuth identity validation; existing requests is reused.
+PyJWT[crypto]==2.10.1
+cryptography==44.0.3

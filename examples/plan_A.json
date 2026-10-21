@@ -1,10 +1,39 @@
 {
   "description": "Conservative: shorten the F-chord release to leave a little more space before G; preserve all pitches.",
-  "locked_note_ids": ["n000003", "n000007", "n000015"],
+  "locked_note_ids": [
+    "n000003",
+    "n000007",
+    "n000015"
+  ],
   "edits": [
-    {"note_id": "n000008", "set": {"end": 7.1}},
-    {"note_id": "n000009", "set": {"end": 7.1}},
-    {"note_id": "n000010", "set": {"end": 7.1}},
-    {"note_id": "n000011", "set": {"end": 7.1}}
-  ]
+    {
+      "note_id": "n000008",
+      "set": {
+        "end": 7.1
+      }
+    },
+    {
+      "note_id": "n000009",
+      "set": {
+        "end": 7.1
+      }
+    },
+    {
+      "note_id": "n000010",
+      "set": {
+        "end": 7.1
+      }
+    },
+    {
+      "note_id": "n000011",
+      "set": {
+        "end": 7.1
+      }
+    }
+  ],
+  "source": {
+    "piece_id": "7673f417d740bba6",
+    "version_id": "original",
+    "sha256": "dbcf123f267b8eb83a302cc5e47e915e056d0103483080626099513f048091ce"
+  }
 }

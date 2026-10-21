@@ -1,5 +1,7 @@
 # 修改意图约束 v1（0.4-C）
 
+2026-10-14 v0.6 3-B覆盖说明：冻结声部ID的音符现在禁止删除及role/hand重分配；未知归属新增音符在preserve_roles非空时拒绝。先明确解除声部保护再重新核对配置。correct已支持受限增删改，revise须source绑定，两者独立检查实际差异。新protection与旧editable_range取交集，Free或跨界授权不能解除旧范围；详见docs/v0.6/PROTECTION_CONTRACT.md。以下旧“不支持增删”和“可改受保护音标签”不再代表当前行为。
+
 `piece.schema_version=1.0` 可选保存 `constraints`。旧作品不自动增加约束；约束独立于annotations和普通音符锁。`constrain <piece.json> <plan.json> --out <新目录>`另存子版本、分析、报告、Agent上下文、MIDI和比较，不改变音符、踏板、标签、锁、网格或来源。
 
 ## 从用户意图到计划

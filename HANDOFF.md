@@ -1,17 +1,28 @@
-# v0.6 阶段2工程基线后交接
+# R3 → R4 交接（2026-10-21）
 
-2026-10-14。先读MEMORY.md、docs/v0.6/IMPLEMENTATION_SPEC.md、docs/v0.6/STAGE2_BASELINE.md、docs/v0.6/HUMAN_REFERENCE_PROTOCOL.md、docs/v0.6/STATUS.md。阶段2现有素材的工程基线已交付，真实准确率/三份独立样本/人工确认未验收；不能称v0.6完成。用户已授权继续实施，无需重复开发批准。
+项目：C:\Users\29227\Desktop\piano。R3限定原型试验已交付；整体音乐目标未完成。用户已授权按同目录local拆小阶段交接，不fork。实际有Git及大量历史未提交，保留所有改动，不reset/清理/提交。
 
-本轮两份真实音频各跑Basic Pitch和Transkun，四份初始JSON/MIDI与原始输出在work/v0.6-stage2/<sample>-<backend>。WAV取0–45秒、M4A全33.812秒；完整解码保留inputs，源hash不变。Basic Pitch两段总耗时10.314/8.509秒，Transkun67.678/39.174秒，尚不含Provider/渲染。单独同模型二次热推理1.762/28.792秒（Cs327），不是产品入口已复用模型。模型分歧不是准确率，不据此选更准后端。
+## 必读
 
-新增五研究脚本，13项指标测试通过1.33秒；114项产物核验通过，64个既有源文件未变。没有生产代码修改/安装/Provider调用。无模型进程或服务继续运行。完整341项是阶段1结果，无变化不重测。
+1. MEMORY.md、docs/iterations/v0.6-arrangement-R3.md。
+2. work/arrangement-R3/cs327-once/LISTENING.md、proposal.json、mapping.json、realization-review.json、status.json、render-verification.json。
+3. docs/audits/2026-10-21-arrangement-realization.md、docs/v0.6/ARRANGEMENT_QUALITY_STANDARD.md。
+4. piano_assistant/arrangement_plan.py、scripts/try_phrase_arrangement.py、tests/test_arrangement_plan.py；旧candidates.py与candidate_provider.py及R2记录。
 
-人工核对包work/v0.6-stage2/human-review：原音局部、两模型CSV、疑点ID、空白参考模板；模板是draft，不能当静音参考。工具scripts/reference_metrics.py拒绝未审核或错源参考，支持50ms/50cents一对一指标与条件offset。真实错误、准确率、纠错工作量未测，数值门槛仍须人工基线后、正式验收前冻结。
+## R3交付及边界
 
-下一阶段3：托管原始音频/初始MIDI与版本；纠错新增/删除/改音独立于创作；严格基准绑定及未知字段拒绝；选区、单音/片段硬锁（含声部归属/跨边界/新增）、同音重叠MIDI安全策略、核对状态持久化、最小统一钢琴音源试听。先读阶段1差距与现有契约，选择性重构，不提前Provider/完整UI。阶段3让用户能建立人工参考，阶段2用户依赖项继续保留为发布门槛。
+研究编译器phrase_target_1明确源ID、锚点、目标事件和简短音乐决策，确定性映射为一个旧add/update/delete依赖组；默认Provider/UI未接入。128操作上限不变，禁止拆组规避；计划允许保留/减法，不以数量判断审美。75专项通过，手写完整伴奏替换36操作/MIDI/8锚点通过，旧5批重放/hash通过。
 
-素材manifest原始接收快照仍写not_run，真实新状态以本基线报告/STATUS为准；不覆盖原接收证据。第三份独立30–60秒手机录音、是否用户本人、独立性与类别仍未确认。已异步询问WAV/M4A来源但尚无回复。伴奏MIDI不是参考，WAV与旧文件重复。Provider用户尚未选择，阶段4再确定，密钥不放聊天。
+用户补充明确“允许”后Cs327一次真实试验成功，39.937秒/47473token。模型选23.09–28.79秒，19源音→13目标事件，13更新6删除0新增；9锚点和全部未选音不变，原hash/目标映射/MIDI重读通过。仍偏长低音及稀疏回应，不宣称解决实质重编不足。
 
-实时额度本轮启动五小时68%，报告编写前46%；接手必须重新查。忽略周额度，五小时剩余低于20%停止，不重置、不自动调度。遵循AGENTS唯一交接，同项目local（非Git），交接后旧任务停止开发。纯接收不创建新任务；后续已授权开发可继续，阶段先完成则按规则交接。
+已发现说明不一致：“保留n000099至n000101”包含实际删除n000100；结构化锚点列表未含该音。原response/proposal保留，不修改掩盖。源材料声部归属、保留和声/旋律的语义、可演奏性及美感仍未验证。
 
-阶段3接手后更新：2026-10-14已开始但未验收，接续以docs/v0.6/STAGE3_CHECKPOINT.md为准；本次未完成独立阶段，不新建任务，当前任务继续。
+audio下Original.wav、Experimental.wav为完整同音色版本；Original-21-31s.wav、Experimental-21-31s.wav是相同21–31秒裁切，改动在裁切内2.09–7.79秒。固定音色/gain，无混响/合唱/归一化，信号验证通过。用户尚未实际反馈，不能把渲染当听验。
+
+## 接手立即停止线
+
+先阅读确认交接，然后等待用户对此试听的真实反馈；不要自动开发、调提示、重试或生成。这不是新纯接收阶段，不递归创建任务。旧任务在最终交付中请用户听对照：是否有意义的伴奏组织变化，还是仍像减音/拖长，是否损害推动力/旋律/情绪。没有收到反馈不能替用户判定。
+
+R3一次明确许可已用完，attempted.txt已存在，不再运行--run，不重复抽样。肖邦/莫扎特各一次已用；德彪西未用，继续保留独立留出，不能自动消耗。后续是否采用/冻结/修正原型，依真实反馈与通用证据决定，不先把默认流程换成此原型，也不以新音数量验收。
+
+启动查实时五小时额度，低于15%停止，不重置、忽略周额度；本轮42%→31%。无运行中的生成或测试。R3旧任务交接后停止开发。

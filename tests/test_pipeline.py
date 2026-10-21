@@ -1,3 +1,4 @@
+from piano_assistant.constraints import source_reference
 import copy
 import json
 
@@ -96,7 +97,7 @@ def test_revision_is_immutable_and_preserves_locked_notes(piece):
     from piano_assistant.revision import apply_edits, compare
     before = copy.deepcopy(piece)
     plan = {"locked_note_ids": [piece["notes"][3]["id"]], "edits": [{"note_id": piece["notes"][0]["id"], "set": {"pitch": 36}}]}
-    revised = apply_edits(piece, plan)
+    revised = apply_edits(piece, {**(plan), "source": source_reference(piece)})
     assert piece == before
     assert revised["notes"][3] == before["notes"][3]
     assert revised["parent_version"] == "original"
@@ -104,4 +105,4 @@ def test_revision_is_immutable_and_preserves_locked_notes(piece):
     assert revised["notes"][0]["activation_score"] is None
     plan["edits"][0]["note_id"] = piece["notes"][3]["id"]
     with pytest.raises(ValueError, match="locked"):
-        apply_edits(piece, plan)
+        apply_edits(piece, {**(plan), "source": source_reference(piece)})

@@ -1,3 +1,4 @@
+from piano_assistant.constraints import source_reference
 import copy
 
 import pretty_midi
@@ -56,7 +57,7 @@ def test_labels_independent_sparse_immutable_and_deterministic(piece):
     delta = compare(piece, result)
     assert delta["changes"] == [] and delta["annotations_change"]["before"] is None
     # Confirmation and locking are separate; a confirmed, unlocked label is editable.
-    changed = apply_edits(result, edit("n000001", pitch=49))
+    changed = apply_edits(result, {**(edit("n000001", pitch=49)), "source": source_reference(result)})
     assert changed["annotations"]["notes"][1]["role"] == label("bass", "candidate")
 
 
@@ -70,26 +71,31 @@ def test_locks_survive_json_reanalysis_grid_and_revision(piece, tmp_path, change
     assert loaded == saved
     loaded = confirm_grid(loaded, {"version": "1", "status": "user_confirmed", "origin_seconds": 0,
                                   "tempo_map": [{"beat": 0, "bpm": 120}], "meter_map": [], "pickup_quarters": 0})
-    revised = apply_edits(loaded, edit("n000001", velocity=90))
+    revised = apply_edits(loaded, {**(edit("n000001", velocity=90)), "source": source_reference(loaded)})
     assert revised["annotations"] == saved["annotations"]
     for locks in (None, []):
         attempted = edit("n000000", **changes)
         if locks is not None:
             attempted["locked_note_ids"] = locks
         with pytest.raises(ValueError, match="locked"):
-            apply_edits(revised, attempted)
+            apply_edits(revised, {**(attempted), "source": source_reference(revised)})
     assert revised["notes"][0] == piece["notes"][0]
 
 
 def test_explicit_unlock_and_label_correction_do_not_edit_events(piece):
     locked = annotate(piece, plan({"note_id": "n000000", "role": label("melody"), "locked": True}))
-    corrected = annotate(locked, plan({"note_id": "n000000", "role": label("inner")}))
-    assert locked_note_ids(corrected) == {"n000000"}
+    with pytest.raises(ValueError, match="locked"):
+        annotate(locked, plan({"note_id": "n000000", "role": label("inner")}))
+    with pytest.raises(ValueError, match="locked"):
+        annotate(locked, plan({"note_id": "n000000", "role": label("inner"), "locked": False}))
+    unlocked = annotate(locked, plan({"note_id": "n000000", "locked": False}))
+    corrected = annotate(unlocked, plan({"note_id": "n000000", "role": label("inner")}))
+    assert locked_note_ids(corrected) == set()
     assert corrected["notes"] == piece["notes"]
     unlocked = annotate(corrected, plan({"note_id": "n000000", "locked": False}))
     assert unlocked["annotations"]["notes"][0]["role"] == label("inner")
     assert unlocked["parent_version"] == corrected["version_id"]
-    apply_edits(unlocked, edit("n000000", pitch=73))
+    apply_edits(unlocked, {**(edit("n000000", pitch=73)), "source": source_reference(unlocked)})
     cleared = annotate(unlocked, plan({"note_id": "n000000", "role": label(None, "unknown")}))
     assert cleared["annotations"]["notes"][0]["role"]["value"] is None
     assert locked_note_ids(locked) == {"n000000"}
@@ -99,10 +105,10 @@ def test_legacy_plan_locks_persist_and_union(piece):
     initial = annotate(piece, plan({"note_id": "n000000", "locked": True}))
     proposal = edit("n000002", velocity=91)
     proposal["locked_note_ids"] = ["n000001"]
-    revised = apply_edits(initial, proposal)
+    revised = apply_edits(initial, {**(proposal), "source": source_reference(initial)})
     assert locked_note_ids(revised) == {"n000000", "n000001"}
     with pytest.raises(ValueError, match="locked"):
-        apply_edits(revised, edit("n000001", pitch=49))
+        apply_edits(revised, {**(edit("n000001", pitch=49)), "source": source_reference(revised)})
     assert locked_note_ids(initial) == {"n000000"}
 
 
@@ -111,7 +117,7 @@ def test_invalid_legacy_locks_rejected(piece, value):
     proposal = edit("n000002", velocity=91)
     proposal["locked_note_ids"] = value
     with pytest.raises(ValueError):
-        apply_edits(piece, proposal)
+        apply_edits(piece, {**(proposal), "source": source_reference(piece)})
 
 
 @pytest.mark.parametrize("changes,status", [({"pitch": 73}, "candidate"), ({"start": 0.1}, "candidate"),
@@ -120,7 +126,7 @@ def test_invalid_legacy_locks_rejected(piece, value):
 def test_label_invalidation_only_for_changed_pitch_or_time(piece, changes, status):
     tagged = annotate(piece, plan({"note_id": "n000000", "role": label("melody"), "hand": label("right")},
                                   {"note_id": "n000001", "role": label("bass")}))
-    revised = apply_edits(tagged, edit("n000000", **changes))
+    revised = apply_edits(tagged, {**(edit("n000000", **changes)), "source": source_reference(tagged)})
     entry = revised["annotations"]["notes"][0]
     assert entry["role"] == label("melody", status)
     assert entry["hand"] == label("right", status)
@@ -176,7 +182,7 @@ def test_analysis_report_midi_and_old_compatibility(piece, tmp_path):
 
 def test_revision_accepts_legacy_note_without_velocity_source(piece):
     del piece["notes"][0]["velocity_source"]
-    revised = apply_edits(piece, edit("n000000", pitch=73))
+    revised = apply_edits(piece, {**(edit("n000000", pitch=73)), "source": source_reference(piece)})
     assert "velocity_source" not in revised["notes"][0]
-    velocity_edit = apply_edits(revised, edit("n000000", velocity=85))
+    velocity_edit = apply_edits(revised, {**(edit("n000000", velocity=85)), "source": source_reference(revised)})
     assert velocity_edit["notes"][0]["velocity_source"] == "explicit_revision"

@@ -42,11 +42,15 @@ def main():
     cli('reject-unconfirmed', ['constrain', source, unconfirmed, '--out', out / 'unconfirmed'], 1, 'Review unconfirmed')
     assert not (out / 'unconfirmed').exists()
     # Simulated full role review; this is a validation fixture, never real-user approval.
+    unlock = out / 'unlock-for-relabel.json'
+    write_json(unlock, {'version': '1', 'status': 'user_confirmed', 'updates': [
+        {'note_id': e['note_id'], 'locked': False} for e in original['annotations']['notes'] if e['locked']]})
+    cli('unlock-for-relabel', ['annotate', source, unlock, '--out', out / 'unlocked'])
     labels = out / 'labels.json'
-    updates = [{'note_id': n['id'], 'role': {'value': ('melody' if i == 1 else 'bass' if i == 2 else 'inner'),
+    updates = [{'note_id': n['id'], 'locked': any(e['note_id']==n['id'] and e['locked'] for e in original['annotations']['notes']), 'role': {'value': ('melody' if i == 1 else 'bass' if i == 2 else 'inner'),
                 'status': 'user_confirmed'}} for i, n in enumerate(original['notes'])]
     write_json(labels, {'version': '1', 'status': 'user_confirmed', 'updates': updates})
-    cli('label-fixture', ['annotate', source, labels, '--out', out / 'tagged'])
+    cli('label-fixture', ['annotate', out / 'unlocked/piece.json', labels, '--out', out / 'tagged'])
     tagged_path = out / 'tagged/piece.json'
     tagged = read_json(tagged_path)
     proposal = config('constraints-plan', tagged, ['melody', 'bass'], interval)
@@ -74,7 +78,7 @@ def main():
 
     def revision(name, path, ident, changes, expected=0, message=None):
         p = out / (name + '-plan.json')
-        write_json(p, {'locked_note_ids': [], 'edits': [{'note_id': ident, 'set': changes}]})
+        write_json(p, {'source': source_reference(read_json(path)), 'locked_note_ids': [], 'edits': [{'note_id': ident, 'set': changes}]})
         cli(name, ['revise', path, p, '--out', out / name], expected, message)
         if expected:
             assert not (out / name).exists()

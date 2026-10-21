@@ -2,7 +2,31 @@
 
 本地分析钢琴创意，保留音符来源、不确定性和作品版本。默认保持风格中性，根据录音判断。
 
-当前是 **v0.4 研究基线**：音频 → 可选 Basic Pitch / Transkun → 音符/MIDI → 乐理候选、质量核对提示与 Agent 评论上下文；支持按音符 ID 修改和版本比较。它还不是完整的自动作曲评论系统，复杂钢琴转录也尚未达到可直接信赖的程度。
+当前包版本为 **0.5.0，v0.6 开发中**：音频 → 可选 Basic Pitch / Transkun → 音符/MIDI → 乐理候选、质量核对提示与 Agent 评论上下文；支持按音符 ID 修改和版本比较。它还不是完整的自动作曲评论系统，复杂钢琴转录也尚未达到可直接信赖的程度。
+
+v0.6阶段3-A/B/C已有本地项目归档、音符纠错、范围与片段锁、独立核对状态及Windows桌面试听入口。原录音/初始JSON/MIDI保留原始字节；用户听辨、真实AI候选和产品验收尚未完成。详见[项目保存契约](docs/v0.6/PROJECT_STORE_CONTRACT.md)及[核对与试听说明](docs/v0.6/LISTENING_REVIEW_CONTRACT.md)。
+
+打开已有本地项目并核对（省略路径会出现文件选择框）：
+
+```powershell
+.\.venv\Scripts\python.exe -m piano_assistant review-ui
+```
+
+选择秒数范围，分别听原手机录音和统一钢琴MIDI；先保存Strict范围，再选音符增删改。支持保护锁、历史恢复和跳过核对。首次录音导入/转录/项目初始化仍使用下述CLI。局部边界余响、Windows设备与核对状态限制见上述说明。
+
+### ChatGPT 套餐连接（v0.6 4-A）
+
+本机已验证官方套餐授权与推理连接，4-B已在两份真实录音项目副本中各生成三个候选并验证MIDI及播放接口，详见文末三候选说明。无另行计费 API 回退。可选依赖见 `requirements-chatgpt-auth.txt`，本机已安装。
+
+```powershell
+.\.venv\Scripts\python.exe -m piano_assistant chatgpt login
+.\.venv\Scripts\python.exe -m piano_assistant chatgpt models
+.\.venv\Scripts\python.exe -m piano_assistant chatgpt probe --model gpt-6.1-sol
+```
+
+已有有效授权无需再次登录；模型须以本账户列表为准。`probe`会消耗套餐额度；本机最后一次短测试为23 token，不代表生成音乐的用量。需要代理时追加 `--proxy <实际HTTP CONNECT地址>`。`chatgpt status`检查本地登录记录（不是在线资格验证），`chatgpt logout`清除本地会话并尝试远端撤销；远端撤销未确认时按提示在ChatGPT设置断开。
+
+凭据由Windows当前用户加密，保存在已排除Git的 `work/.chatgpt-auth`，不要分享该目录。下一小阶段为钢琴卷帘可视化定位/选音/框选，再继续AI三候选；当前窗口仍是音符表。
 
 **0.2-A/B/C/D 已完成**：后端契约、独立 Transkun 环境、统一对比和质量提示。默认保留 Basic Pitch：本机短合成样本完整 CLI 约 8.4–9.8 秒，Transkun 约 36.0–38.7 秒；Transkun 合成和弦/琶音更好，但单旋律/短片段漏音，真实录音无参考准确率。需钢琴专用候选或踏板输出时可显式选择 Transkun。详细选择依据见 [0.2-D](docs/iterations/0.2-D.md)。
 
@@ -149,11 +173,18 @@ Transkun 使用独立 `.venv-transkun` / Python 3.11.13 / PyTorch 2.5.1 CPU，�
 
 ### 修改音符
 
+v0.6 阶段3-B：`revise` 计划现在必须包含当前 `source_reference(piece)`，缺失、过期或未知字段都会拒绝。旧计划须先核对当前作品再重新绑定，不能直接重放。`correct` 提供转录纠错的新增、删除及音高/时间/力度更新。两者共享范围与锁定验证。
+
+用 `protect <piece.json> <policy.json> --out <新目录>` 保存 Strict/Adjacent/Free、明确选区、实际允许范围、跨界音符授权、单音和片段锁；托管项目用 `project-protect <project.piano> <policy.json> --expected-revision <当前revision>`。配置及限制见 [保护契约](docs/v0.6/PROTECTION_CONTRACT.md)。锁定音的声部/手标签须先通过独立操作解除对应锁再修改。
+
+所有 MIDI 导出均预检同轨同音重叠和过短音符。无法安全导出时，`analyze` 保留 JSON 与分析，状态为 `analysis_only`、`midi.state=unavailable`，并报告原因；不能作为可试听候选。`correct/revise/project-*` 编辑保存须能安全导出，否则拒绝。不会自动截短音符。
+
 通过 `plan.json` 明确指定音符 ID、锁定音符和改动字段：
 
 ```json
 {
   "locked_note_ids": ["n000003"],
+  "source": {"piece_id": "实际作品ID", "version_id": "当前版本ID", "sha256": "source_reference生成的完整内容指纹"},
   "edits": [{"note_id": "n000001", "set": {"pitch": 64}}]
 }
 ```
@@ -163,7 +194,7 @@ Transkun 使用独立 `.venv-transkun` / Python 3.11.13 / PyTorch 2.5.1 CPU，�
 .\.venv\Scripts\python.exe -m piano_assistant compare work/my-idea-v1/piece.json work/my-idea-v2/piece.json
 ```
 
-生成派生 `piece.json`、`revised.mid` 与 `comparison.json`，不重跑转录，不修改原版。目前只支持已有音符的音高、起止和力度编辑；不支持新增/删除音符、自动延长作品、自动声部识别或可演奏性认证。锁定以明确 ID 为准，不能把最高音自动等同于旋律。已有持久化锁与本次locked_note_ids取并集；本次新增锁在成功修改后也会保存，空列表不能解除已有锁。compare通过annotations_change单独报告标注和锁定变化。
+生成派生 `piece.json`、`revised.mid` 与 `comparison.json`，不重跑转录，不修改原版。revise支持已有音符的音高、起止和力度编辑；增删转录音符使用correct。不支持自动延长作品、自动声部识别或可演奏性认证。锁定以明确 ID 为准，不能把最高音自动等同于旋律。已有持久化锁与本次locked_note_ids取并集；本次新增锁在成功修改后也会保存，空列表不能解除已有锁。compare通过annotations_change单独报告标注和锁定变化，已保存选区时每项音符差异包含outside_selection。
 
 ## 已生成的示例
 
@@ -239,3 +270,17 @@ Transkun 使用独立 `.venv-transkun` / Python 3.11.13 / PyTorch 2.5.1 CPU，�
 ```
 
 逐版本实施、验收与五小时额度分批规则见 [ROADMAP.md](ROADMAP.md)。0.5-A/B/C/D已验收，包版本0.5.0；下一阶段0.6-A评论契约未开始。46项定向测试、最终完整341项测试与86项实际CLI检查通过，详见[0.5-D阶段记录](docs/iterations/0.5-D.md)。完整受保护作品/来源/MIDI保持不变，analysis重读一致。真实声部、动机、节奏及和声准确率和可演奏性未验证。
+# MIDI 可视化核对（2026-10-17）
+
+在项目目录运行 `./scripts/start-review.ps1`，打开已有 `.piano` 项目。音符图支持放大/缩小、左右平移、点击选音和拖框选片段；空白片段也能标记漏音。选好位置后填写描述，点击“保存问题标记”。标记不代表修正或全曲核对；编辑音符后旧标记会提示重新定位。精细校正、编辑权限和全曲核对在下方页签。首次导入仍使用原CLI；真实AI三候选尚未实现。详见 `docs/v0.6/PIANO_ROLL_CONTRACT.md`。
+# v0.6 三候选入口（4-B 工程验证完成）
+
+已保存明确编辑范围的 `.piano` 项目可通过 `project-generate` 请求三个候选，使用现有 ChatGPT 套餐授权。该操作会将音符、分析摘要、范围/锁定和创作意图发送至 OpenAI；原始录音留在本地。候选独立保存，不自动替换工作版本。两份真实项目副本各三个候选已通过生成、保护、MIDI重读与GS播放接口验证；音乐效果仍待用户试听。
+
+```powershell
+.venv/Scripts/python.exe -m piano_assistant project-open <项目.piano>
+.venv/Scripts/python.exe -m piano_assistant project-generate <项目.piano> --expected-revision <上一步revision> --intent "保留动机，优化伴奏连接" --out <新的证据目录>
+.venv/Scripts/python.exe -m piano_assistant review-ui <项目.piano>
+```
+
+核对窗口的版本列表可选 `candidate-` 版本，在“候选修改说明”页看实际变化，并试听/导出。候选采用、循环比较及反馈再生成仍留下一阶段。请求失败、部分候选不合法或约束无解会保留真实状态，不能当作三个成功版本。详见 [候选契约](docs/v0.6/CANDIDATE_CONTRACT.md)。

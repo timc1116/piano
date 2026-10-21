@@ -74,6 +74,8 @@ def invalidate_labels(piece, changed_ids):
 def annotate(piece, plan):
     from .model import validate_piece
     validate_piece(piece)
+    from .protection import protected_ids
+    protected = protected_ids(piece)
     if (not isinstance(plan, dict) or set(plan) != {"version", "status", "updates"}
             or plan["version"] != "1" or plan["status"] != "user_confirmed"):
         raise ValueError("Annotation plan requires version 1 and user_confirmed operation")
@@ -92,6 +94,8 @@ def annotate(piece, plan):
             raise ValueError("Unknown or duplicate annotation note_id")
         seen.add(ident)
         entry = entries.setdefault(ident, empty_annotation(ident))
+        if ident in protected and any(k in change and change[k] != entry[k] for k in LABEL_VALUES):
+            raise ValueError("Cannot change locked or preserved voice labels; explicitly unlock first")
         entry.update(copy.deepcopy(change))
     updated["annotations"] = {"version": "1", "notes": sorted(entries.values(), key=lambda e: e["note_id"])}
     validate_annotations(updated["annotations"], note_ids)

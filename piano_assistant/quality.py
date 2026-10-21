@@ -21,10 +21,10 @@ def _flag(kind, notes, evidence, message):
 
 
 def review_quality(piece):
-    """Caller validates piece. Group by track/program; derived versions are excluded.
+    """Caller validates piece. Group by track/program and per-note provenance.
 
     Low activation preserves the legacy evidence check even for imported JSON.
-    New rules only assess original audio-transcription notes. Unknown provenance
+    New rules assess retained audio-transcription notes in any version. Unknown provenance
     is not silently treated as audio, and revised timings are not acoustic evidence.
     """
     duplicate = RULES["possible_duplicate"]
@@ -38,17 +38,16 @@ def review_quality(piece):
             flags.append(_flag("transcription_review", [n],
                                {"activation_score": n["activation_score"], "threshold": activation_threshold},
                                "较低模型激活；先核对录音，不据此判断弹错或自动改音。"))
-    eligible = [n for n in notes if n.get("origin") == "audio_transcription"] if (
-        piece.get("version_id") == "original" and piece.get("parent_version") is None) else []
-    metadata = {"rules_version": "0.2-D.1", "method": "uncalibrated_heuristics",
+    eligible = [n for n in notes if n.get("origin") == "audio_transcription"]
+    metadata = {"rules_version": "0.6-3C.1", "method": "uncalibrated_heuristics",
                 "confidence": None, "thresholds": deepcopy(RULES),
-                "scope": "original_audio_notes_per_track_program",
+                "scope": "retained_audio_notes_per_track_program",
                 "eligible_note_count": len(eligible),
                 "status": "assessed" if eligible else "not_applicable",
                 "resonance_status": "assessed" if eligible and piece["engine"]["name"] == "basic-pitch" else "not_applicable",
                 "limitations": ["规则阈值未经真实录音校准；不输出质量分数或正确概率。",
                                 "未触发不代表准确；漏音、真实踏板和残响均需原录音核对。",
-                                "新增规则仅检查原版音频音符；MIDI、未知来源及派生版本不作为转录异常证据。",
+                                "规则检查仍保留音频转录来源的音符；标签、锁定或版本名不消除疑点。已编辑、MIDI和未知来源音符不作为声学证据，局部编辑后覆盖不完整。",
                                 "低激活仅复述已有 activation_score；残响规则仅适用于 Basic Pitch 的声学结束语义。"]}
     tracks = defaultdict(list)
     for n in eligible:

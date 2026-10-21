@@ -116,8 +116,12 @@ def test_reconfirmation_recomputes_and_saved_roundtrip(piece, grid, tmp_path):
         run_analysis(source, output)
         assert read_json(output / "piece.json") == value
         assert read_json(output / "analysis.json") == analyze(value)
-        outputs.append(next(output.glob("*.mid")).read_bytes())
+        assert not list(output.glob("*.mid"))
+        status = read_json(output / "status.json")
+        assert status['state'] == 'analysis_only'
+        outputs.append(status['midi'])
     assert outputs[0] == outputs[1] == outputs[2]
+    assert 'Overlapping' in outputs[0]['error']
     assert piece == original
     assert second["notes"] == piece["notes"]
     assert second["pedals"] == piece["pedals"]

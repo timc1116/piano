@@ -8,13 +8,20 @@ from pathlib import Path
 from .model import read_json, validate_piece, write_json
 from .pipeline import save_artifacts
 from .annotations import locked_note_ids, retain_plan_locks, invalidate_labels
-from .constraints import check_edit
+from .constraints import check_edit, source_reference
+from .protection import check_note_change, validate_transition, contains
 
 
 def apply_edits(piece, plan):
     validate_piece(piece)
     if not isinstance(plan, dict) or any(key in plan for key in ("constraints", "preserve_roles", "editable_range")):
         raise ValueError("Use constrain to explicitly save or replace intent constraints before revise")
+    if not {"source", "edits"} <= set(plan) or not set(plan) <= {"source", "edits", "locked_note_ids", "description"}:
+        raise ValueError("Revision requires source and edits; unknown fields are rejected")
+    if plan["source"] != source_reference(piece):
+        raise ValueError("Revision source mismatch")
+    if not isinstance(plan["edits"], list):
+        raise ValueError("Revision edits must be a list")
     updated = copy.deepcopy(piece)
     by_id = {n["id"]: n for n in updated["notes"]}
     requested_locks = plan.get("locked_note_ids", [])
@@ -27,16 +34,22 @@ def apply_edits(piece, plan):
     seen = set()
     relabel = set()
     for edit in plan["edits"]:
+        if not isinstance(edit, dict) or set(edit) != {"note_id", "set"}:
+            raise ValueError("Invalid revision edit fields")
         ident = edit["note_id"]
+        if not isinstance(ident, str):
+            raise ValueError("Invalid edit note_id")
         if ident not in by_id or ident in seen:
             raise ValueError("Unknown or duplicate edit note_id")
         if ident in locks:
             raise ValueError("Cannot edit locked note: " + ident)
         seen.add(ident)
         changes = edit["set"]
-        if not changes or not set(changes).issubset({"pitch", "start", "end", "velocity"}):
+        if not isinstance(changes, dict) or not changes or not set(changes).issubset({"pitch", "start", "end", "velocity"}):
             raise ValueError("Only pitch/start/end/velocity may be changed")
-        check_edit(piece, by_id[ident], changes)
+        from .correction import _values
+        _values(changes)
+        check_note_change(piece, by_id[ident], {**by_id[ident], **changes})
         if any(field in changes and changes[field] != by_id[ident][field] for field in ("pitch", "start", "end")):
             relabel.add(ident)
         by_id[ident].update(changes)
@@ -54,7 +67,7 @@ def apply_edits(piece, plan):
     updated["version_id"] = "revision-" + fingerprint
     updated["revision"] = {"plan": copy.deepcopy(plan), "playability": "not_verified", "style": "neutral"}
     updated["warnings"].append("Explicit note edits applied; playability and preservation of unconfirmed voices require review")
-    return validate_piece(updated)
+    return validate_transition(piece, updated)
 
 
 def compare(original, revised):
@@ -74,6 +87,16 @@ def compare(original, revised):
                             "after": {f: new[ident][f] for f in fields}})
     result = {"piece_id": original["piece_id"], "original": original["version_id"],
               "revised": revised["version_id"], "changes": changes}
+    if "protection" in original:
+        result["editing_scope"] = copy.deepcopy(original["protection"])
+        for change in changes:
+            ident = change["note_id"]
+            change["outside_selection"] = any(
+                not contains(original["protection"]["selection"], n)
+                for n in (old.get(ident), new.get(ident)) if n is not None)
+    if original.get("protection") != revised.get("protection"):
+        result["protection_change"] = {"before": copy.deepcopy(original.get("protection")),
+                                       "after": copy.deepcopy(revised.get("protection"))}
     if original.get("time_grid") != revised.get("time_grid"):
         result["time_grid_change"] = {"before": copy.deepcopy(original.get("time_grid")),
                                       "after": copy.deepcopy(revised.get("time_grid"))}
@@ -83,12 +106,17 @@ def compare(original, revised):
     if original.get("constraints") != revised.get("constraints"):
         result["constraints_change"] = {"before": copy.deepcopy(original.get("constraints")),
                                         "after": copy.deepcopy(revised.get("constraints"))}
+    from .listening_review import review_state
+    if original.get('listening_review') != revised.get('listening_review') or review_state(original) != review_state(revised):
+        result['listening_review_change'] = {'before': review_state(original), 'after': review_state(revised)}
     return result
 
 
 def revise_file(source, plan_file, output):
     original = read_json(source)
     revised = apply_edits(original, read_json(plan_file))
+    from .midi_io import validate_midi_export
+    validate_midi_export(revised)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "status.json", {"state": "running"})

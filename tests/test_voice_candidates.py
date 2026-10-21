@@ -1,3 +1,4 @@
+from piano_assistant.constraints import source_reference
 import copy
 
 import pytest
@@ -65,7 +66,7 @@ def test_melody_accompaniment_strands_without_guessing_highest():
     assert updated["notes"] == obj["notes"]
     assert updated["annotations"]["notes"][:2] == obj["annotations"]["notes"]
     with pytest.raises(ValueError, match="locked"):
-        apply_edits(updated, {"edits": [{"note_id": "n00-00", "set": {"pitch": 49}}]})
+        apply_edits(updated, {**({"edits": [{"note_id": "n00-00", "set": {"pitch": 49}}]}), "source": source_reference(updated)})
 
 
 @pytest.mark.parametrize("groups", [

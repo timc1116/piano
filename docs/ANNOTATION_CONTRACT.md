@@ -1,5 +1,7 @@
 # 音符标签与持久化锁定 v1（0.4-A）
 
+2026-10-14 v0.6 3-B覆盖说明：锁定音符现在同时保护role/hand的值及确认状态，必须先另一次操作解除对应锁；同一更新中解锁加改标签也拒绝。片段锁、protection音锁与preserved voice均参与检查，annotate的普通解锁不解除其他层。以下0.4-A关于“锁定仍可更正标签”的表述为历史，现按docs/v0.6/PROTECTION_CONTRACT.md执行。revise计划必须绑定source；不可安全导出的元数据版本仅保留分析，状态analysis_only。
+
 piece schema仍为1.0，可选增加 `annotations={"version":"1","notes":[...]}`。旧文件不增加默认标签、不推断旋律或手；未列出的音符视为标签未知且未锁定。JSON是持久化载体，导出/重新导入MIDI不恢复标签或锁定。
 
 ## 保存格式

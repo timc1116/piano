@@ -67,6 +67,15 @@ def validate_piece(piece):
     if "constraints" in piece:
         from .constraints import validate_constraints
         validate_constraints(piece["constraints"], piece)
+    if "protection" in piece:
+        from .protection import validate_protection
+        validate_protection(piece["protection"], piece)
+    if "review_marks" in piece:
+        from .review_marks import validate_marks
+        validate_marks(piece["review_marks"])
+    if "listening_review" in piece:
+        from .listening_review import validate_review
+        validate_review(piece["listening_review"])
     for event in piece.get("pedals", []):
         if not math.isfinite(event["time"]) or not 0 <= event["time"] <= duration + 0.001:
             raise ValueError("Invalid pedal time")

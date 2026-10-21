@@ -8,6 +8,7 @@ import math
 from .annotations import invalidate_labels, locked_note_ids
 from .constraints import check_edit, source_reference
 from .model import validate_piece
+from .protection import check_note_change, validate_transition
 
 
 FIELDS = {"pitch", "start", "end", "velocity"}
@@ -23,6 +24,10 @@ def _values(changes):
 
 
 def apply_correction(piece, plan):
+    return _apply_note_plan(piece, plan, "transcription_correction")
+
+
+def _apply_note_plan(piece, plan, purpose):
     """Validate the entire operation on a copy before returning a new version.
 
     This core is not a project store or a human-reference approval mechanism.
@@ -31,7 +36,7 @@ def apply_correction(piece, plan):
     validate_piece(piece)
     if (not isinstance(plan, dict)
             or set(plan) != {"version", "kind", "source", "operations"}
-            or plan["version"] != "1" or plan["kind"] != "transcription_correction"):
+            or plan["version"] != "1" or plan["kind"] != purpose):
         raise ValueError("Correction requires complete version 1 transcription_correction plan")
     if plan["source"] != source_reference(piece):
         raise ValueError("Correction source mismatch")
@@ -66,10 +71,10 @@ def apply_correction(piece, plan):
                 raise ValueError("Added note requires pitch/start/end/velocity")
             _values(changes)
             note = {"id": ident, **copy.deepcopy(changes), "track": 0, "program": 0,
-                    "origin": "transcription_correction", "confidence": None,
-                    "activation_score": None, "velocity_source": "user_correction"}
+                    "origin": purpose, "confidence": None,
+                    "activation_score": None, "velocity_source": "user_correction" if purpose == "transcription_correction" else "ai_proposal"}
             # Saved seconds ranges also apply to insertions.
-            check_edit(piece, note, {})
+            check_note_change(piece, None, note)
             notes[ident] = note
             counts["add"] += 1
         else:
@@ -85,7 +90,7 @@ def apply_correction(piece, plan):
                 _values(changes)
                 if all(note[key] == value for key, value in changes.items()):
                     raise ValueError("Correction update has no change")
-            check_edit(piece, note, changes)
+            check_note_change(piece, note, None if kind == "delete" else {**note, **changes})
             if kind == "delete":
                 del notes[ident]
                 deleted.add(ident)
@@ -97,9 +102,9 @@ def apply_correction(piece, plan):
                         if key in {"pitch", "start", "end"}:
                             relabel.add(ident)
                 note.update(copy.deepcopy(changes))
-                note.update(origin="transcription_correction", confidence=None, activation_score=None)
+                note.update(origin=purpose, confidence=None, activation_score=None)
                 if "velocity" in changes:
-                    note["velocity_source"] = "user_correction"
+                    note["velocity_source"] = "user_correction" if purpose == "transcription_correction" else "ai_proposal"
     result["notes"] = sorted(notes.values(), key=lambda n: (n["start"], n["pitch"], n["id"]))
     if "annotations" in result:
         result["annotations"]["notes"] = [e for e in result["annotations"]["notes"]
@@ -108,10 +113,10 @@ def apply_correction(piece, plan):
     fingerprint = hashlib.sha256(json.dumps({"piece": piece, "correction": plan},
                                              sort_keys=True, allow_nan=False).encode()).hexdigest()[:16]
     result["parent_version"] = piece["version_id"]
-    result["version_id"] = "correction-" + fingerprint
-    result["correction"] = {"plan": copy.deepcopy(plan), "operation_counts": counts,
+    result["version_id"] = ("correction-" if purpose == "transcription_correction" else "creative-") + fingerprint
+    result["correction" if purpose == "transcription_correction" else "creative_edit"] = {"plan": copy.deepcopy(plan), "operation_counts": counts,
                             "elapsed_seconds": None, "human_reference_status": "not_verified"}
-    return validate_piece(result)
+    return validate_transition(piece, result)
 
 
 def correct_file(source, plan_file, output):

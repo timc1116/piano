@@ -7,6 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from piano_assistant.model import read_json, write_json, sha256
+from piano_assistant.constraints import source_reference
 
 
 def main():
@@ -55,7 +56,7 @@ def main():
     assert read_json(out / "tagged/piece.json") == tagged
 
     revision_plan = out / "edit-unlocked.json"
-    write_json(revision_plan, {"edits": [{"note_id": editable, "set": {"pitch": original["notes"][1]["pitch"] + 1}}]})
+    write_json(revision_plan, {"source": source_reference(tagged), "edits": [{"note_id": editable, "set": {"pitch": original["notes"][1]["pitch"] + 1}}]})
     cli("revise", ["revise", out / "reloaded/piece.json", revision_plan, "--out", out / "revised"])
     revised = read_json(out / "revised/piece.json")
     assert revised["notes"][0] == original["notes"][0]
@@ -63,7 +64,7 @@ def main():
     assert revised["annotations"]["notes"][1]["role"]["status"] == "candidate"
     assert len(read_json(out / "revised/comparison.json")["changes"]) == 1
     locked_plan = out / "edit-locked.json"
-    write_json(locked_plan, {"locked_note_ids": [], "edits": [{"note_id": locked, "set": {"velocity": 99}}]})
+    write_json(locked_plan, {"source": source_reference(revised), "locked_note_ids": [], "edits": [{"note_id": locked, "set": {"velocity": 99}}]})
     failure = cli("reject-locked", ["revise", out / "revised/piece.json", locked_plan, "--out", out / "rejected"], 1)
     assert b"Cannot edit locked note" in failure.stderr
     assert not (out / "rejected").exists()
@@ -78,7 +79,10 @@ def main():
     assert unlocked["notes"] == revised["notes"]
     assert unlocked["annotations"]["notes"][0]["locked"] is False
     assert sha256(out / "unlocked/revised.mid") == sha256(out / "revised/revised.mid")
-    cli("edit-after-unlock", ["revise", out / "unlocked/piece.json", locked_plan, "--out", out / "after-unlock"])
+    rebound = read_json(locked_plan)
+    rebound['source'] = source_reference(unlocked)
+    write_json(out / 'edit-unlocked-current.json', rebound)
+    cli("edit-after-unlock", ["revise", out / "unlocked/piece.json", out / 'edit-unlocked-current.json', "--out", out / "after-unlock"])
     after = read_json(out / "after-unlock/piece.json")
     assert after["notes"][0]["velocity"] == 99
     cli("final-reload", ["analyze", out / "after-unlock/piece.json", "--out", out / "final-reload"])

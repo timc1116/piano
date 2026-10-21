@@ -82,7 +82,7 @@ def test_density_half_open_threshold_tail_and_track_separation():
 
 
 @pytest.mark.parametrize("source", ["midi", "unknown", "revision"])
-def test_new_rules_do_not_label_non_audio_or_revisions(source):
+def test_rules_follow_note_provenance_instead_of_version_name(source):
     p = piece([note("a"), note("b")])
     if source == "revision":
         p.update(version_id="revision-1", parent_version="original")
@@ -90,6 +90,10 @@ def test_new_rules_do_not_label_non_audio_or_revisions(source):
         for n in p["notes"]:
             n["origin"] = "source_midi" if source == "midi" else "unknown"
     meta, found = review_quality(p)
+    if source == 'revision':
+        assert meta['status'] == 'assessed'
+        assert [f['kind'] for f in found] == ['possible_duplicate']
+        return
     assert meta["status"] == "not_applicable"
     assert found == []
 
@@ -129,6 +133,8 @@ def test_cli_saved_json_preserves_piece_and_exposes_review(tmp_path):
     assert "30 ms" in (out / "report.md").read_text(encoding="utf-8")
     assert '"possible_duplicate"' in (out / "critique_context.md").read_text(encoding="utf-8")
     assert read_json(out / "status.json")["creative_critique"] == "pending_agent"
+    assert read_json(out / "status.json")["state"] == "analysis_only"
+    assert not list(out.glob("*.mid"))
 
 
 def test_selected_backend_runtime_failure_never_falls_back(tmp_path, monkeypatch):

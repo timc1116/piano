@@ -34,7 +34,7 @@ def report_markdown(piece, analysis):
             "## 用户确认的时间网格", "", "```json",
             json.dumps(piece["time_grid"], ensure_ascii=False, indent=2), "```", ""]
     annotation_lines = ["## 音符标签与锁定", "",
-                        "未列出的音符标签未知且未锁定。候选不等于确认；锁定仅保护音高、起止和力度，不认证转录或可演奏性。",
+                        "未列出的音符标签未知；锁定还须查看片段及声部保护。锁定保护音高、起止、力度及声部/手标签，不认证转录或可演奏性。",
                         "标签与锁定通过作品 JSON 保存，重新导入 MIDI 不会恢复。", ""]
     entries = piece.get("annotations", {}).get("notes", [])
     if entries:
@@ -53,6 +53,10 @@ def report_markdown(piece, analysis):
                        "受保护音符禁止修改音高、起止和力度；允许范围以秒为准，修改前后完整音符均须包含在内。",
                        "声部保护固定为保存时的音符 ID；更正标签、网格或解除普通锁不会移除这些约束。",
                        "```json", json.dumps(piece["constraints"], ensure_ascii=False, indent=2), "```", ""]
+    if "protection" in piece:
+        at = lines.index("## 调性候选")
+        lines[at:at] = ["## 编辑范围与硬锁", "", "生成前核对 mode、selection、allowed_range、跨界授权和锁。所有模式均受硬锁限制。",
+                       "```json", json.dumps(piece["protection"], ensure_ascii=False, indent=2), "```", ""]
     if "voice_candidates" in analysis:
         at = lines.index("## 调性候选")
         lines[at:at] = [voices_markdown(analysis["voice_candidates"]), ""]
@@ -89,6 +93,9 @@ def report_markdown(piece, analysis):
             window["start"], window["end"], window["note_onset_count"], window["distinct_onset_count"],
             window["notes_per_second"], window["distinct_onsets_per_second"]))
     lines += ["", "## 优先核对", ""]
+    review = analysis.get('listening_review', {})
+    lines += ['人工听辨核对：%s；流程：%s。用户声明不等于人工真值或准确率验收，疑点继续显示。' %
+              (review.get('status', 'not_verified'), review.get('workflow', 'pending')), '']
     quality = analysis.get("quality_review")
     if quality:
         lines += ["规则版本：%s；适用音符：%d；状态：%s。" % (

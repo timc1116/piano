@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from .analysis import analyze
-from .midi_io import export_midi, import_midi
+from .midi_io import export_midi, import_midi, MidiExportError, validate_midi_export
 from .model import read_json, validate_piece, write_json
 from .report import critique_context, report_markdown
 
@@ -11,11 +11,24 @@ def save_artifacts(piece, output):
     analysis = analyze(piece)
     write_json(output / "piece.json", piece)
     write_json(output / "analysis.json", analysis)
-    export_midi(piece, output / ("revised.mid" if piece["parent_version"] else "transcription.mid"))
+    midi_status = {"state": "available"}
+    try:
+        validate_midi_export(piece)
+    except MidiExportError as exc:
+        midi_status = {"state": "unavailable", "error": str(exc)}
+    if midi_status["state"] == "available":
+        export_midi(piece, output / ("revised.mid" if piece["parent_version"] else "transcription.mid"))
     (output / "report.md").write_text(report_markdown(piece, analysis), encoding="utf-8")
     (output / "critique_context.md").write_text(critique_context(piece, analysis), encoding="utf-8")
-    write_json(output / "status.json", {"state": "complete", "stage": "evidence_package", "creative_critique": "pending_agent"})
-    return {"output": str(output.resolve()), "notes": len(piece["notes"]), "creative_critique": "pending_agent"}
+    if midi_status["state"] == "unavailable":
+        for name in ("report.md", "critique_context.md"):
+            with (output / name).open("a", encoding="utf-8") as stream:
+                stream.write("\n\nMIDI 不可导出/试听：" + midi_status["error"] + "。JSON 与分析已保留，需先核对纠错。\n")
+    state = "complete" if midi_status["state"] == "available" else "analysis_only"
+    write_json(output / "status.json", {"state": state, "stage": "evidence_package", "midi": midi_status,
+                                        "creative_critique": "pending_agent"})
+    return {"output": str(output.resolve()), "notes": len(piece["notes"]), "state": state,
+            "midi": midi_status, "creative_critique": "pending_agent"}
 
 
 def run_analysis(source, output, backend=None):
