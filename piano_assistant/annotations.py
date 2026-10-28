@@ -99,6 +99,7 @@ def annotate(piece, plan):
         entry.update(copy.deepcopy(change))
     updated["annotations"] = {"version": "1", "notes": sorted(entries.values(), key=lambda e: e["note_id"])}
     validate_annotations(updated["annotations"], note_ids)
+    updated["annotation"] = {"plan": copy.deepcopy(plan)}
     fingerprint = hashlib.sha256(json.dumps({"piece": piece, "annotation_plan": plan}, sort_keys=True,
                                            allow_nan=False).encode()).hexdigest()[:12]
     updated["parent_version"] = piece["version_id"]

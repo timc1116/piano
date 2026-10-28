@@ -1,4 +1,5 @@
-"""Read-only piano roll: seconds, note picking and rectangular selection."""
+"""Interactive piano roll with safe, versioned edit callbacks."""
+from copy import deepcopy
 import math
 import tkinter as tk
 from tkinter import ttk
@@ -16,9 +17,11 @@ def piece_position(kind, position_ms, excerpt_start, recording_offset):
 
 
 class PianoRoll(ttk.Frame):
-    def __init__(self, parent, on_select):
+    def __init__(self, parent, on_select, on_edit=None, on_context=None):
         super().__init__(parent)
         self.on_select = on_select
+        self.on_edit = on_edit
+        self.on_context = on_context
         self.piece = None
         self.left, self.right = 0., 1.
         self.low, self.high = 48, 84
@@ -27,28 +30,40 @@ class PianoRoll(ttk.Frame):
         self.cursor = None
         self.drag = None
         self.rects = {}
+        self.velocity_rects = {}
         bar = ttk.Frame(self)
         bar.pack(fill='x')
         for title, call in [('放大', lambda: self.zoom(.5)), ('缩小', lambda: self.zoom(2)),
                             ('全曲视野', self.fit), ('←', lambda: self.pan(-.5)), ('→', lambda: self.pan(.5))]:
             ttk.Button(bar, text=title, command=call, width=9).pack(side='left', padx=2)
-        self.info = ttk.Label(bar, text='点击音符；拖框选片段（空白处也可标记漏音）')
+        self.info = ttk.Label(bar, text='拖动音符改音高/位置；拖动力度条改力度；右键精确编辑')
         self.info.pack(side='left', padx=6)
         self.canvas = tk.Canvas(self, background='#f6f8fa', highlightthickness=0, height=170)
         self.canvas.pack(fill='both', expand=True)
+        self.velocity = tk.Canvas(self, background='#eef2f6', highlightthickness=0, height=62)
+        self.velocity.pack(fill='x')
         self.canvas.bind('<Configure>', lambda _: self.draw())
         self.canvas.bind('<ButtonPress-1>', self.press)
         self.canvas.bind('<B1-Motion>', self.motion)
         self.canvas.bind('<ButtonRelease-1>', self.release)
+        self.canvas.bind('<Button-3>', self.context)
         self.canvas.bind('<MouseWheel>', lambda e: self.zoom(.8 if e.delta > 0 else 1.25))
+        self.velocity.bind('<Configure>', lambda _: self.draw())
+        self.velocity.bind('<ButtonPress-1>', self.velocity_press)
+        self.velocity.bind('<B1-Motion>', self.velocity_motion)
+        self.velocity.bind('<ButtonRelease-1>', self.velocity_release)
+        self.velocity.bind('<Button-3>', self.velocity_context)
 
     def destroy(self):
         # Tk destroys child widgets, but Python attributes still retain them.
         # canvas.master points back here; on_select retains the review window.
         # Release both cycles on the UI thread, before a worker can collect them.
         self.on_select = None
+        self.on_edit = None
+        self.on_context = None
         super().destroy()
         self.canvas = None
+        self.velocity = None
         self.info = None
 
     def bounds(self):
@@ -150,7 +165,59 @@ class PianoRoll(ttk.Frame):
             self.rects[n['id']] = box
             color = '#e69b28' if n['id'] in self.selected else '#62758a' if n['id'] in locks else '#278b8b'
             c.create_rectangle(*box, fill=color, outline='#26384c' if n['id'] in locks else color, width=2 if n['id'] in self.selected else 1)
+        self.draw_velocity()
         self.draw_cursor()
+
+    def draw_velocity(self):
+        c = self.velocity
+        c.delete('all')
+        self.velocity_rects = {}
+        if not self.piece:
+            return
+        width, height = max(61, c.winfo_width()-8), max(30, c.winfo_height()-6)
+        c.create_text(6, 4, text='Velocity', anchor='nw', fill='#526173', font=('Segoe UI', 8))
+        c.create_line(60, 4, 60, height, fill='#c5ced8')
+        for value in (32, 64, 96, 127):
+            y = height - value / 127 * (height-7)
+            c.create_line(60, y, width, y, fill='#d7dde5')
+            c.create_text(55, y, text=str(value), anchor='e', fill='#69798a', font=('Segoe UI', 7))
+        x0, _, x1, _ = self.bounds()
+        visible_width = x1-x0
+        for n in self.piece['notes']:
+            if not (n['start'] < self.right and n['end'] > self.left):
+                continue
+            xa = x0 + (max(self.left, n['start'])-self.left)/(self.right-self.left)*visible_width
+            xb = x0 + (min(self.right, n['end'])-self.left)/(self.right-self.left)*visible_width
+            top = height - n['velocity']/127*(height-7)
+            box = (xa, top, min(x1, max(xa+3, xb)), height)
+            self.velocity_rects[n['id']] = box
+            color = '#e69b28' if n['id'] in self.selected else '#71859b'
+            c.create_rectangle(*box, fill=color, outline=color)
+
+    @staticmethod
+    def _hit(rects, x, y):
+        return [ident for ident, (a, b, c, d) in rects.items() if a <= x <= c and b <= y <= d]
+
+    def _choose_hit(self, hits):
+        current = next(iter(self.selected)) if len(self.selected) == 1 else None
+        return hits[(hits.index(current)+1) % len(hits)] if current in hits else hits[-1]
+
+    def _note(self, ident):
+        return next(n for n in self.piece['notes'] if n['id'] == ident)
+
+    def _select_note(self, ident):
+        note = self._note(ident)
+        interval = (note['start'], min(note['end'], self.piece['duration_seconds']))
+        self.select([ident], interval)
+        self.on_select([ident], interval)
+
+    def _submit(self, ident, changes, reason):
+        if not self.on_edit:
+            return
+        note = self._note(ident)
+        actual = {key: value for key, value in changes.items() if note[key] != value}
+        if actual:
+            self.on_edit(ident, actual, reason)
 
     def set_cursor(self, seconds):
         self.cursor = seconds
@@ -166,27 +233,55 @@ class PianoRoll(ttk.Frame):
     def press(self, event):
         x0, y0, x1, y1 = self.bounds()
         if x0 <= event.x <= x1 and y0 <= event.y <= y1:
-            self.drag = (event.x, event.y)
+            hits = self._hit(self.rects, event.x, event.y)
+            if hits and self.on_edit:
+                ident = self._choose_hit(hits)
+                self._select_note(ident)
+                self.drag = dict(kind='note', ident=ident, origin=(event.x, event.y),
+                                 note=deepcopy(self._note(ident)))
+            else:
+                self.drag = dict(kind='region', origin=(event.x, event.y))
 
     def motion(self, event):
         if self.drag:
             self.canvas.delete('drag')
-            self.canvas.create_rectangle(*self.drag, event.x, event.y, outline='#cf8523', width=2, tags='drag')
+            ox, oy = self.drag['origin']
+            if self.drag['kind'] == 'note':
+                box = self.rects[self.drag['ident']]
+                dx, dy = event.x-ox, event.y-oy
+                self.canvas.create_rectangle(box[0]+dx, box[1]+dy, box[2]+dx, box[3]+dy,
+                                             outline='#cf8523', width=2, tags='drag')
+            else:
+                self.canvas.create_rectangle(ox, oy, event.x, event.y, outline='#cf8523', width=2, tags='drag')
 
     def release(self, event):
         if not self.drag or not self.piece:
             return
-        origin, self.drag = self.drag, None
+        drag, self.drag = self.drag, None
+        origin = drag['origin']
         self.canvas.delete('drag')
+        if drag['kind'] == 'note':
+            if abs(event.x-origin[0])+abs(event.y-origin[1]) < 5:
+                return
+            note = drag['note']
+            x0, y0, x1, y1 = self.bounds()
+            seconds_per_pixel = (self.right-self.left)/(x1-x0)
+            row = (y1-y0)/(self.high-self.low+1)
+            duration = note['end']-note['start']
+            start = min(max(0., note['start']+(event.x-origin[0])*seconds_per_pixel),
+                        max(0., self.piece['duration_seconds']-duration))
+            pitch = min(127, max(0, note['pitch']+round((origin[1]-event.y)/row)))
+            self._submit(drag['ident'], {'pitch': pitch, 'start': start, 'end': start+duration},
+                         '钢琴卷帘拖动音高/位置')
+            return
         if abs(event.x-origin[0])+abs(event.y-origin[1]) < 5:
-            hits = [ident for ident, (a,b,c,d) in self.rects.items() if a <= event.x <= c and b <= event.y <= d]
+            hits = self._hit(self.rects, event.x, event.y)
             if not hits:
                 self.select([], None)
                 self.on_select([], None)
                 return
             # Repeated clicks cycle overlapping notes rather than hiding a track.
-            current = next(iter(self.selected)) if len(self.selected) == 1 else None
-            ident = hits[(hits.index(current)+1) % len(hits)] if current in hits else hits[-1]
+            ident = self._choose_hit(hits)
             n = next(n for n in self.piece['notes'] if n['id'] == ident)
             interval, ids = (n['start'], min(n['end'], self.piece['duration_seconds'])), [ident]
         else:
@@ -199,3 +294,47 @@ class PianoRoll(ttk.Frame):
             ids = selected_notes(self.piece['notes'], a,b,min(p,q),max(p,q))
         self.select(ids, interval)
         self.on_select(ids, interval)
+
+    def context(self, event):
+        hits = self._hit(self.rects, event.x, event.y)
+        if hits and self.on_context:
+            ident = self._choose_hit(hits)
+            self._select_note(ident)
+            self.on_context(ident)
+
+    def velocity_press(self, event):
+        hits = self._hit(self.velocity_rects, event.x, event.y)
+        if hits and self.on_edit:
+            ident = self._choose_hit(hits)
+            self._select_note(ident)
+            self.drag = dict(kind='velocity', ident=ident, origin=(event.x, event.y),
+                             note=deepcopy(self._note(ident)))
+
+    def velocity_motion(self, event):
+        if not self.drag or self.drag['kind'] != 'velocity':
+            return
+        self.velocity.delete('drag')
+        height = max(30, self.velocity.winfo_height()-6)
+        value = min(127, max(1, round((height-min(height, max(4, event.y)))/(height-7)*127)))
+        box = self.velocity_rects[self.drag['ident']]
+        top = height-value/127*(height-7)
+        self.velocity.create_rectangle(box[0], top, box[2], height, outline='#cf8523',
+                                       width=2, tags='drag')
+
+    def velocity_release(self, event):
+        if not self.drag or self.drag['kind'] != 'velocity':
+            return
+        drag, self.drag = self.drag, None
+        self.velocity.delete('drag')
+        if abs(event.x-drag['origin'][0])+abs(event.y-drag['origin'][1]) < 5:
+            return
+        height = max(30, self.velocity.winfo_height()-6)
+        value = min(127, max(1, round((height-min(height, max(4, event.y)))/(height-7)*127)))
+        self._submit(drag['ident'], {'velocity': value}, '钢琴卷帘拖动力度')
+
+    def velocity_context(self, event):
+        hits = self._hit(self.velocity_rects, event.x, event.y)
+        if hits and self.on_context:
+            ident = self._choose_hit(hits)
+            self._select_note(ident)
+            self.on_context(ident)

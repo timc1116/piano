@@ -1,0 +1,18 @@
+{
+  "version": "texture_rule_1",
+  "id": "pop_slow_broken",
+  "provenance": {"kind": "project_authored", "reference": "P0-B original slow-pop broken-chord texture", "license": "Project-authored; repository distribution policy applies"},
+  "requires": {"time_basis": "confirmed_beats", "editable_role": "accompaniment"},
+  "harmony_policy": "preserve_explicit_pitches",
+  "cycle_quarters": "4",
+  "layers": [
+    {"role": "bass", "events": [{"onset_quarters": "0", "duration_quarters": "2", "pitch_indices": [0], "velocity": 58}]},
+    {"role": "inner", "events": [
+      {"onset_quarters": "1", "duration_quarters": "3/4", "pitch_indices": [0], "velocity": 61},
+      {"onset_quarters": "2", "duration_quarters": "3/4", "pitch_indices": [1], "velocity": 64},
+      {"onset_quarters": "3", "duration_quarters": "3/4", "pitch_indices": [2], "velocity": 60}
+    ]}
+  ],
+  "ending": "unchanged",
+  "on_unmet_requirements": "unavailable"
+}

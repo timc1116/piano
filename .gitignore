@@ -4,6 +4,8 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 work/
+outputs/
+Untitled-6.py
 .cache/
 .tools/
 .runtimes/

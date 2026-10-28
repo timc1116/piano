@@ -79,16 +79,22 @@ def request_context(piece):
 def build_request(piece, revision, intent, request_id=None):
     from .analysis import analyze
     from .composition_context import composition_evidence
+    from .melody_flow import melody_flow_evidence
+    from .melody_judgment import melody_role_hypotheses, joint_melody_diagnosis
     _text(intent, 'creative intent', 4000)
     if type(revision) is not int or revision < 0:
         raise ValueError('Invalid project revision')
     context = request_context(piece)
     evidence = analyze(piece)
+    roles = melody_role_hypotheses(piece, evidence)
     request = dict(version='1', request_id=request_id or uuid.uuid4().hex,
                    source=source_reference(piece), revision=revision, intent=intent,
                    context=context, evidence={'source': source_reference(piece),
                    'composition': composition_evidence(piece, evidence),
-                   'prompt_revision': 'arrangement_judgment_4'})
+                   'melody_roles': roles,
+                   'melody_flow': melody_flow_evidence(piece, evidence, roles),
+                   'melody_diagnosis': joint_melody_diagnosis(piece, evidence, roles),
+                   'prompt_revision': 'melody_flow_judgment_2'})
     request['sha256'] = digest(request)
     validate_request(piece, request)
     return request
@@ -269,6 +275,40 @@ timing, space and expressive atmosphere. Unusual notes are not automatically err
 accompaniment, phrase, style and emotion cautiously; highest pitch is not necessarily melody, low notes
 are not necessarily left hand. Missing phrase candidates do not mean missing phrases. Density is not
 quality. Unknown meter/tempo cannot justify invented bars, exact beat claims or automatic quantization.
+
+MELODY FLOW AND ITS ACCOMPANIMENT
+When the intent asks for melodic fluency, hesitation repair or melody development, prioritize the
+melodic line and its supporting accompaniment. Reharmonization alone does not fulfill that request.
+Identify a tentative core motif from recurrence, contour, characteristic rhythm and phrase destinations;
+state the relevant note IDs and seconds in the slot/group reasons. Similar fragments are evidence,
+not proof of authorial intent, and the earlier occurrence is not automatically the better version.
+Use melody_roles, melody_flow and melody_diagnosis alongside complete context.notes and composition
+evidence. Role scores are audit weights, not probabilities or saved labels; inspect alternatives and
+contrary evidence. If the role or continuity is insufficient, do not invent a top-note melody. Avoid
+dependent changes that cannot be justified. Explain the uncertainty. Confirmed roles take precedence
+over inferred lines.
+Evaluate incoming motion, the suspected interruption and the following arrival together. Distinguish
+an unintended hesitation from an expressive breath, held note, rubato, syncopation or intentional motif
+variation. A long IOI, leap, chromatic tone or note gap alone is not a defect. Compare repeated motifs
+after accounting for uniform time scaling and any confirmed tempo changes; do not flatten all repeats.
+Consider whether a pitch connection, note length, local attack timing, repetition or phrase ending
+weakens the intended direction. For a justified repair, use the smallest coherent melodic change,
+including pitch/start/end/add/delete where needed and authorized, while keeping recognizable anchors.
+Preserving identity does not freeze every melodic pitch or onset when melodic repair is requested.
+Judge 'mainstream' fluency relative to the apparent/requested style, not a universal consonance rule.
+Then inspect overlapping and newly attacking other voices through the melody's sustain and next arrival.
+Check accompaniment register, attack placement, density, weight and harmonic tension/resolution. A
+semitone, strong accompaniment velocity or late attack is not automatically a clash. Resolve a justified
+conflict by coordinating the relevant accompaniment with the melodic edit in the SAME dependency group.
+Consider retaining expressive dissonance, thinning accompaniment, moving its register or its attack,
+and changing harmony only when useful. Do not fill every pause or quantize unconfirmed timing.
+Conservative should address only well-supported local issues; Balanced may reshape the connection and
+supporting accompaniment; Experimental may develop a source-related melodic variant when requested.
+Do not force three repairs when keeping the original is preferable. Explain observed evidence,
+the suspected problem and uncertainty, what is retained, actual changes, and expected audible effect
+in concise Chinese reasons. Do not output private reasoning or additional protocol fields.
+Check the rewritten line back into unchanged neighboring notes and accompaniment. A candidate is a
+listening proposal, never proof that all hesitation was detected or that the new melody is better.
 
 HARMONY AND TEXTURE ARE SEPARATE DECISIONS. Keeping Cmaj7-Am7-Dm7-G7 while changing its block
 attacks into broken chords, arpeggios or sparse accompaniment can be a complete musical improvement.

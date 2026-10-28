@@ -44,6 +44,52 @@ def plan(piece, pitch=61):
             "operations": [{"op": "update", "note_id": "a", "set": {"pitch": pitch}, "reason": "test only"}]}
 
 
+def test_annotation_transaction_preserves_music_and_replays(project):
+    original = store.read_version(project)
+    original_midi = store.inspect_project(project)['versions'][0]['midi_hash']
+    proposal = dict(version='1', status='user_confirmed', updates=[
+        dict(note_id='a', role=dict(value='melody', status='user_confirmed')),
+        dict(note_id='b', role=dict(value='inner', status='user_confirmed'))])
+    result = store.annotate_project(project, proposal, 0)
+    saved = store.read_version(project)
+    assert result['revision'] == 1 and result['comparison']['changes'] == []
+    assert {row['note_id']: row['role']['value'] for row in saved['annotations']['notes']} == {
+        'a': 'melody', 'b': 'inner'}
+    info = store.inspect_project(project)
+    assert info['history'][-1]['action'] == 'annotate'
+    version = next(row for row in info['versions'] if row['version_id'] == saved['version_id'])
+    assert version['kind'] == 'annotation' and version['midi_hash'] == original_midi
+    assert saved['notes'] == original['notes'] and saved['pedals'] == original['pedals']
+    with pytest.raises(ValueError, match='Stale'):
+        store.annotate_project(project, proposal, 0)
+    store.restore_project(project, 'original', 1)
+    store.restore_project(project, saved['version_id'], 2)
+    assert store.read_version(project) == saved
+
+
+def test_grid_transaction_preserves_music_and_replays(project):
+    original = store.read_version(project)
+    original_midi = store.inspect_project(project)['versions'][0]['midi_hash']
+    config = dict(version='1', status='user_confirmed', origin_seconds=.25,
+                  tempo_map=[dict(beat=0, bpm=96)],
+                  meter_map=[dict(bar=1, numerator=3, denominator=4)],
+                  pickup_quarters=0)
+    result = store.confirm_grid_project(project, config, 0)
+    saved = store.read_version(project)
+    assert result['revision'] == 1 and result['comparison']['changes'] == []
+    assert saved['time_grid'] == config
+    assert saved['notes'] == original['notes'] and saved['pedals'] == original['pedals']
+    info = store.inspect_project(project)
+    assert info['history'][-1]['action'] == 'grid'
+    version = next(row for row in info['versions'] if row['version_id'] == saved['version_id'])
+    assert version['kind'] == 'grid' and version['midi_hash'] == original_midi
+    with pytest.raises(ValueError, match='Stale'):
+        store.confirm_grid_project(project, config, 0)
+    store.restore_project(project, 'original', 1)
+    store.restore_project(project, saved['version_id'], 2)
+    assert store.read_version(project) == saved
+
+
 def test_protection_transaction_replay_restore_and_cli(project, tmp_path):
     original = store.read_version(project)
     assets = store.inspect_project(project)['assets']

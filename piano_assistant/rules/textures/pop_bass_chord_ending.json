@@ -1,0 +1,20 @@
+{
+  "version": "texture_rule_1",
+  "id": "pop_bass_chord_ending",
+  "provenance": {"kind": "project_authored", "reference": "P0-B original slow-pop bass plus chord texture with open ending", "license": "Project-authored; repository distribution policy applies"},
+  "requires": {"time_basis": "confirmed_beats", "editable_role": "accompaniment"},
+  "harmony_policy": "preserve_explicit_pitches",
+  "cycle_quarters": "4",
+  "layers": [
+    {"role": "bass", "events": [
+      {"onset_quarters": "0", "duration_quarters": "2", "pitch_indices": [0], "velocity": 60},
+      {"onset_quarters": "2", "duration_quarters": "2", "pitch_indices": [0], "velocity": 54}
+    ]},
+    {"role": "inner", "events": [
+      {"onset_quarters": "1", "duration_quarters": "1", "pitch_indices": [0, 1, 2], "velocity": 64},
+      {"onset_quarters": "3", "duration_quarters": "1", "pitch_indices": [0, 1, 2], "velocity": 59}
+    ]}
+  ],
+  "ending": "omit_last_inner_attack",
+  "on_unmet_requirements": "unavailable"
+}

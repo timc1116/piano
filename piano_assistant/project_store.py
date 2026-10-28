@@ -22,6 +22,8 @@ from .revision import compare
 from .protection import protect
 from .listening_review import apply_review, review_state
 from .review_marks import apply_marks, marks_state
+from .annotations import annotate
+from .time_grid import confirm_grid
 
 
 SCHEMA = "piano-project-1"
@@ -182,7 +184,9 @@ def _load(db):
     for ident, parent, kind, data, digest, midi, midi_digest in db.execute("SELECT * FROM versions"):
         piece = validate_piece(json.loads(_checked(data, digest, "piece " + ident)))
         _checked(midi, midi_digest, "MIDI " + ident)
-        if piece["version_id"] != ident or piece["parent_version"] != parent or kind not in {"initial", "correction", "protection", "review", "marks", "candidate"}:
+        if (piece["version_id"] != ident or piece["parent_version"] != parent
+                or kind not in {"initial", "correction", "protection", "review", "marks",
+                                "candidate", "annotation", "grid"}):
             raise ValueError("Invalid project version identity")
         versions[ident] = {"piece": piece, "midi": midi, "kind": kind, "piece_hash": digest, "midi_hash": midi_digest}
     if "original" not in versions or state[1] not in versions:
@@ -201,7 +205,9 @@ def _load(db):
         if ident == "original":
             if piece["parent_version"] is not None or version["kind"] != "initial":
                 raise ValueError("Invalid initial version")
-        elif piece["parent_version"] not in versions or version["kind"] not in {"correction", "protection", "review", "marks", "candidate"}:
+        elif (piece["parent_version"] not in versions
+              or version["kind"] not in {"correction", "protection", "review", "marks",
+                                         "candidate", "annotation", "grid"}):
             raise ValueError("Missing parent or invalid version kind")
     # Reconstruct stored corrections independently; do not accept arbitrary
     # replacement notes or changed locks even if the row hash was updated.
@@ -221,6 +227,10 @@ def _load(db):
                 expected = apply_review(parent, piece.get('listening_review', {}).get('plan'))
             elif kind == 'marks':
                 expected = apply_marks(parent, piece.get('review_marks', {}).get('plan'))
+            elif kind == 'annotation':
+                expected = annotate(parent, piece.get('annotation', {}).get('plan'))
+            elif kind == 'grid':
+                expected = confirm_grid(parent, piece.get('time_grid'))
             elif kind == 'candidate':
                 from .candidates import apply_candidate
                 expected = apply_candidate(parent, piece.get('candidate', {}).get('plan'), check_subsets=False)
@@ -233,7 +243,7 @@ def _load(db):
     if len(history) != state[2] + 1 or not history or history[0] != (0, "initialize", None, "original"):
         raise ValueError("Invalid project history")
     for i, event in enumerate(history[1:], 1):
-        if event[0] != i or event[1] not in {"correct", "protect", "review", "marks", "restore", "generate"} or event[2] != history[i-1][3] or event[3] not in versions:
+        if event[0] != i or event[1] not in {"correct", "protect", "review", "marks", "annotate", "grid", "restore", "generate"} or event[2] != history[i-1][3] or event[3] not in versions:
             raise ValueError("Broken project history")
         if versions[event[3]]['kind'] == 'candidate':
             raise ValueError('Unadopted candidate cannot be a working version')
@@ -241,7 +251,8 @@ def _load(db):
             if event[2] != event[3]:
                 raise ValueError('Generation cannot move the working head')
         elif event[1] != 'restore':
-            kind = {'correct': 'correction', 'protect': 'protection', 'review': 'review', 'marks': 'marks'}[event[1]]
+            kind = {'correct': 'correction', 'protect': 'protection', 'review': 'review',
+                    'marks': 'marks', 'annotate': 'annotation', 'grid': 'grid'}[event[1]]
             if versions[event[3]]['kind'] != kind or versions[event[3]]['piece']['parent_version'] != event[2]:
                 raise ValueError('History operation does not match version ancestry')
     if history[-1][3] != state[1]:
@@ -302,6 +313,14 @@ def review_project(path, plan, expected_revision):
 
 def mark_project(path, plan, expected_revision):
     return _apply_project(path, plan, expected_revision, 'marks', 'marks', apply_marks)
+
+
+def annotate_project(path, plan, expected_revision):
+    return _apply_project(path, plan, expected_revision, 'annotation', 'annotate', annotate)
+
+
+def confirm_grid_project(path, config, expected_revision):
+    return _apply_project(path, config, expected_revision, 'grid', 'grid', confirm_grid)
 
 
 def _apply_project(path, plan, expected_revision, kind, action, operation):

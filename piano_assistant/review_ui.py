@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from pathlib import Path
+import re
 import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -13,7 +14,10 @@ from .playback import WindowsPlayer, decode_recording
 from .protection import protected_ids
 from .review_session import ReviewSession
 from .piano_roll import PianoRoll, piece_position
-from .ui_language import Language, LABELS, SETTINGS, EN, load_language, save_language
+from .import_workflow import AUDIO_EXTENSIONS, ImportJob, backend_statuses
+from .sample_ingest import SUPPORTED_EXTENSIONS, register_local_sample
+from .ui_language import Language, LABELS, SETTINGS, EN, MELODY_INTENT, load_language, save_language
+from .model import validate_piece
 
 
 def create_root():
@@ -23,6 +27,18 @@ def create_root():
         import ctypes
         ctypes.windll.user32.SetProcessDPIAware()
     root = tk.Tk()
+    try:
+        from tkinterdnd2 import TkinterDnD
+        # Load TkDND into this existing interpreter so a failed extension load
+        # cannot leak a half-created second Tk root in restricted test contexts.
+        TkinterDnD._require(root)
+        root.sample_drop_available = True
+        root.sample_drop_error = ''
+    except Exception as exc:
+        # Keep project review usable, but state honestly that OS file dropping
+        # is unavailable; the explicit file chooser remains as a fallback.
+        root.sample_drop_available = False
+        root.sample_drop_error = str(exc)
     # A fixed logical typography scale prevents Windows' inherited high-DPI
     # font sizes from clipping controls in the compact desktop layout.
     root.tk.call('tk', 'scaling', 4/3)
@@ -31,6 +47,329 @@ def create_root():
         font.nametofont(name).configure(size=10)
     ttk.Style(root).configure('Treeview', rowheight=23)
     return root
+
+
+def note_edit_dialog(parent, note, translate=lambda value: value):
+    """Return exact note fields from a modal editor, or ``None`` on cancel."""
+    window = tk.Toplevel(parent)
+    window.title(translate('精确编辑音符'))
+    window.transient(parent)
+    window.resizable(False, False)
+    values = {key: tk.StringVar(window, value=str(note[key]))
+              for key in ('pitch', 'start', 'end', 'velocity')}
+    result = {}
+    body = ttk.Frame(window, padding=12)
+    body.pack(fill='both', expand=True)
+    ttk.Label(body, text=translate('音符 ID：') + note['id']).grid(
+        row=0, column=0, columnspan=2, sticky='w', pady=(0, 8))
+    for row, (field, label) in enumerate((('pitch', 'MIDI 音高'), ('start', '起音 秒'),
+                                          ('end', '结束 秒'), ('velocity', '力度')), 1):
+        ttk.Label(body, text=translate(label)).grid(row=row, column=0, sticky='e', padx=(0, 8), pady=3)
+        ttk.Entry(body, textvariable=values[field], width=18).grid(row=row, column=1, sticky='ew', pady=3)
+    ttk.Label(body, text=translate('力度拖动')).grid(row=5, column=0, sticky='e', padx=(0, 8), pady=3)
+    ttk.Scale(body, from_=1, to=127, variable=values['velocity'], orient='horizontal').grid(
+        row=5, column=1, sticky='ew', pady=3)
+    error = tk.StringVar(window)
+    ttk.Label(body, textvariable=error, foreground='#b42318', wraplength=300).grid(
+        row=6, column=0, columnspan=2, sticky='w', pady=(5, 0))
+
+    def save():
+        try:
+            changes = dict(pitch=int(values['pitch'].get()), start=float(values['start'].get()),
+                           end=float(values['end'].get()), velocity=int(float(values['velocity'].get())))
+            if not 0 <= changes['pitch'] <= 127 or not 1 <= changes['velocity'] <= 127:
+                raise ValueError(translate('音高须为 0–127，力度须为 1–127。'))
+            if changes['start'] < 0 or changes['end'] <= changes['start']:
+                raise ValueError(translate('起音须不小于 0，结束时间须晚于起音。'))
+            result['changes'] = changes
+            window.destroy()
+        except ValueError as exc:
+            error.set(str(exc))
+
+    controls = ttk.Frame(body)
+    controls.grid(row=7, column=0, columnspan=2, sticky='e', pady=(10, 0))
+    ttk.Button(controls, text=translate('取消'), command=window.destroy).pack(side='right', padx=(6, 0))
+    ttk.Button(controls, text=translate('加入修改草稿'), command=save).pack(side='right')
+    window.protocol('WM_DELETE_WINDOW', window.destroy)
+    window.bind('<Return>', lambda _event: save())
+    window.bind('<Escape>', lambda _event: window.destroy())
+    window.grab_set()
+    window.update_idletasks()
+    window.geometry('+%d+%d' % (parent.winfo_rootx()+80, parent.winfo_rooty()+80))
+    window.wait_window()
+    return result.get('changes')
+
+
+class HomeWindow:
+    """Cold-start desktop home for opening a project or importing local audio."""
+    def __init__(self, root, project_opener, job_factory=ImportJob,
+                 language=None, settings_path=SETTINGS):
+        self.root = root
+        self.project_opener = project_opener
+        self.job_factory = job_factory
+        self.settings_path = settings_path
+        self.i18n = Language(language or load_language(settings_path))
+        self.i18n.bind('home-title', root.title, '钢琴创作助手 · 开始')
+        self.language_choice = tk.StringVar(
+            root, value=next(key for key, value in LABELS.items() if value == self.i18n.language))
+        self.sample = None
+        self.sample_result = None
+        self.job = None
+        self.closing = False
+        self.closed = False
+        self.backends = backend_statuses()
+        available = [row['name'] for row in self.backends if row['available']]
+        self.backend = tk.StringVar(root, value=available[0] if available else '')
+        self.project_path = tk.StringVar(root)
+        self.sample_status = self.i18n.variable(
+            root, '拖入一个 M4A、MP3 或 WAV；素材只在本机登记，不上传。')
+        self.import_status = self.i18n.variable(root, '请选择或拖入一段本地钢琴录音。')
+        self._build()
+        self.i18n.widgets(root)
+        self._refresh_backend_status()
+        self.root.protocol('WM_DELETE_WINDOW', self.close)
+        self.poll_id = self.root.after(150, self.poll_import)
+
+    def _build(self):
+        self.root.geometry('760x560+80+60')
+        self.root.minsize(680, 500)
+        body = ttk.Frame(self.root, padding=18)
+        body.pack(fill='both', expand=True)
+        header = ttk.Frame(body)
+        header.pack(fill='x')
+        ttk.Label(header, text='钢琴创作助手', font=('Microsoft YaHei UI', 20, 'bold')).pack(side='left')
+        self.language_box = ttk.Combobox(header, textvariable=self.language_choice,
+                                        values=list(LABELS), state='readonly', width=10)
+        self.language_box.pack(side='right')
+        self.language_box.bind('<<ComboboxSelected>>',
+                               lambda _: self.set_language(LABELS[self.language_choice.get()]))
+        ttk.Label(header, text='语言 / Language').pack(side='right', padx=6)
+        ttk.Label(body, text='打开已有项目，或从本地录音创建新项目。整个流程无需 PowerShell。',
+                  wraplength=700).pack(anchor='w', pady=(8, 12))
+        ttk.Button(body, text='打开已有 .piano 项目…', command=self.action(self.open_existing)).pack(anchor='w')
+
+        sample = ttk.LabelFrame(body, text='导入新素材 · 拖放或选择文件', padding=10)
+        sample.pack(fill='x', pady=14)
+        self.sample_drop_zone = ttk.Label(sample, textvariable=self.sample_status,
+                                          anchor='center', relief='ridge', padding=16)
+        self.sample_drop_zone.pack(fill='x')
+        ttk.Button(sample, text='选择录音…', command=self.action(self.choose_sample)).pack(anchor='e', pady=(8, 0))
+        self._enable_sample_drop()
+
+        options = ttk.LabelFrame(body, text='转录与项目', padding=10)
+        options.pack(fill='x')
+        backend_line = ttk.Frame(options)
+        backend_line.pack(fill='x')
+        ttk.Label(backend_line, text='转录方式').pack(side='left')
+        self.backend_box = ttk.Combobox(
+            backend_line, textvariable=self.backend,
+            values=[row['name'] for row in self.backends if row['available']],
+            state='readonly', width=18)
+        self.backend_box.pack(side='left', padx=8)
+        self.backend_label = ttk.Label(options, wraplength=680)
+        self.backend_label.pack(anchor='w', pady=(5, 10))
+        project_line = ttk.Frame(options)
+        project_line.pack(fill='x')
+        ttk.Label(project_line, text='项目文件').pack(side='left')
+        ttk.Entry(project_line, textvariable=self.project_path).pack(side='left', fill='x', expand=True, padx=8)
+        ttk.Button(project_line, text='选择保存位置…', command=self.action(self.choose_project_path)).pack(side='left')
+
+        controls = ttk.Frame(body)
+        controls.pack(fill='x', pady=12)
+        self.start_button = ttk.Button(controls, text='开始转录并创建项目',
+                                       command=self.action(self.start_import), state='disabled')
+        self.start_button.pack(side='left')
+        self.cancel_button = ttk.Button(controls, text='取消', command=self.cancel_import, state='disabled')
+        self.cancel_button.pack(side='left', padx=8)
+        self.progress = ttk.Progressbar(body, mode='indeterminate')
+        self.progress.pack(fill='x', pady=(0, 8))
+        ttk.Label(body, textvariable=self.import_status, wraplength=700).pack(anchor='w')
+        ttk.Label(body, text='源文件保持只读；失败或取消不会留下可打开的半成品项目。',
+                  wraplength=700).pack(anchor='w', pady=(6, 0))
+
+    def action(self, function):
+        def guarded():
+            try:
+                function()
+            except Exception as exc:
+                self.import_status.set('操作未完成：' + str(exc))
+                messagebox.showerror(self.i18n.text('操作未完成'), str(exc), parent=self.root)
+        return guarded
+
+    def set_language(self, language):
+        self.i18n.set(language)
+        self.language_choice.set(next(key for key, value in LABELS.items() if value == language))
+        try:
+            save_language(language, self.settings_path)
+        except OSError:
+            self.import_status.set('语言已切换，但无法保存偏好；下次启动可能恢复默认语言。')
+        self._refresh_backend_status()
+
+    def _refresh_backend_status(self):
+        rows = []
+        for row in self.backends:
+            state = '可用' if row['available'] else '不可用'
+            rows.append(row['name'] + self.i18n.text('：') + self.i18n.text(state) +
+                        ' · ' + self.i18n.text(row['detail']))
+        self.backend_label.configure(text=self.i18n.text('；').join(rows))
+
+    def _enable_sample_drop(self):
+        if not getattr(self.root, 'sample_drop_available', False):
+            self.sample_status.set('系统文件拖放不可用；请使用“选择录音…”。素材仍只在本机登记：' +
+                                   getattr(self.root, 'sample_drop_error', ''))
+            return
+        from tkinterdnd2 import COPY, DND_FILES
+        self._drop_copy_action = COPY
+        self.sample_drop_zone.drop_target_register(DND_FILES)
+        self.sample_drop_zone.dnd_bind('<<Drop>>', self._sample_drop)
+
+    def _sample_drop(self, event):
+        try:
+            self.register_sample_paths(list(self.root.tk.splitlist(event.data)))
+        except Exception as exc:
+            self.sample_status.set('本地登记失败：' + str(exc))
+        return self._drop_copy_action
+
+    def choose_sample(self):
+        path = filedialog.askopenfilename(
+            title=self.i18n.text('选择要在本机登记的素材'), parent=self.root,
+            filetypes=[(self.i18n.text('钢琴素材（M4A、MP3、WAV、MID、MIDI）'),
+                        ' '.join('*' + suffix for suffix in SUPPORTED_EXTENSIONS)),
+                       (self.i18n.text('所有文件'), '*.*')])
+        if path:
+            self.register_sample_paths([path])
+
+    def register_sample_paths(self, paths):
+        if self.job is not None:
+            raise ValueError('正在导入；请等待结束或先取消')
+        if len(paths) != 1:
+            raise ValueError('每次只拖入一个文件')
+        self.sample_status.set('正在本机计算哈希并登记；不会转录或上传…')
+        self.root.update_idletasks()
+        result = register_local_sample(paths[0])
+        self.sample_result = result
+        self.sample = Path(result['local_path'])
+        if self.sample.suffix.lower() not in AUDIO_EXTENSIONS:
+            self.sample_status.set('已在本机登记；MID/MIDI 桌面建档尚未开放，不会假装进行转录。')
+            self.import_status.set('请选择 M4A、MP3 或 WAV 录音来创建项目。')
+            self.start_button.configure(state='disabled')
+            return result
+        template = ('已识别重复文件，复用现有本地样本：%s · 未上传'
+                    if result['status'] == 'already_registered'
+                    else '已在本机登记 %s · 未上传')
+        self.sample_status.set(template % self.sample)
+        stem = re.sub(r'[^\w.-]+', '-', Path(result['source_name']).stem, flags=re.UNICODE).strip('.-')
+        stem = stem or 'piano-project'
+        target_root = Path(__file__).resolve().parent.parent / 'work' / 'user-projects'
+        base = target_root / ('%s-%s.piano' % (stem, result['sha256'][:8]))
+        target, number = base, 2
+        while target.exists():
+            target = base.with_name(base.stem + '-%d.piano' % number)
+            number += 1
+        self.project_path.set(str(target))
+        if self.backend.get():
+            self.start_button.configure(state='normal')
+            self.import_status.set('请选择转录方式和保存位置，然后开始。')
+        else:
+            self.import_status.set('本机没有可用的转录后端。')
+        return result
+
+    def choose_project_path(self):
+        current = Path(self.project_path.get()) if self.project_path.get() else Path('new-project.piano')
+        path = filedialog.asksaveasfilename(
+            title=self.i18n.text('选择新项目保存位置'), parent=self.root,
+            defaultextension='.piano', initialfile=current.name,
+            initialdir=str(current.parent) if current.parent.exists() else None,
+            filetypes=[(self.i18n.text('钢琴项目'), '*.piano')])
+        if path:
+            self.project_path.set(path)
+
+    def open_existing(self):
+        path = filedialog.askopenfilename(
+            title=self.i18n.text('打开本地钢琴项目'), parent=self.root,
+            filetypes=[(self.i18n.text('钢琴项目'), '*.piano')])
+        if path:
+            store.inspect_project(path)
+            self._transition(path)
+
+    def start_import(self):
+        if self.job is not None:
+            raise ValueError('导入任务已经在运行')
+        if self.sample is None:
+            raise ValueError('请先选择一段本地录音')
+        project = self.project_path.get().strip()
+        if not project:
+            raise ValueError('请选择项目保存位置')
+        self.job = self.job_factory(self.sample, self.backend.get(), project)
+        try:
+            self.job.start()
+        except Exception:
+            self.job = None
+            raise
+        self.start_button.configure(state='disabled')
+        self.cancel_button.configure(state='normal')
+        self.progress.start(12)
+        self.import_status.set('正在后台准备本地转录；界面仍可响应。')
+
+    def cancel_import(self):
+        if self.job is not None:
+            self.job.cancel()
+            self.cancel_button.configure(state='disabled')
+            self.import_status.set('已请求取消；正在安全停止后台任务并清理临时文件。')
+
+    def poll_import(self):
+        if self.closed:
+            return
+        self.root.after_cancel(self.poll_id)
+        job = self.job
+        if job is not None:
+            for kind, value in job.drain():
+                if kind == 'progress':
+                    self.import_status.set(value)
+                    continue
+                self.job = None
+                job.thread.join()
+                self.progress.stop()
+                self.start_button.configure(state='normal' if self.sample and self.backend.get() else 'disabled')
+                self.cancel_button.configure(state='disabled')
+                if kind == 'complete':
+                    self.import_status.set('项目已创建，正在打开…')
+                    if self.closing:
+                        self._destroy_root()
+                    else:
+                        self._transition(value['project'])
+                    return
+                self.import_status.set(('已取消：' if kind == 'cancelled' else '导入失败：') + value)
+                if self.closing:
+                    self._destroy_root()
+                    return
+                break
+        self.poll_id = self.root.after(150, self.poll_import)
+
+    def _transition(self, project):
+        self.root.after_cancel(self.poll_id)
+        self.i18n.bindings.clear()
+        for child in self.root.winfo_children():
+            child.destroy()
+        self.closed = True
+        self.project_opener(project)
+
+    def _destroy_root(self):
+        if self.closed:
+            return
+        self.closed = True
+        self.root.after_cancel(self.poll_id)
+        self.i18n.bindings.clear()
+        self.root.destroy()
+
+    def close(self):
+        if self.closed:
+            return
+        if self.job is not None:
+            self.closing = True
+            self.cancel_import()
+            return
+        self._destroy_root()
 
 
 class ReviewWindow:
@@ -54,6 +393,10 @@ class ReviewWindow:
         self.selected_interval = None
         self.syncing_selection = False
         self.generation = None
+        self.grid_job = None
+        self.grid_candidates = {}
+        self.loaded_grid_values = None
+        self.grid_decoded = None
         self.closing = False
         self.closed = False
         self.compare_pair = None
@@ -62,6 +405,14 @@ class ReviewWindow:
         self.intent = tk.StringVar(value='保留可辨认的旋律动机、演奏感和有效原意，判断伴奏是否支持旋律及乐句发展。可保留和声而调整织体、节奏、音区或留白，也可适度改善和声；难度接近原版，不为变化而变化，原版合适时请明确建议保留。')
         self.proxy = tk.StringVar()
         self.generation_status = self.i18n.variable(root, '从当前工作版本生成；请先保存范围和锁。')
+        self.grid_status = self.i18n.variable(
+            root, '尚未识别。候选只作听辨参考，不会自动修改音符或确认拍号。')
+        self.grid_choice = tk.StringVar(root)
+        self.grid_bpm = tk.StringVar(root, value='120')
+        self.grid_origin = tk.StringVar(root, value='0')
+        self.grid_numerator = tk.StringVar(root, value='3')
+        self.grid_denominator = tk.StringVar(root, value='4')
+        self.grid_pickup = tk.StringVar(root, value='0')
         try:
             self.player = player_factory()
         except Exception as exc:
@@ -80,7 +431,13 @@ class ReviewWindow:
         self.reason = tk.StringVar(value='听辨核对修正')
         self.reviewer = tk.StringVar(value='本机用户')
         self.problem = tk.StringVar()
+        self.draft_base = None
+        self.draft_piece = None
+        self.draft_reasons = {}
+        self.draft_status = self.i18n.variable(root, '没有未保存的音符修改。')
         self.location = self.i18n.variable(root, '点击音符或拖框选片段，再描述问题。')
+        self.sample_status = self.i18n.variable(
+            root, '拖入一个 M4A、MP3、WAV、MID 或 MIDI；仅在本机登记，不转录、不上传。')
         self.default_entries = [(v, v.get()) for v in (self.intent, self.reason, self.reviewer)]
         self._build()
         self.i18n.widgets(self.root)
@@ -141,6 +498,15 @@ class ReviewWindow:
         self.language_box.bind('<<ComboboxSelected>>', lambda _: self.set_language(LABELS[self.language_choice.get()]))
         ttk.Label(header, text='语言 / Language').pack(side='right', padx=6)
         ttk.Label(body, textvariable=self.overview, wraplength=1100).pack(anchor='w', pady=5)
+        sample = ttk.LabelFrame(body, text='本地素材导入 · 拖放文件', padding=6)
+        sample.pack(fill='x', pady=(2, 5))
+        self.sample_drop_zone = ttk.Label(
+            sample, textvariable=self.sample_status, anchor='center', relief='ridge', padding=8)
+        self.sample_drop_zone.pack(side='left', fill='x', expand=True)
+        self.sample_choose_button = ttk.Button(
+            sample, text='选择文件…', command=self.action(self.choose_sample))
+        self.sample_choose_button.pack(side='left', padx=(8, 0))
+        self._enable_sample_drop()
         versions = ttk.Frame(body)
         versions.pack(fill='x')
         ttk.Label(versions, text='查看版本').pack(side='left')
@@ -174,7 +540,7 @@ class ReviewWindow:
         panes.pack(fill='both', expand=True, pady=8)
         visual = ttk.Notebook(panes)
         panes.add(visual, weight=4)
-        self.roll = PianoRoll(visual, self.roll_selected)
+        self.roll = PianoRoll(visual, self.roll_selected, self.roll_edit, self.open_note_editor)
         candidate_panel = ttk.Frame(visual)
         visual.add(candidate_panel, text='候选修改说明')
         self.candidate_text = tk.Text(candidate_panel, height=8, wrap='word')
@@ -186,11 +552,11 @@ class ReviewWindow:
         visual.select(self.roll)
         table = ttk.Frame(visual)
         visual.add(table, text='音符明细')
-        columns = ('name', 'pitch', 'start', 'end', 'velocity', 'locked')
+        columns = ('name', 'pitch', 'start', 'end', 'velocity', 'role', 'locked')
         self.notes = ttk.Treeview(table, columns=columns, show='tree headings', selectmode='browse', height=10)
         self.notes.heading('#0', text='音符 ID')
         self.notes.column('#0', width=125)
-        for column, label in zip(columns, ('音名', 'MIDI', '起音 秒', '结束 秒', '力度', '锁定')):
+        for column, label in zip(columns, ('音名', 'MIDI', '起音 秒', '结束 秒', '力度', '角色', '锁定')):
             self.notes.heading(column, text=label)
             self.notes.column(column, width=65, stretch=True)
         scroll = ttk.Scrollbar(table, orient='vertical', command=self.notes.yview)
@@ -218,8 +584,12 @@ class ReviewWindow:
         editing = ttk.Frame(advanced)
         protecting = ttk.Frame(advanced)
         reviewing = ttk.Frame(advanced)
+        roles = ttk.Frame(advanced)
+        meter = ttk.Frame(advanced)
         advanced.add(editing, text='精细校正')
         advanced.add(protecting, text='编辑权限与锁')
+        advanced.add(roles, text='确认声部角色')
+        advanced.add(meter, text='节拍与拍号')
         advanced.add(reviewing, text='全曲核对声明')
         generating = ttk.Frame(advanced)
         advanced.add(generating, text='AI 生成')
@@ -232,6 +602,7 @@ class ReviewWindow:
         self.generate_button.pack(side='left', padx=5)
         self.cancel_button = ttk.Button(generation_controls, text='取消生成', command=self.cancel_generation, state='disabled')
         self.cancel_button.pack(side='left')
+        self.button(generation_controls, '旋律流畅性与伴奏', self.use_melody_intent)
         ttk.Label(generating, text='使用已登录 ChatGPT 套餐 / gpt-6.1-sol；发送音符、分析和要求，原录音不上传。').pack(anchor='w', padx=6)
         ttk.Label(generating, textvariable=self.generation_status, wraplength=1050).pack(anchor='w', padx=6)
         edit = ttk.LabelFrame(editing, text='音符校正 · 保存后自动重新分析', padding=6)
@@ -239,13 +610,16 @@ class ReviewWindow:
         for field, label in [('pitch', 'MIDI 音高'), ('start', '起音'), ('end', '结束'), ('velocity', '力度')]:
             ttk.Label(edit, text=label).pack(side='left')
             ttk.Entry(edit, textvariable=self.fields[field], width=8).pack(side='left', padx=3)
-        self.button(edit, '保存修改', lambda: self.correct('update'))
-        self.button(edit, '新增音符', lambda: self.correct('add'))
-        self.button(edit, '删除所选', lambda: self.correct('delete'))
+        self.button(edit, '加入修改草稿', lambda: self.correct('update'))
+        self.button(edit, '加入新增草稿', lambda: self.correct('add'))
+        self.button(edit, '加入删除草稿', lambda: self.correct('delete'))
+        self.button(edit, '保存全部修改', self.save_draft)
+        self.button(edit, '放弃修改', self.discard_draft)
         reason = ttk.Frame(editing)
         reason.pack(fill='x', pady=4)
         ttk.Label(reason, text='操作说明').pack(side='left')
         ttk.Entry(reason, textvariable=self.reason).pack(side='left', fill='x', expand=True, padx=5)
+        ttk.Label(editing, textvariable=self.draft_status, wraplength=1050).pack(anchor='w', padx=6)
         protection = ttk.LabelFrame(protecting, text='编辑范围与锁定 · 显式保存后生效', padding=6)
         protection.pack(fill='x', pady=4)
         ttk.Combobox(protection, textvariable=self.mode, values=['Strict', 'Adjacent', 'Free'],
@@ -260,6 +634,40 @@ class ReviewWindow:
         self.button(protection, '清除此层片段锁', lambda: self.save_protection('clear_fragments'))
         self.scope_label = ttk.Label(protecting, wraplength=1100)
         self.scope_label.pack(anchor='w')
+        role_box = ttk.LabelFrame(roles, text='所选音符的角色 · 由你听辨确认，不自动猜最高音', padding=6)
+        role_box.pack(fill='x', pady=5)
+        self.button(role_box, '确认为旋律', lambda: self.confirm_role('melody'))
+        self.button(role_box, '确认为低音', lambda: self.confirm_role('bass'))
+        self.button(role_box, '确认为内声部', lambda: self.confirm_role('inner'))
+        self.button(role_box, '清除角色确认', lambda: self.confirm_role(None))
+        ttk.Label(roles, text='先在音符图点选单音或拖框选择一组音符。确认只保存角色标签，不改音高、时值、力度、范围或锁；之后若改动这些音符，角色会降为待复核。',
+                  wraplength=1050).pack(anchor='w', padx=6)
+        meter_top = ttk.Frame(meter)
+        meter_top.pack(fill='x', padx=6, pady=4)
+        self.grid_button = ttk.Button(meter_top, text='识别节拍与拍号',
+                                      command=self.action(self.start_grid_estimation))
+        self.grid_button.pack(side='left', padx=(0, 6))
+        self.grid_box = ttk.Combobox(meter_top, textvariable=self.grid_choice,
+                                     state='readonly', width=67)
+        self.grid_box.pack(side='left', fill='x', expand=True)
+        self.grid_box.bind('<<ComboboxSelected>>', lambda _: self.load_grid_candidate())
+        fields = ttk.Frame(meter)
+        fields.pack(fill='x', padx=6)
+        for label, variable, width in (
+                ('BPM', self.grid_bpm, 9), ('起拍 秒', self.grid_origin, 9),
+                ('每小节拍数', self.grid_numerator, 6), ('拍号分母', self.grid_denominator, 6),
+                ('弱起 四分音符', self.grid_pickup, 9)):
+            ttk.Label(fields, text=label).pack(side='left', padx=(4, 2))
+            ttk.Entry(fields, textvariable=variable, width=width).pack(side='left')
+        self.button(fields, '试听强弱拍', self.play_grid_preview)
+        self.button(fields, '保存我确认的网格', self.save_time_grid)
+        hesitation = ttk.Frame(meter)
+        hesitation.pack(fill='x', padx=6)
+        self.button(hesitation, '自动修整 hesitation', self.stage_hesitation_correction)
+        self.button(hesitation, '听修整前', lambda: self.play_timing_draft(False))
+        self.button(hesitation, '听修整后', lambda: self.play_timing_draft(True))
+        ttk.Label(hesitation, text='只修正孤立的晚到后赶拍；提前推动、呼吸和整体rubato不动。').pack(side='left', padx=6)
+        ttk.Label(meter, textvariable=self.grid_status, wraplength=1050).pack(anchor='w', padx=6, pady=(2, 4))
         review = ttk.LabelFrame(reviewing, text='人工核对声明（覆盖整个当前版本；局部试听不代表全曲核对）', padding=6)
         review.pack(fill='x', pady=5)
         ttk.Label(review, text='核对人').pack(side='left')
@@ -303,6 +711,7 @@ class ReviewWindow:
 
     def refresh_view(self):
         s = self.session
+        self._reset_draft()
         kind = dict(s.versions)[s.piece['version_id']]
         self._refresh_candidate()
         self.version_box.configure(values=[v for v, _ in s.versions])
@@ -311,7 +720,7 @@ class ReviewWindow:
         self.overview.set('%s | %s | %s | %d 个音符 | %.3f 秒' %
                           (Path(s.path).name, '待试听候选（未采用）' if kind == 'candidate' else '当前工作版' if s.head == s.piece['version_id'] else '历史只读版',
                            status, len(s.piece['notes']), s.piece['duration_seconds']))
-        self.roll.set_piece(s.piece)
+        self.roll.set_piece(self.draft_piece)
         self.selected_note_ids, self.selected_interval = [], None
         self.problem.set('')
         self.location.set('点击音符或拖框选片段，再描述问题。')
@@ -322,10 +731,109 @@ class ReviewWindow:
             self.mode.set(p['mode'])
             self.allowed_start.set(str(p['allowed_range']['start']))
             self.allowed_end.set(str(p['allowed_range']['end']))
+        grid = s.piece.get('time_grid')
+        if grid and grid.get('status') == 'user_confirmed':
+            self.grid_origin.set(str(grid['origin_seconds']))
+            self.grid_bpm.set(str(grid['tempo_map'][0]['bpm']))
+            self.grid_pickup.set(str(grid['pickup_quarters']))
+            if grid['meter_map']:
+                self.grid_numerator.set(str(grid['meter_map'][0]['numerator']))
+                self.grid_denominator.set(str(grid['meter_map'][0]['denominator']))
+            self.grid_status.set('当前版本已确认：%s/%s，%.3f BPM，起拍 %.3f 秒。可重新识别并试听后另存新版本。' %
+                                 (self.grid_numerator.get(), self.grid_denominator.get(),
+                                  float(self.grid_bpm.get()), float(self.grid_origin.get())))
         self.display(self.scope_label, ('已保存：%s；选区 %s；允许 %s；单音锁 %d；片段锁 %d。' %
                                   (p['mode'], p['selection'], p['allowed_range'], len(p['locked_note_ids']), len(p['locked_ranges']))
                                   if p else '尚未保存局部范围：请先选择范围并点击“保存范围”，默认 Strict。已有其他层约束始终生效。'))
         self.message.set('已载入并重新分析；核对流程：' + s.review['workflow'])
+
+    def _reset_draft(self):
+        self.draft_base = deepcopy(self.session.piece)
+        self.draft_piece = deepcopy(self.session.piece)
+        self.draft_reasons = {}
+        if hasattr(self, 'draft_status'):
+            self.draft_status.set('没有未保存的音符修改。')
+
+    def _draft_operations(self):
+        """Return one net operation per note relative to the saved baseline."""
+        before = {note['id']: note for note in self.draft_base['notes']}
+        after = {note['id']: note for note in self.draft_piece['notes']}
+        operations = []
+        for ident in sorted(before.keys() - after.keys()):
+            operations.append(dict(op='delete', note_id=ident,
+                                   reason=self.draft_reasons.get(ident, '桌面批量校正')))
+        for ident in sorted(after.keys() - before.keys()):
+            values = {key: after[ident][key] for key in ('pitch', 'start', 'end', 'velocity')}
+            operations.append(dict(op='add', note_id=ident, set=values,
+                                   reason=self.draft_reasons.get(ident, '桌面批量校正')))
+        for ident in sorted(before.keys() & after.keys()):
+            changes = {key: after[ident][key] for key in ('pitch', 'start', 'end', 'velocity')
+                       if before[ident][key] != after[ident][key]}
+            if changes:
+                operations.append(dict(op='update', note_id=ident, set=changes,
+                                       reason=self.draft_reasons.get(ident, '桌面批量校正')))
+        return operations
+
+    def has_draft(self):
+        return bool(self.draft_base and self._draft_operations())
+
+    def _show_draft(self, selected=None):
+        validate_piece(self.draft_piece)
+        self.roll.set_piece(self.draft_piece)
+        self.populate_notes()
+        if selected and any(note['id'] == selected for note in self.draft_piece['notes']):
+            note = next(note for note in self.draft_piece['notes'] if note['id'] == selected)
+            self.roll.select([selected], (note['start'], note['end']))
+            self.selected_note_ids = [selected]
+            self.selected_interval = (note['start'], note['end'])
+            self.notes.selection_set(selected)
+        count = len(self._draft_operations())
+        self.draft_status.set('有 %d 个音符的净修改尚未保存；试听使用草稿，分析与版本仍是保存前状态。' % count)
+        self.message.set('修改已加入内存草稿；完成全部调整后点击“保存全部修改”。')
+
+    def save_draft(self, confirm=True):
+        self.require_idle()
+        operations = self._draft_operations()
+        if not operations:
+            self.draft_status.set('没有净变化，不会创建空校正版本。')
+            return False
+        if confirm and not messagebox.askyesno(self.t('保存全部修改'),
+                self.t('将 %d 个音符的净修改合并为一个校正版本，确认继续？') % len(operations), parent=self.root):
+            return False
+        # A failure must leave the in-memory draft intact for correction/retry.
+        self.session.correct(operations)
+        self.refresh_view()
+        self.message.set('全部修改已原子保存为一个校正版本；分析、保护和 MIDI 已重新校验。')
+        return True
+
+    def discard_draft(self, confirm=True):
+        if not self.has_draft():
+            return True
+        if confirm and not messagebox.askyesno(self.t('放弃修改'),
+                self.t('放弃全部未保存的音符修改并恢复保存版本？'), parent=self.root):
+            return False
+        self._reset_draft()
+        self.roll.set_piece(self.draft_piece)
+        self.selected_note_ids, self.selected_interval = [], None
+        self.populate_notes()
+        self.message.set('已放弃未保存修改并恢复保存版本。')
+        return True
+
+    def resolve_draft(self, action):
+        if not self.has_draft():
+            return True
+        selected, interval = list(self.selected_note_ids), self.selected_interval
+        answer = messagebox.askyesnocancel(self.t('未保存的修改'),
+            self.t('执行“%s”前要保存全部修改吗？选择“否”将放弃草稿。') % self.t(action), parent=self.root)
+        if answer is None:
+            return False
+        resolved = self.save_draft(confirm=False) if answer else self.discard_draft(confirm=False)
+        if resolved and interval:
+            valid = [ident for ident in selected
+                     if any(note['id'] == ident for note in self.draft_piece['notes'])]
+            self.roll.select(valid, interval)
+            self.roll_selected(valid, interval)
+        return resolved
 
     def _refresh_marks_and_flags(self, reset=False):
         s = self.session
@@ -350,13 +858,208 @@ class ReviewWindow:
     def populate_notes(self):
         start, end = self.interval()
         self.notes.delete(*self.notes.get_children())
-        locks = protected_ids(self.session.piece)
-        for note in self.session.piece['notes']:
+        locks = protected_ids(self.draft_base)
+        roles = {entry['note_id']: entry['role'] for entry in
+                 self.draft_base.get('annotations', {}).get('notes', [])}
+        for note in self.draft_piece['notes']:
             if note['start'] < end and note['end'] > start:
+                role = roles.get(note['id'], dict(value=None, status='unknown'))
+                role_text = (self.t({'melody': '旋律', 'bass': '低音', 'inner': '内声部'}[role['value']])
+                             if role['value'] else '')
+                if role_text and role['status'] != 'user_confirmed':
+                    role_text += self.t('（待复核）')
                 self.notes.insert('', 'end', iid=note['id'], text=note['id'], values=(
                     note_name(note['pitch']), note['pitch'], '%.3f' % note['start'], '%.3f' % note['end'], note['velocity'],
-                    self.t('锁') if note['id'] in locks else ''))
+                    role_text, self.t('锁') if note['id'] in locks else ''))
         self.message.set('已显示 %.3f–%.3f 秒内音符（含跨界音）。' % (start, end))
+
+    def confirm_role(self, role):
+        self.require_idle()
+        if not self.resolve_draft('确认声部角色'):
+            return
+        self.session._current()
+        ids = list(self.selected_note_ids)
+        if not ids:
+            raise ValueError('请先在音符图点选或拖框选择要确认角色的音符')
+        label = {None: '未确认', 'melody': '旋律', 'bass': '低音', 'inner': '内声部'}[role]
+        if not messagebox.askyesno(self.t('确认声部角色'),
+                self.t('将所选 %d 个音符的角色保存为“%s”？这不会修改音符本身。') %
+                (len(ids), self.t(label)), parent=self.root):
+            return
+        interval = self.selected_interval
+        self.session.annotate_roles(ids, role)
+        self.refresh_view()
+        if interval:
+            valid = [ident for ident in ids if any(n['id'] == ident for n in self.draft_piece['notes'])]
+            self.roll.select(valid, interval)
+            self.roll_selected(valid, interval)
+        self.message.set('已保存 %d 个音符的角色为“%s”；音符、编辑范围和锁均未改变。' %
+                         (len(ids), self.t(label)))
+
+    def start_grid_estimation(self):
+        from .beat_grid_job import BeatGridJob
+        self.require_idle()
+        if not self.resolve_draft('识别节拍与拍号'):
+            return
+        self.session._current()
+        self.stop()
+        self.grid_candidates = {}
+        self.grid_decoded = None
+        self.grid_box.configure(values=[])
+        self.grid_choice.set('')
+        workspace = Path(self.folder.name) / ('beat-grid-' + uuid.uuid4().hex)
+        self.grid_job = BeatGridJob(self.session.path, workspace)
+        self.grid_button.configure(state='disabled')
+        self.grid_status.set('正在本机分析起音、速度、强拍位置与拍号候选；不会上传，也不会修改项目…')
+        self.grid_job.start()
+
+    def _accept_grid_result(self, payload):
+        result = payload['result']
+        self.grid_decoded = Path(payload['decoded'])
+        entries = []
+        source = result.get('candidates') or result.get('exploratory_candidates', [])
+        exploratory = not bool(result.get('candidates')) and bool(source)
+        preferred_meter = (int(self.grid_numerator.get()), int(self.grid_denominator.get()))
+        for pulse in source:
+            metric = pulse.get('metric_analysis', {})
+            preferred = set(metric.get('preferred_hypothesis_ids', []))
+            for row in metric.get('hypotheses', []):
+                meter = row['meter']
+                draft = row['grid_draft']
+                label = '%s脉冲 · %d/%d · %.2f BPM · 第一拍相位%d · 证据差%.2f%s' % (
+                    pulse['id'], meter['numerator'], meter['denominator'],
+                    row.get('representative_bpm', draft['tempo_map'][0]['bpm']), row['downbeat_phase_pulses'],
+                    row['evidence_score'], ' · 并列优先' if row['id'] in preferred else '')
+                meter_key = (meter['numerator'], meter['denominator'])
+                priority = 0 if meter_key == preferred_meter else 1 if meter_key[0] == preferred_meter[0] else 2
+                entries.append((priority, -row['evidence_score'], label, deepcopy(draft)))
+        entries.sort(key=lambda item: (item[0], item[1], item[2]))
+        labels = [item[2] for item in entries]
+        self.grid_candidates = {label: draft for _priority, _score, label, draft in entries}
+        self.grid_box.configure(values=labels)
+        if labels:
+            self.grid_choice.set(labels[0])
+            self.load_grid_candidate()
+            prefix = '固定速度网格不适合这段演奏；已改用跟随 rubato 的拍点。' if exploratory else ''
+            self.grid_status.set(prefix + '已列出 %d 个替代解释。请用“试听强弱拍”判断哪一个符合三拍子的呼吸；3/4 与 3/8 可能仅凭录音无法区分。' % len(labels))
+        else:
+            reasons = '、'.join(result.get('reasons', [])) or '证据不足'
+            self.grid_status.set('这次保守拒判：%s。你仍可手动填写三拍子参数并保存，但建议先确定 BPM 和第一拍。' % reasons)
+
+    def load_grid_candidate(self):
+        draft = self.grid_candidates.get(self.grid_choice.get())
+        if not draft:
+            return
+        meter = draft['meter_map'][0]
+        self.grid_bpm.set('%.6g' % draft['tempo_map'][0]['bpm'])
+        self.grid_origin.set('%.6g' % draft['origin_seconds'])
+        self.grid_numerator.set(str(meter['numerator']))
+        self.grid_denominator.set(str(meter['denominator']))
+        self.grid_pickup.set('%.6g' % draft['pickup_quarters'])
+        self.loaded_grid_values = (float(self.grid_bpm.get()), float(self.grid_origin.get()),
+            int(self.grid_numerator.get()), int(self.grid_denominator.get()),
+            float(self.grid_pickup.get()))
+
+    def _grid_draft(self, status='candidate'):
+        values = (float(self.grid_bpm.get()), float(self.grid_origin.get()),
+                  int(self.grid_numerator.get()), int(self.grid_denominator.get()),
+                  float(self.grid_pickup.get()))
+        selected = self.grid_candidates.get(self.grid_choice.get())
+        if selected and self.loaded_grid_values == values:
+            draft = deepcopy(selected)
+            draft['status'] = status
+        else:
+            draft = dict(version='1', status=status, origin_seconds=values[1],
+                     tempo_map=[dict(beat=0, bpm=float(self.grid_bpm.get()))],
+                     meter_map=[dict(bar=1, numerator=values[2], denominator=values[3])],
+                     pickup_quarters=values[4])
+        from .time_grid import validate_grid
+        checked = deepcopy(draft)
+        checked['status'] = 'user_confirmed'
+        validate_grid(checked)
+        return draft
+
+    def play_grid_preview(self):
+        if self.grid_decoded is None or not self.grid_decoded.is_file():
+            raise ValueError('请先点击“识别节拍与拍号”，再试听强弱拍')
+        if not self.player:
+            raise ValueError(self.playback_error or '播放不可用')
+        import soundfile as sf
+        from .beat_candidates import render_click_preview
+        samples, sample_rate = sf.read(str(self.grid_decoded), dtype='float32')
+        mixed = render_click_preview(samples, self._grid_draft(), sample_rate)
+        preview = Path(self.folder.name) / 'beat-grid-preview.wav'
+        sf.write(str(preview), mixed, sample_rate, subtype='PCM_16')
+        start, end = self.interval()
+        self.stop()
+        self.player.play_recording(preview, start, end)
+        self.playback_kind, self.playback_start = 'recording', start
+        self.message.set('正在试听原片段叠加的强弱拍；高音是每小节第一拍，低音是其余拍。')
+
+    def save_time_grid(self):
+        self.require_idle()
+        if not self.resolve_draft('保存节拍与拍号'):
+            return
+        self.session._current()
+        config = self._grid_draft('user_confirmed')
+        meter = config['meter_map'][0]
+        if not messagebox.askyesno(self.t('保存我确认的网格'),
+                self.t('确认保存 %d/%d、%.3f BPM、起拍 %.3f 秒？只保存节拍解释，不会移动、增删或量化任何音符。') %
+                (meter['numerator'], meter['denominator'], config['tempo_map'][0]['bpm'],
+                 config['origin_seconds']), parent=self.root):
+            return
+        self.session.confirm_time_grid(config)
+        self.refresh_view()
+        self.message.set('节拍网格已保存为新版本；音符、踏板和声部标记均未改变。')
+
+    def stage_hesitation_correction(self):
+        from .hesitation import hesitation_plan, hesitation_proposals
+        self.require_idle()
+        if not self.resolve_draft('自动修整 hesitation'):
+            return
+        self.session._current()
+        if 'protection' not in self.draft_base:
+            raise ValueError('请先保存编辑范围，再自动修整 hesitation')
+        result = hesitation_proposals(self.session.piece)
+        proposals = result.get('proposals', [])
+        if not proposals:
+            self.grid_status.set('没有找到满足严格条件的孤立 hesitation；没有修改草稿。')
+            return
+        plan = hesitation_plan(self.session.piece, proposals)
+        if not messagebox.askyesno(self.t('自动修整 hesitation'),
+                self.t('检测到 %d 处孤立 hesitation，涉及 %d 个同时起音的音符。将修整结果加入草稿供试听？') %
+                (len(proposals), len(plan['operations'])), parent=self.root):
+            return
+        notes = {note['id']: note for note in self.draft_piece['notes']}
+        for operation in plan['operations']:
+            notes[operation['note_id']].update(operation['set'])
+            self.draft_reasons[operation['note_id']] = operation['reason']
+        self.draft_piece['notes'].sort(key=lambda note: (note['start'], note['pitch'], note['id']))
+        validate_piece(self.draft_piece)
+        starts = [row['start_after'] for row in proposals]
+        padding = .8
+        interval = (max(0., min(starts)-padding),
+                    min(self.session.piece['duration_seconds'], max(starts)+padding))
+        self._show_draft()
+        self.start.set(str(interval[0]))
+        self.end.set(str(interval[1]))
+        self.show_range()
+        details = '；'.join('%.2fs→%.2fs' % (row['start_before'], row['start_after'])
+                           for row in proposals)
+        self.grid_status.set('已把 %d 处 hesitation 加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。' %
+                             (len(proposals), details))
+
+    def play_timing_draft(self, after):
+        self.require_player()
+        if after and not self.has_draft():
+            raise ValueError('当前没有 hesitation 修整草稿')
+        self.stop()
+        start, end = self.interval()
+        piece = self.draft_piece if after else self.draft_base
+        self.player.play_piece(piece, start, end)
+        self.playback_kind, self.playback_start = 'midi', start
+        self.loop_target = ('midi', deepcopy(piece), (start, end))
+        self.message.set('正在播放 hesitation 修整后草稿' if after else '正在播放修整前保存版本')
 
     def selected_id(self):
         selected = self.notes.selection()
@@ -370,7 +1073,7 @@ class ReviewWindow:
         if self.syncing_selection:
             return
         if self.notes.selection():
-            note = next(n for n in self.session.piece['notes'] if n['id'] == self.notes.selection()[0])
+            note = next(n for n in self.draft_piece['notes'] if n['id'] == self.notes.selection()[0])
             for field, var in self.fields.items():
                 var.set(str(note[field]))
             self.selected_note_ids = [note['id']]
@@ -397,7 +1100,7 @@ class ReviewWindow:
             self.notes.selection_remove(*self.notes.selection())
             if len(ids) == 1:
                 self.notes.selection_set(ids[0])
-                note = next(n for n in self.session.piece['notes'] if n['id'] == ids[0])
+                note = next(n for n in self.draft_piece['notes'] if n['id'] == ids[0])
                 for field, var in self.fields.items():
                     var.set(str(note[field]))
             else:
@@ -411,6 +1114,8 @@ class ReviewWindow:
 
     def add_mark(self):
         self.require_idle()
+        if not self.resolve_draft('保存问题标记'):
+            return
         self.session._current()
         if not self.selected_interval:
             raise ValueError('请先在音符图上点选或框选问题位置')
@@ -480,10 +1185,11 @@ class ReviewWindow:
         self.require_player()
         self.stop()
         self.playback_start = self.interval()[0]
-        self.player.play_piece(self.session.piece, *self.interval())
+        self.player.play_piece(self.draft_piece, *self.interval())
         self.playback_kind = 'midi'
-        self.loop_target = ('midi', deepcopy(self.session.piece), self.interval())
-        self.message.set('正在播放所查看版本的统一钢琴 MIDI')
+        self.loop_target = ('midi', deepcopy(self.draft_piece), self.interval())
+        self.message.set('正在播放内存修改草稿的统一钢琴 MIDI' if self.has_draft()
+                         else '正在播放所查看版本的统一钢琴 MIDI')
 
     def play_recording(self):
         self.require_player()
@@ -505,33 +1211,84 @@ class ReviewWindow:
         self.message.set('正在播放原手机录音；位置按已登记的片段映射换算')
 
     def reload(self):
+        if not self.resolve_draft('刷新工作版本'):
+            return
         self.stop()
         self.session.refresh()
         self.refresh_view()
 
     def select_version(self):
+        requested = self.version.get()
+        if not self.resolve_draft('切换版本'):
+            self.version.set(self.session.piece['version_id'])
+            return
         self.stop()
-        self.session.refresh(self.version.get())
+        self.session.refresh(requested)
         self.refresh_view()
 
     def correct(self, kind):
         self.require_idle()
         self.stop()
         self.session._current()
-        if 'protection' not in self.session.piece:
+        if 'protection' not in self.draft_base:
             raise ValueError('请先选择秒数范围并点击“保存范围”，再校正音符')
         ident = 'user-' + uuid.uuid4().hex[:12] if kind == 'add' else self.selected_id()
-        operation = dict(op=kind, note_id=ident, reason=self.reason.get())
-        if kind != 'delete':
-            operation['set'] = {k: (int(v.get()) if k in ('pitch', 'velocity') else float(v.get()))
-                                for k, v in self.fields.items()}
-        if not messagebox.askyesno(self.t('保存音符校正'), self.t('将保存一个新校正版本并重新分析，确认继续？'), parent=self.root):
-            return
-        self.session.correct([operation])
-        self.refresh_view()
+        reason = self.reason.get().strip()
+        if not reason:
+            raise ValueError('操作说明不能为空')
+        notes = {note['id']: note for note in self.draft_piece['notes']}
+        if kind == 'delete':
+            self.draft_piece['notes'] = [note for note in self.draft_piece['notes'] if note['id'] != ident]
+        else:
+            values = {key: (int(var.get()) if key in ('pitch', 'velocity') else float(var.get()))
+                      for key, var in self.fields.items()}
+            if kind == 'add':
+                self.draft_piece['notes'].append(dict(id=ident, **values, track=0, program=0,
+                    origin='transcription_correction', confidence=None, activation_score=None,
+                    velocity_source='user_correction'))
+            else:
+                notes[ident].update(values)
+        self.draft_piece['notes'].sort(key=lambda note: (note['start'], note['pitch'], note['id']))
+        self.draft_reasons[ident] = reason
+        self._show_draft(None if kind == 'delete' else ident)
+
+    def roll_edit(self, ident, changes, reason):
+        """Stage one gesture; the user later commits all net changes atomically."""
+        try:
+            self.require_idle()
+            self.stop()
+            self.session._current()
+            if 'protection' not in self.draft_base:
+                raise ValueError('请先选择秒数范围并点击“保存范围”，再直接编辑音符')
+            note = next(n for n in self.draft_piece['notes'] if n['id'] == ident)
+            actual = {key: value for key, value in changes.items() if note[key] != value}
+            if not actual:
+                return
+            note.update(actual)
+            self.draft_piece['notes'].sort(key=lambda item: (item['start'], item['pitch'], item['id']))
+            self.draft_reasons[ident] = reason
+            self._show_draft(ident)
+        except Exception as exc:
+            self.message.set('卷帘修改未保存：' + str(exc))
+            messagebox.showerror(self.t('操作未完成'), self.t(str(exc)), parent=self.root)
+            self.roll.draw()
+
+    def open_note_editor(self, ident):
+        try:
+            self.require_idle()
+            self.session._current()
+            note = next(n for n in self.draft_piece['notes'] if n['id'] == ident)
+            changes = note_edit_dialog(self.root, note, self.t)
+            if changes is not None:
+                self.roll_edit(ident, changes, '钢琴卷帘右键精确编辑')
+        except Exception as exc:
+            self.message.set('无法打开音符编辑：' + str(exc))
+            messagebox.showerror(self.t('操作未完成'), self.t(str(exc)), parent=self.root)
 
     def save_protection(self, action):
         self.require_idle()
+        if not self.resolve_draft('修改编辑范围与锁'):
+            return
         self.stop()
         self.session._current()
         start, end = self.interval()
@@ -564,6 +1321,8 @@ class ReviewWindow:
 
     def review(self, decision):
         self.require_idle()
+        if not self.resolve_draft('修改全曲核对声明'):
+            return
         self.stop()
         if decision == 'user_confirmed' and not messagebox.askyesno(self.t('全曲核对声明'),
                 self.t('是否已对照原录音核对整个当前版本，确认它足以代表实际演奏？这不会清除自动疑点，也不是准确率验收。'), parent=self.root):
@@ -573,6 +1332,8 @@ class ReviewWindow:
 
     def restore(self):
         self.require_idle()
+        if not self.resolve_draft('恢复历史版本'):
+            return
         self.stop()
         if dict(self.session.versions)[self.session.piece['version_id']] == 'candidate':
             raise ValueError('此版本是待试听候选，不能通过恢复历史来采用。采用流程将在下一阶段提供。')
@@ -581,16 +1342,71 @@ class ReviewWindow:
             self.refresh_view()
 
     def export(self):
+        if not self.resolve_draft('导出版本'):
+            return
         path = filedialog.asksaveasfilename(title=self.t('输入一个尚不存在的导出文件夹名'), parent=self.root)
         if path:
             store.export_version(self.session.path, path, self.session.piece['version_id'])
             self.message.set('已导出 piece.json 和 version.mid：' + path)
+
+    def _enable_sample_drop(self):
+        if not getattr(self.root, 'sample_drop_available', False):
+            detail = getattr(self.root, 'sample_drop_error', '')
+            self.sample_status.set('系统文件拖放不可用；可使用“选择文件…”。仍只在本机登记，不转录、不上传：' + detail)
+            return
+        from tkinterdnd2 import COPY, DND_FILES
+        self._drop_copy_action = COPY
+        self.sample_drop_zone.drop_target_register(DND_FILES)
+        self.sample_drop_zone.dnd_bind('<<DropEnter>>', self._sample_drop_enter)
+        self.sample_drop_zone.dnd_bind('<<DropLeave>>', self._sample_drop_leave)
+        self.sample_drop_zone.dnd_bind('<<Drop>>', self._sample_drop)
+
+    def _sample_drop_enter(self, _event):
+        self.sample_status.set('松开鼠标以在本机登记此文件；不会转录或上传。')
+        return self._drop_copy_action
+
+    def _sample_drop_leave(self, _event):
+        self.sample_status.set('拖入一个 M4A、MP3、WAV、MID 或 MIDI；仅在本机登记，不转录、不上传。')
+        return self._drop_copy_action
+
+    def _sample_drop(self, event):
+        paths = list(self.root.tk.splitlist(event.data))
+        try:
+            self.register_sample_paths(paths)
+        except Exception as exc:
+            self.sample_status.set('本地登记失败：' + str(exc))
+        return self._drop_copy_action
+
+    def choose_sample(self):
+        path = filedialog.askopenfilename(
+            title=self.t('选择要在本机登记的素材'), parent=self.root,
+            filetypes=[(self.t('钢琴素材（M4A、MP3、WAV、MID、MIDI）'),
+                        ' '.join('*' + suffix for suffix in SUPPORTED_EXTENSIONS)),
+                       (self.t('所有文件'), '*.*')])
+        if path:
+            self.register_sample_paths([path])
+
+    def register_sample_paths(self, paths):
+        if len(paths) != 1:
+            raise ValueError('每次只拖入一个文件')
+        self.sample_status.set('正在本机计算哈希并登记；不会转录或上传…')
+        self.root.update_idletasks()
+        result = register_local_sample(paths[0])
+        if result['status'] == 'already_registered':
+            text = '已识别重复文件，复用现有本地样本：%s · 未转录、未上传' % result['local_path']
+        else:
+            text = '已在本机登记 %s：%s · 未转录、未上传' % (
+                result['source_name'], result['local_path'])
+        self.sample_status.set(text)
+        self.message.set(text)
+        return result
 
     def poll(self):
         if self.closed:
             return
         self.root.after_cancel(self.poll_id)
         self.poll_generation()
+        self.poll_grid_job()
         if self.closed:
             return
         try:
@@ -623,11 +1439,24 @@ class ReviewWindow:
     def close(self):
         if self.closed:
             return
+        if self.generation is None and self.grid_job is None and self.has_draft():
+            try:
+                if not self.resolve_draft('关闭窗口'):
+                    return
+            except Exception as exc:
+                self.message.set('未保存的修改仍保留：' + str(exc))
+                messagebox.showerror(self.t('操作未完成'), self.t(str(exc)), parent=self.root)
+                return
         if self.generation is not None:
             self.closing = True
             self.stop()
             self.cancel_generation()
             self.generation_status.set('正在取消并等待安全结束，随后关闭窗口。网络等待可能需60秒。')
+            return
+        if self.grid_job is not None:
+            self.closing = True
+            self.stop()
+            self.grid_status.set('正在等待本机识别安全结束，随后关闭窗口。')
             return
         self.closed = True
         self.root.after_cancel(self.poll_id)
@@ -645,6 +1474,8 @@ class ReviewWindow:
             self.root.destroy()
 
     def play_comparison(self, side):
+        if not self.resolve_draft('候选 A/B 对比'):
+            return
         if self.compare_pair is None:
             raise ValueError('请先从版本列表查看一个候选')
         self.stop()
@@ -656,11 +1487,38 @@ class ReviewWindow:
     def require_idle(self):
         if self.generation is not None:
             raise ValueError('正在生成；请等待结束或取消后再修改项目')
+        if self.grid_job is not None:
+            raise ValueError('正在识别节拍与拍号；请等待本机分析结束')
+
+    def poll_grid_job(self):
+        job = self.grid_job
+        if job is None:
+            return
+        for kind, value in job.drain():
+            self.grid_job = None
+            job.thread.join()
+            self.grid_button.configure(state='normal')
+            if kind == 'complete':
+                self._accept_grid_result(value)
+                self.message.set('本机识别完成；候选尚未确认，也没有修改任何音符。')
+            else:
+                self.grid_status.set('识别未完成：' + value)
+            if self.closing:
+                self.close()
+            break
+
+    def use_melody_intent(self):
+        self.require_idle()
+        if messagebox.askyesno(self.t('应用旋律修整要求'),
+                self.t('将替换当前创作要求为旋律与伴奏修整要求，继续？'), parent=self.root):
+            self.intent.set(self.t(MELODY_INTENT))
 
     def start_generation(self, provider=None, output=None):
         from .generation_job import GenerationJob
         from .candidate_provider import ChatGPTProvider
         self.require_idle()
+        if not self.resolve_draft('启动 AI 生成'):
+            return
         self.session._current()
         if 'protection' not in self.session.piece:
             raise ValueError('请先保存编辑范围和锁，再生成候选')
@@ -714,16 +1572,13 @@ class ReviewWindow:
 
 def launch(project=None):
     root = create_root()
-    language = Language(load_language())
-    if project is None:
-        root.withdraw()
-        project = filedialog.askopenfilename(title=language.text('打开本地钢琴项目'), filetypes=[(language.text('钢琴项目'), '*.piano')])
-        if not project:
-            root.destroy()
-            return
-        root.deiconify()
+    current = {}
+
+    def open_project(path):
+        current['window'] = ReviewWindow(root, path)
+
     try:
-        ReviewWindow(root, project)
+        current['window'] = ReviewWindow(root, project) if project else HomeWindow(root, open_project)
     except Exception:
         root.destroy()
         raise

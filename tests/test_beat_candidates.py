@@ -7,7 +7,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from piano_assistant.beat_candidates import SAMPLE_RATE, estimate_beats, estimate_grid_file
+from piano_assistant.beat_candidates import (SAMPLE_RATE, HOP_LENGTH, _exploratory_metric_candidates,
+                                              _meter_hypotheses,
+                                              estimate_beats, estimate_grid_file,
+                                              render_click_preview)
 from piano_assistant.model import read_json, write_json
 from piano_assistant.time_grid import TimeGrid
 
@@ -132,3 +135,52 @@ def test_file_failure_and_unknown_are_distinct(tmp_path):
     for path in (tmp_path / "missing.wav", tmp_path / "x.json"):
         with pytest.raises(ValueError):
             estimate_grid_file(path, tmp_path / "unused")
+
+
+def test_accented_triple_pulses_rank_downbeat_but_keep_denominator_alternative():
+    duration, origin, period = 15.0, 0.5, 0.5
+    envelope = np.zeros(int(duration*SAMPLE_RATE/HOP_LENGTH)+2)
+    pulse_times = np.arange(origin, duration, period)
+    for index, seconds in enumerate(pulse_times):
+        frame = int(round(seconds*SAMPLE_RATE/HOP_LENGTH))
+        envelope[frame] = 1.0 if index % 3 == 0 else 0.3
+    result = _meter_hypotheses(envelope, duration, period, origin, 120.0, SAMPLE_RATE)
+    assert result['status'] == 'ranked_alternatives'
+    top = result['hypotheses'][:2]
+    assert {(r['meter']['numerator'], r['meter']['denominator']) for r in top} == {(3, 4), (3, 8)}
+    assert all(r['downbeat_phase_pulses'] == 0 for r in top)
+    assert set(result['preferred_hypothesis_ids']) >= {r['id'] for r in top}
+    assert top[0]['grid_draft']['status'] == 'candidate'
+
+
+def test_click_preview_accents_bar_one_and_does_not_mutate_audio():
+    y = np.zeros(SAMPLE_RATE*4, dtype=np.float32)
+    before = y.copy()
+    draft = dict(version='1', status='candidate', origin_seconds=.5,
+                 tempo_map=[dict(beat=0, bpm=120.)],
+                 meter_map=[dict(bar=1, numerator=3, denominator=4)],
+                 pickup_quarters=0.)
+    preview = render_click_preview(y, draft)
+    assert np.array_equal(y, before)
+    assert preview.dtype == np.float32 and preview.shape == y.shape
+    downbeat = np.max(np.abs(preview[int(.5*SAMPLE_RATE):int(.55*SAMPLE_RATE)]))
+    weak = np.max(np.abs(preview[int(1.0*SAMPLE_RATE):int(1.05*SAMPLE_RATE)]))
+    assert downbeat > weak > 0
+
+
+def test_exploratory_candidates_follow_rubato_pulses_instead_of_forcing_constant_tempo():
+    pulses_at = .4 + np.cumsum(np.r_[0, np.linspace(.42, .56, 20)])
+    duration = float(pulses_at[-1] + 1)
+    envelope = np.zeros(int(duration*SAMPLE_RATE/HOP_LENGTH)+2)
+    for index, seconds in enumerate(pulses_at):
+        envelope[int(round(seconds*SAMPLE_RATE/HOP_LENGTH))] = 1 if index % 3 == 0 else .25
+    result = _exploratory_metric_candidates(envelope, pulses_at, SAMPLE_RATE)
+    tracked = next(row for row in result if row['id'] == 'tracked')
+    triple = next(row for row in tracked['metric_analysis']['hypotheses']
+                  if row['meter'] == {'numerator': 3, 'denominator': 4})
+    assert triple['downbeat_phase_pulses'] == 0
+    assert len(triple['grid_draft']['tempo_map']) == len(pulses_at)-1
+    preview = render_click_preview(np.zeros(int(duration*SAMPLE_RATE), dtype=np.float32),
+                                   triple['grid_draft'])
+    assert all(np.max(np.abs(preview[int(t*SAMPLE_RATE):int((t+.05)*SAMPLE_RATE)])) > 0
+               for t in pulses_at[:-1])

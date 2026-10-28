@@ -1,38 +1,103 @@
-# UI中英切换交接（2026-10-21）
+# MF-B 旋律假设与联合诊断 → MF-C 授权边界与真实A/B（2026-10-28）
 
-最新独立任务：用户要求“继续，同时UI变成可调节中英文的版本，排版按照现有的来”。现已新增标题行右上中文/English选择，原窗口控件及排版保留。用户输入和模型已有理由保留原文，显示状态/标签页/按钮/提示随语言切换；偏好保存在被Git排除的.cache/review-ui.json。切换不改项目、不重新生成、不停止播放、不丢选区和输入。
+MF-B工程完成，真实音乐审美目标仍未验证。
 
-接手先读MEMORY.md、docs/iterations/v0.6-ui-language.md、piano_assistant/ui_language.py、review_ui.py及tests/test_ui_language.py。16专项通过，work/ui-language/targeted-final.xml留证；最终增量回归见work/ui-language/regression.xml及阶段记录。源码/测试/文档按用户授权同步既有timc1116/piano的main，work/凭据/录音继续排除，不修改仓库可见性。
+- 新增`melody_judgment.py`：未标注多声部按确认锚点、动机复现、乐句组织、区别节奏及有节拍依据的切分形成可解释替代；最高音/绝对音高/最长音/力度不计分，证据接近时弃权，确认非旋律角色作为反证。
+- 领先假设可供MF-A旋律流证据使用，但不写回角色；联合诊断把hesitation、有意停顿、rubato、切分、经过/邻音、倚音或张力、表现性跳进和同时其他声部保留为竞争解释，统一`context_required`。
+- 新请求加入`melody_roles`、`melody_diagnosis`，提示升级`melody_flow_judgment_2`；旧MF-A请求形状、context、响应和重放兼容。
+- 独立合成评价8项通过；相关138项通过14.34秒；完整788项中787通过、唯一既有沙箱DPAPI失败91.71秒；pip check、py_compile、diff check通过。证据在`work/melody-flow-B`。
+- 未登录、调用模型、处理真实样本或做A/B。现有明确授权不覆盖新一轮真实模型外传/生成；旧耗尽许可不可复用，本地sample许可不等于外传许可。
 
-下一任务仅接收确认，等待用户对UI或R3试听的实际反馈。新界面需重新打开程序，然后使用右上角语言选择；默认中文，无需安装依赖。原R3计划/一次许可已耗尽及音乐等待边界继续有效（见下方）。不自动生成/调提示/消耗留出，不递归创建纯接收任务。旧任务在交接后停止开发。
+下一MF-C先接收交接并核对授权边界：只有用户新增明确授权后，才冻结最小真实范围与原版做单轮A/B；未授权时等待或继续合成/离线评价。UI-U2/P1-B继续后移，R6暂停。固定快照`docs/handoffs/2026-10-28-after-melody-flow-B.md`，契约`docs/v0.6/MELODY_FLOW_B_CONTRACT.md`，阶段`docs/iterations/v0.6-melody-flow-B.md`。实际为Git仓库，继续saved project local，保留未提交改动、不提交/推送。恢复先查五小时额度，低于15%停止、不重置。
 
-以下为仍有效的R3音乐交接内容；固定R3快照保留，UI有独立固定快照。
+唯一MF-C接手任务：`01a1817d-513d-75c0-bf7e-dd90ed88e14a`（piano/saved project local），标题“钢琴助手：MF-C真实旋律A/B授权与听验”。旧任务完成归档后停止开发，避免并发修改。
 
-# R3 → R4 交接（2026-10-21，音乐待反馈）
+---
 
-项目：C:\Users\29227\Desktop\piano。R3限定原型试验已交付；整体音乐目标未完成。用户已授权按同目录local拆小阶段交接，不fork。实际有Git及大量历史未提交，保留所有改动，不reset/清理/提交。
+# 历史交接：MF-A 旋律流畅性证据与入口 → MF-B 旋律假设与评价（2026-10-28）
 
-## 必读
+最新用户重点是识别动机后修整旋律线、hesitation及对应伴奏，覆盖下面历史UI-U2优先级。MF-A已完成工程接入，整体音乐质量目标未完成。
 
-1. MEMORY.md、docs/iterations/v0.6-arrangement-R3.md。
-2. work/arrangement-R3/cs327-once/LISTENING.md、proposal.json、mapping.json、realization-review.json、status.json、render-verification.json。
-3. docs/audits/2026-10-21-arrangement-realization.md、docs/v0.6/ARRANGEMENT_QUALITY_STANDARD.md。
-4. piano_assistant/arrangement_plan.py、scripts/try_phrase_arrangement.py、tests/test_arrangement_plan.py；旧candidates.py与candidate_provider.py及R2记录。
+- 新增piano_assistant/melody_flow.py，绑定既有连续性与旋律角色假设，提供连接/间隔、重复动机节奏及其他声部交集；未知不自动补成旋律，半音/长间隔不自动判错。
+- candidates.build_request新增evidence.melody_flow，提示melody_flow_judgment_1；旧context、响应和档案重放保持兼容。
+- 桌面AI生成页的“旋律流畅性与伴奏”按钮填入中英文专用要求；不发网络请求、不改草稿；正式生成沿用保存/放弃/取消守卫。
+- 相关81通过19.59秒；完整780项779通过、唯一既有沙箱DPAPI失败101.81秒；pip check/diff check通过。证据work/melody-flow/{targeted,full}.xml。
+- 本阶段只用合成样例和假Provider，未登录、调用模型或处理真实样本。尚未证明实际hesitation判断、核心动机或主流审美可靠。
 
-## R3交付及边界
+下一MF-B：首先解决未标注多声部的旋律假设与角色歧义（当前经常insufficient_role_or_continuity），补动机识别与旋律/伴奏联合诊断的反例及独立样例，再做获授权真实样本A/B听验。不得拿最高音直接当旋律，不把长停顿或半音统一当错误。UI-U2、P1-B后移，R6暂停，旧耗尽授权不重跑。保留当前草稿契约、范围/锁及用户原版；新真实样本外传仍需相应授权。
 
-研究编译器phrase_target_1明确源ID、锚点、目标事件和简短音乐决策，确定性映射为一个旧add/update/delete依赖组；默认Provider/UI未接入。128操作上限不变，禁止拆组规避；计划允许保留/减法，不以数量判断审美。75专项通过，手写完整伴奏替换36操作/MIDI/8锚点通过，旧5批重放/hash通过。
+新增必读绝对路径：
 
-用户补充明确“允许”后Cs327一次真实试验成功，39.937秒/47473token。模型选23.09–28.79秒，19源音→13目标事件，13更新6删除0新增；9锚点和全部未选音不变，原hash/目标映射/MIDI重读通过。仍偏长低音及稀疏回应，不宣称解决实质重编不足。
+- C:\Users\29227\Desktop\piano\docs\handoffs\2026-10-28-after-melody-flow-A.md
+- C:\Users\29227\Desktop\piano\docs\iterations\v0.6-melody-flow-A.md
+- C:\Users\29227\Desktop\piano\docs\v0.6\MELODY_FLOW_CONTRACT.md
+- C:\Users\29227\Desktop\piano\piano_assistant\melody_flow.py
+- C:\Users\29227\Desktop\piano\piano_assistant\melodic_structure.py
+- C:\Users\29227\Desktop\piano\piano_assistant\voice_candidates.py
+- C:\Users\29227\Desktop\piano\piano_assistant\candidates.py
+- C:\Users\29227\Desktop\piano\tests\test_melody_flow.py
 
-已发现说明不一致：“保留n000099至n000101”包含实际删除n000100；结构化锚点列表未含该音。原response/proposal保留，不修改掩盖。源材料声部归属、保留和声/旋律的语义、可演奏性及美感仍未验证。
+唯一MF-B接手任务：`01a1816f-fa38-7c63-a4ba-07ce21b52b55`（piano/saved project local），标题“钢琴助手：MF-B旋律假设与流畅性评价”。接手任务已完成核验并开始实施；本任务停止开发。当前项目实际为Git仓库，继续saved project local，保留全部历史未提交改动、不提交/推送。恢复先查五小时额度，低于15%停止、不重置。
 
-audio下Original.wav、Experimental.wav为完整同音色版本；Original-21-31s.wav、Experimental-21-31s.wav是相同21–31秒裁切，改动在裁切内2.09–7.79秒。固定音色/gain，无混响/合唱/归一化，信号验证通过。用户尚未实际反馈，不能把渲染当听验。
+---
 
-## 接手立即停止线
+# 历史交接：UI-Batch-Edit（下一阶段安排以本文顶部为准）
 
-先阅读确认交接，然后等待用户对此试听的真实反馈；不要自动开发、调提示、重试或生成。这不是新纯接收阶段，不递归创建任务。旧任务在最终交付中请用户听对照：是否有意义的伴奏组织变化，还是仍像减音/拖长，是否损害推动力/旋律/情绪。没有收到反馈不能替用户判定。
+## 当前状态
 
-R3一次明确许可已用完，attempted.txt已存在，不再运行--run，不重复抽样。肖邦/莫扎特各一次已用；德彪西未用，继续保留独立留出，不能自动消耗。后续是否采用/冻结/修正原型，依真实反馈与通用证据决定，不先把默认流程换成此原型，也不以新音数量验收。
+用户要求完成所有音符调整后一次保存，避免每个手势建立一个correction。本独立阶段已完成：
 
-启动查实时五小时额度，低于15%停止，不重置、忽略周额度；本轮42%→31%。无运行中的生成或测试。R3旧任务交接后停止开发。
+- 音符条左键拖动：纵向按半音移动pitch，横向移动start，保持原duration；限制在作品时长及MIDI 0–127。
+- 卷帘下方Velocity区：上下拖动对应单音力度，限制1–127，不改变播放器总音量。
+- 音符条或力度条右键：打开精确编辑框，可输入pitch/start/end/velocity。
+- 卷帘拖动、右键精确编辑及精细校正的增删改统一进入以当前工作版本为基准的内存草稿，可连续多音修改并试听；保存前revision、工作头及分析身份不变。
+- “保存全部修改”计算净差异：同音反复修改合并，改回原值和新增后删除消除无效操作；全部变化一次调用`ReviewSession.correct`，只形成一个原子correction版本。
+- 继续执行当前工作头、已保存protection、source/revision、Strict/Adjacent/Free范围、所有锁、transition、MIDI及项目事务校验。失败不写半成品且保留草稿；“放弃修改”恢复基准。
+- 切换/刷新/恢复/导出、保护/核对/标记、候选A/B、AI生成及关闭窗口统一提示保存、放弃或取消。Velocity只点击不再误改值。
+- 中英文界面、README、根目录使用指南、正式UI需求和卷帘契约已同步。
+
+当前不提供批量拖动、量化/吸附、拖边改时值、画入新音符或完整DAW。拖动保持时值；改时值用右键精确填写，新增/删除仍可使用“精细校正”页签。
+
+实现文件：
+
+- `piano_assistant/piano_roll.py`
+- `piano_assistant/review_ui.py`
+- `piano_assistant/ui_language.py`
+- `tests/test_piano_roll_ui.py`
+- `docs/v0.6/PIANO_ROLL_CONTRACT.md`
+- `docs/iterations/v0.6-ui-roll-edit.md`
+- `docs/iterations/v0.6-ui-batch-edit.md`
+
+验证：合成Tk/项目会话覆盖三次连续卷帘编辑合并、两音一次提交只增加一个revision、净零修改、新增后删除、失败保留草稿、放弃恢复及力度点击无修改。相关187项通过37.17秒，`work/ui-batch-edit/targeted.xml`；完整768项中767通过，唯一既有沙箱DPAPI失败78.47秒，`work/ui-batch-edit/full.xml`。`pip check`、`git diff --check`、改动Python文件`py_compile`通过。未处理真实样本、登录账号、调用模型或修改真实项目。现有大量未提交改动属于用户项目，全部保留，不提交/推送。
+
+## 历史计划：UI-U2（已后移）
+
+继续桌面优先，不返回P1-B：
+
+1. 将ChatGPT套餐账号状态、登录/重新授权、退出和模型可用性迁入GUI；保持现有DPAPI/授权/外传边界，不增加API key路径。
+2. 在项目内展示可读分析摘要及原始报告，明确计算结果、候选、不确定和人工确认状态，不把分析称为审美结论。
+3. 长任务不阻塞Tk，可取消且失败如实显示；先用合成项目和假传输，不登录真实账号、不调用模型、不处理真实样本。
+4. 新账号/分析界面不得绕过或误清除未保存音符草稿，进入相关动作时保持新草稿契约。
+
+另有既有最新状态：真实桌面生成的一次截断JSON已在原请求/响应不重试的前提下本地恢复并保存三候选；生产解析器的友好格式错误处理仍未修复。R6继续暂停，旧耗尽授权不重跑，真实用户样本仍只获本地sample授权。
+
+## 必读绝对路径
+
+- C:\Users\29227\Desktop\piano\MEMORY.md
+- C:\Users\29227\Desktop\piano\HANDOFF.md
+- C:\Users\29227\Desktop\piano\docs\handoffs\2026-10-26-after-ui-batch-edit.md
+- C:\Users\29227\Desktop\piano\docs\iterations\v0.6-ui-batch-edit.md
+- C:\Users\29227\Desktop\piano\docs\iterations\v0.6-ui-roll-edit.md
+- C:\Users\29227\Desktop\piano\docs\v0.6\PIANO_ROLL_CONTRACT.md
+- C:\Users\29227\Desktop\piano\docs\audits\2026-10-26-desktop-workflow-gap.md
+- C:\Users\29227\Desktop\piano\piano_assistant\piano_roll.py
+- C:\Users\29227\Desktop\piano\piano_assistant\review_ui.py
+- C:\Users\29227\Desktop\piano\piano_assistant\ui_language.py
+- C:\Users\29227\Desktop\piano\tests\test_piano_roll_ui.py
+- C:\Users\29227\Desktop\piano\piano_assistant\chatgpt_auth.py
+- C:\Users\29227\Desktop\piano\piano_assistant\analysis.py
+- C:\Users\29227\Desktop\piano\piano_assistant\report.py
+
+此段为2026-10-26历史交接；当前接续任务以本文顶部MF-B为准，UI-U2后移。实际为Git仓库，但按用户约定使用saved project local；保留所有未提交改动。每次恢复先查五小时额度，低于15%停止、不重置。
+
+唯一接手任务：`01a17888-d407-7541-b733-626cb2e389d9`（piano/local），标题“钢琴助手：UI-U2账号与分析界面（批量草稿后）”。

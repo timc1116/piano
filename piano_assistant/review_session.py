@@ -69,3 +69,22 @@ class ReviewSession:
         result = store.mark_project(self.path, plan, self.revision)
         self.refresh()
         return result
+
+    def annotate_roles(self, note_ids, role):
+        """Persist an explicit user role decision for the selected notes."""
+        self._current()
+        if role not in ('melody', 'bass', 'inner', None):
+            raise ValueError('Invalid note role')
+        label = dict(value=role, status='user_confirmed') if role else dict(value=None, status='unknown')
+        plan = dict(version='1', status='user_confirmed', updates=[
+            dict(note_id=ident, role=label) for ident in note_ids])
+        result = store.annotate_project(self.path, plan, self.revision)
+        self.refresh()
+        return result
+
+    def confirm_time_grid(self, config):
+        """Persist the user's explicit tempo, meter and downbeat decision."""
+        self._current()
+        result = store.confirm_grid_project(self.path, config, self.revision)
+        self.refresh()
+        return result

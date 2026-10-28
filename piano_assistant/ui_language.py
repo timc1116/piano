@@ -5,10 +5,32 @@ import re
 import tkinter as tk
 
 SETTINGS = Path(__file__).resolve().parent.parent / '.cache' / 'review-ui.json'
+MELODY_INTENT = '优先修整旋律线及对应伴奏。先识别可辨认的核心动机、特征节奏和乐句落点，结合曲风判断疑似犹豫、衔接生硬、拖沓或仓促、未妥善解决的张力；区分有意留白、rubato、切分与非预期停顿。允许有依据地调整旋律音高、起止、增删音，并协调伴奏的节奏、音区、疏密和和声，保留动机身份及有效表达，难度接近原版。给出具体音符与秒数、判断的不确定性及预期听感；原版合适时保留，不为流畅而机械量化或填满空隙。'
 LABELS = {'中文': 'zh', 'English': 'en'}
 EN = {
     '钢琴创作助手 · 录音核对': 'Piano Assistant · Recording Review',
     '录音核对与校正': 'Recording Review & Correction',
+    '本地素材导入 · 拖放文件': 'Local sample import · Drop a file',
+    '拖入一个 M4A、MP3、WAV、MID 或 MIDI；仅在本机登记，不转录、不上传。':
+        'Drop one M4A, MP3, WAV, MID or MIDI file. Local registration only; no transcription or upload.',
+    '选择文件…': 'Browse…',
+    '松开鼠标以在本机登记此文件；不会转录或上传。':
+        'Release to register this file locally. It will not be transcribed or uploaded.',
+    '系统文件拖放不可用；可使用“选择文件…”。仍只在本机登记，不转录、不上传：':
+        'System file drop is unavailable; use “Browse…”. Registration remains local, with no transcription or upload: ',
+    '选择要在本机登记的素材': 'Choose a sample to register locally',
+    '钢琴素材（M4A、MP3、WAV、MID、MIDI）': 'Piano samples (M4A, MP3, WAV, MID, MIDI)',
+    '所有文件': 'All files',
+    '每次只拖入一个文件': 'Drop one file at a time.',
+    '正在本机计算哈希并登记；不会转录或上传…':
+        'Hashing and registering locally; no transcription or upload…',
+    '本地登记失败：': 'Local registration failed: ',
+    '已识别重复文件，复用现有本地样本：': 'Duplicate detected; reusing local sample: ',
+    '已在本机登记 ': 'Registered locally: ',
+    '已识别重复文件，复用现有本地样本：%s · 未转录、未上传':
+        'Duplicate detected; reusing local sample: %s · not transcribed or uploaded',
+    '已在本机登记 %s：%s · 未转录、未上传':
+        'Registered %s locally: %s · not transcribed or uploaded',
     '查看版本': 'Version', '刷新工作版本': 'Refresh', '恢复此历史版本': 'Restore version',
     '导出此版本': 'Export version', '试听选区（秒）': 'Listen to selection (seconds)',
     '从': 'From', '到': 'To', '显示选区音符': 'Show notes', '全段': 'Full piece',
@@ -32,6 +54,8 @@ EN = {
     '音符校正 · 保存后自动重新分析': 'Note correction · Reanalyzes after saving',
     'MIDI 音高': 'MIDI pitch', '起音': 'Start', '结束': 'End', '保存修改': 'Save edit',
     '新增音符': 'Add note', '删除所选': 'Delete note', '操作说明': 'Reason',
+    '加入修改草稿': 'Stage edit', '加入新增草稿': 'Stage new note',
+    '加入删除草稿': 'Stage deletion',
     '编辑范围与锁定 · 显式保存后生效': 'Edit range & locks · Apply when saved',
     'Adjacent 实际允许范围': 'Adjacent range', '保存范围': 'Save range', '锁定音符': 'Lock note',
     '解除此层音符锁': 'Unlock note', '锁定选区': 'Lock region', '清除此层片段锁': 'Clear region locks',
@@ -95,6 +119,50 @@ EN = {
     '打开本地钢琴项目': 'Open local piano project', '钢琴项目': 'Piano project',
     '放大': 'Zoom in', '缩小': 'Zoom out', '全曲视野': 'Fit piece',
     '点击音符；拖框选片段（空白处也可标记漏音）': 'Click notes; drag a region (blank areas can mark missing notes)',
+    '拖动音符改音高/位置；拖动力度条改力度；右键精确编辑':
+        'Drag notes for pitch/time; drag velocity bars for dynamics; right-click for exact values',
+    '精确编辑音符': 'Edit note precisely', '音符 ID：': 'Note ID: ',
+    '起音 秒': 'Start (s)', '结束 秒': 'End (s)', '力度拖动': 'Velocity slider',
+    '保存为新版本': 'Save as new version',
+    '保存全部修改': 'Save all edits', '放弃修改': 'Discard edits',
+    '没有未保存的音符修改。': 'No unsaved note edits.',
+    '有 %d 个音符的净修改尚未保存；试听使用草稿，分析与版本仍是保存前状态。':
+        '%d notes have unsaved net edits. Playback uses the draft; analysis and version identity remain based on the saved version.',
+    '没有净变化，不会创建空校正版本。': 'There is no net change, so no empty correction version will be created.',
+    '将 %d 个音符的净修改合并为一个校正版本，确认继续？':
+        'Combine the net edits to %d notes into one correction version?',
+    '全部修改已原子保存为一个校正版本；分析、保护和 MIDI 已重新校验。':
+        'All edits were atomically saved as one correction version; analysis, protection and MIDI were revalidated.',
+    '放弃全部未保存的音符修改并恢复保存版本？':
+        'Discard every unsaved note edit and restore the saved version?',
+    '未保存的修改': 'Unsaved edits',
+    '执行“%s”前要保存全部修改吗？选择“否”将放弃草稿。':
+        'Save all edits before “%s”? Choosing No discards the draft.',
+    '修改已加入内存草稿；完成全部调整后点击“保存全部修改”。':
+        'The edit is in the in-memory draft. Click “Save all edits” after finishing every adjustment.',
+    '已放弃未保存修改并恢复保存版本。': 'Unsaved edits were discarded and the saved version was restored.',
+    '正在播放内存修改草稿的统一钢琴 MIDI': 'Playing piano MIDI from the in-memory edit draft',
+    '操作说明不能为空': 'The edit reason cannot be empty.',
+    '未保存的修改仍保留：': 'Unsaved edits are still retained: ',
+    '桌面批量校正': 'Desktop batch correction',
+    '切换版本': 'switch versions', '导出版本': 'export the version',
+    '修改编辑范围与锁': 'change the edit range or locks',
+    '修改全曲核对声明': 'change the whole-piece review declaration',
+    '候选 A/B 对比': 'compare candidate A/B', '关闭窗口': 'close the window',
+    '启动 AI 生成': 'start AI generation',
+    '音高须为 0–127，力度须为 1–127。': 'Pitch must be 0–127 and velocity 1–127.',
+    '起音须不小于 0，结束时间须晚于起音。': 'Start must be at least 0 and end must be later than start.',
+    '请先选择秒数范围并点击“保存范围”，再直接编辑音符':
+        'Select a time range and save it before editing notes directly.',
+    '将通过校正版本保存：': 'Save in a new correction version: ',
+    '保存卷帘修改': 'Save piano-roll edit',
+    '卷帘修改已保存为新的校正版本；分析、保护和 MIDI 已重新校验。':
+        'Piano-roll edit saved as a new correction version; analysis, protection and MIDI were revalidated.',
+    '卷帘修改未保存：': 'Piano-roll edit was not saved: ',
+    '无法打开音符编辑：': 'Could not open note editor: ',
+    '钢琴卷帘拖动音高/位置': 'Piano-roll pitch/time drag',
+    '钢琴卷帘拖动力度': 'Piano-roll velocity drag',
+    '钢琴卷帘右键精确编辑': 'Piano-roll exact edit',
     '正在请求三个候选；当前工作版本保持不变。': 'Requesting three candidates; the working version remains unchanged.',
     '正在独立校验音符、范围、锁定、依赖组和 MIDI。': 'Validating notes, ranges, locks, dependency groups and MIDI.',
     '候选已保存；表达对照报告未生成，不能据此判断音乐质量。': 'Candidates saved; expression report unavailable. Musical quality is not verified.',
@@ -108,10 +176,138 @@ DEFAULT_INTENT = '保留可辨认的旋律动机、演奏感和有效原意，�
 EN[DEFAULT_INTENT] = 'Preserve recognizable motifs, performed timing and effective ideas. Assess how accompaniment supports melody and phrasing. Develop texture, rhythm, register or space while retaining harmony, or refine harmony where useful. Keep difficulty close to the original; recommend keeping effective passages.'
 EN.update({'听辨核对修正': 'Listening-based correction', '本机用户': 'Local user'})
 EN.update({
+    '旋律流畅性与伴奏': 'Melody flow & accompaniment',
+    '应用旋律修整要求': 'Use melody refinement intent',
+    '将替换当前创作要求为旋律与伴奏修整要求，继续？':
+        'Replace the current creative intent with melody and accompaniment refinement?',
+    MELODY_INTENT: 'Prioritize melody flow and its accompaniment. Identify recognizable core motifs, characteristic rhythm and phrase arrivals. Within the style, assess possible hesitation, awkward connections, dragging or rushed motion and unresolved tension. Distinguish intentional breath, rubato and syncopation from unintended pauses. Where justified, adjust melodic pitch, timing, duration or note inventory together with accompaniment rhythm, register, density and harmony. Preserve motivic identity and effective expression at similar difficulty. Cite note IDs and seconds, uncertainty and the expected audible effect. Keep effective original passages; avoid mechanical quantization or filling every gap.'
+})
+
+EN.update({
+    '角色': 'Role', '确认声部角色': 'Confirm voice roles',
+    '所选音符的角色 · 由你听辨确认，不自动猜最高音':
+        'Selected-note roles · confirmed by your listening, never guessed from the highest note',
+    '确认为旋律': 'Confirm as melody', '确认为低音': 'Confirm as bass',
+    '确认为内声部': 'Confirm as inner voice', '清除角色确认': 'Clear role confirmation',
+    '旋律': 'Melody', '低音': 'Bass', '内声部': 'Inner voice', '未确认': 'Unknown',
+    '（待复核）': ' (review needed)',
+    '先在音符图点选单音或拖框选择一组音符。确认只保存角色标签，不改音高、时值、力度、范围或锁；之后若改动这些音符，角色会降为待复核。':
+        'Click one note or drag-select a group in the piano roll. Confirmation saves role labels only; it does not change pitch, timing, velocity, scope, or locks. Later note edits mark the role for review.',
+    '请先在音符图点选或拖框选择要确认角色的音符':
+        'Select the notes whose roles you want to confirm in the piano roll',
+    '将所选 %d 个音符的角色保存为“%s”？这不会修改音符本身。':
+        'Save the selected %d notes as “%s”? This does not modify the notes.',
+    '已保存 %d 个音符的角色为“%s”；音符、编辑范围和锁均未改变。':
+        'Saved %d notes as “%s”; notes, editing scope, and locks are unchanged.'
+})
+EN.update({
     '语言已切换，但无法保存偏好；下次启动可能恢复默认语言。': 'Language changed, but the preference could not be saved for next time.',
     '%s，从同一选区起点播放': '%s, playing from the same selection start',
     '已取消：%s': 'Canceled: %s',
     '生成失败：%s': 'Generation failed: %s',
+})
+EN.update({
+    '节拍与拍号': 'Beat & meter', '识别节拍与拍号': 'Detect beat & meter',
+    '尚未识别。候选只作听辨参考，不会自动修改音符或确认拍号。':
+        'Not analyzed yet. Candidates are listening aids only; they do not edit notes or confirm meter.',
+    '起拍 秒': 'Grid start (s)', '每小节拍数': 'Beats per bar', '拍号分母': 'Meter denominator',
+    '弱起 四分音符': 'Pickup (quarter notes)', '试听强弱拍': 'Preview accented beats',
+    '保存我确认的网格': 'Save my confirmed grid',
+    '请先点击“识别节拍与拍号”，再试听强弱拍': 'Detect beat and meter before previewing accented beats.',
+    '确认保存 %d/%d、%.3f BPM、起拍 %.3f 秒？只保存节拍解释，不会移动、增删或量化任何音符。':
+        'Save %d/%d at %.3f BPM with grid start %.3f s? This saves only the beat interpretation; it does not move, add, delete, or quantize notes.',
+    '正在识别节拍与拍号；请等待本机分析结束': 'Beat and meter analysis is running locally; please wait.',
+    '识别节拍与拍号': 'detect beat and meter', '保存节拍与拍号': 'save beat and meter',
+    '正在本机分析起音、速度、强拍位置与拍号候选；不会上传，也不会修改项目…':
+        'Analyzing attacks, tempo, downbeat position, and meter locally; nothing is uploaded or edited…',
+    '当前版本已确认：%s/%s，%.3f BPM，起拍 %.3f 秒。可重新识别并试听后另存新版本。':
+        'Current version confirms %s/%s at %.3f BPM with grid start %.3f s. You may analyze and preview again, then save a new version.',
+    '%s脉冲 · %d/%d · %.2f BPM · 第一拍相位%d · 证据差%.2f%s':
+        '%s pulse · %d/%d · %.2f BPM · downbeat phase %d · contrast %.2f%s',
+    ' · 并列优先': ' · tied preference',
+    '已列出 %d 个替代解释。请用“试听强弱拍”判断哪一个符合三拍子的呼吸；3/4 与 3/8 可能仅凭录音无法区分。':
+        '%d alternatives are listed. Preview accents to find the triple-meter phrasing; audio alone may not distinguish 3/4 from 3/8.',
+    '证据不足': 'insufficient evidence',
+    '这次保守拒判：%s。你仍可手动填写三拍子参数并保存，但建议先确定 BPM 和第一拍。':
+        'Conservative analysis declined: %s. You may enter triple-meter values manually, but confirm BPM and the downbeat first.',
+    '播放不可用': 'Playback unavailable',
+    '正在试听原片段叠加的强弱拍；高音是每小节第一拍，低音是其余拍。':
+        'Playing the source excerpt with accents: the higher click marks each bar downbeat; lower clicks mark the other beats.',
+    '节拍网格已保存为新版本；音符、踏板和声部标记均未改变。':
+        'The beat grid was saved as a new version; notes, pedals, and voice labels are unchanged.',
+    '本机识别完成；候选尚未确认，也没有修改任何音符。':
+        'Local analysis is complete; candidates remain unconfirmed and no notes were changed.',
+    '识别未完成：': 'Analysis did not complete: ',
+    '正在等待本机识别安全结束，随后关闭窗口。':
+        'Waiting for local analysis to finish safely, then the window will close.',
+    '固定速度网格不适合这段演奏；已改用跟随 rubato 的拍点。':
+        'A fixed-tempo grid does not fit this performance; the candidates now follow its rubato. ',
+    '自动修整 hesitation': 'Auto-repair hesitation', '听修整前': 'Before repair',
+    '听修整后': 'After repair',
+    '只修正孤立的晚到后赶拍；提前推动、呼吸和整体rubato不动。':
+        'Repairs only isolated late/catch-up timing; early pushes, breaths, and broad rubato are preserved.',
+    '检测到 %d 处孤立 hesitation，涉及 %d 个同时起音的音符。将修整结果加入草稿供试听？':
+        'Found %d isolated hesitation points affecting %d simultaneous-onset notes. Stage the repair for listening?',
+    '没有找到满足严格条件的孤立 hesitation；没有修改草稿。':
+        'No isolated hesitation met the strict conditions; the draft was not changed.',
+    '当前没有 hesitation 修整草稿': 'There is no staged hesitation repair.',
+    '请先保存编辑范围，再自动修整 hesitation': 'Save the editing range before auto-repairing hesitation.',
+    '正在播放 hesitation 修整后草稿': 'Playing the staged hesitation repair',
+    '正在播放修整前保存版本': 'Playing the saved version before repair',
+    '已把 %d 处 hesitation 加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。':
+        'Staged %d hesitation repairs: %s. Compare Before/After first; discard the draft if it is not better.',
+})
+EN.update({
+    '钢琴创作助手 · 开始': 'Piano Assistant · Start',
+    '钢琴创作助手': 'Piano Assistant',
+    '打开已有项目，或从本地录音创建新项目。整个流程无需 PowerShell。':
+        'Open an existing project or create one from a local recording. No PowerShell is needed.',
+    '打开已有 .piano 项目…': 'Open an existing .piano project…',
+    '导入新素材 · 拖放或选择文件': 'Import new material · Drop or choose a file',
+    '拖入一个 M4A、MP3 或 WAV；素材只在本机登记，不上传。':
+        'Drop one M4A, MP3 or WAV file. It is registered locally and never uploaded.',
+    '选择录音…': 'Choose recording…',
+    '转录与项目': 'Transcription & project',
+    '转录方式': 'Transcription method',
+    '项目文件': 'Project file',
+    '选择保存位置…': 'Choose save location…',
+    '开始转录并创建项目': 'Transcribe & create project',
+    '取消': 'Cancel',
+    '请选择或拖入一段本地钢琴录音。': 'Choose or drop a local piano recording.',
+    '源文件保持只读；失败或取消不会留下可打开的半成品项目。':
+        'The source stays read-only. Failure or cancellation leaves no openable partial project.',
+    '系统文件拖放不可用；请使用“选择录音…”。素材仍只在本机登记：':
+        'System file drop is unavailable; use “Choose recording…”. The file remains local: ',
+    '正在导入；请等待结束或先取消': 'An import is running. Wait or cancel it first.',
+    '已在本机登记；MID/MIDI 桌面建档尚未开放，不会假装进行转录。':
+        'Registered locally. Desktop project creation for MID/MIDI is not available; no transcription is claimed.',
+    '已在本机登记 %s · 未上传': 'Registered locally: %s · not uploaded',
+    '已识别重复文件，复用现有本地样本：%s · 未上传':
+        'Duplicate recognized; reusing the existing local sample: %s · not uploaded',
+    '请选择 M4A、MP3 或 WAV 录音来创建项目。':
+        'Choose an M4A, MP3 or WAV recording to create a project.',
+    ' · 未上传': ' · not uploaded',
+    '请选择转录方式和保存位置，然后开始。':
+        'Choose a transcription method and save location, then start.',
+    '本机没有可用的转录后端。': 'No transcription backend is available locally.',
+    '选择新项目保存位置': 'Choose where to save the new project',
+    '导入任务已经在运行': 'An import job is already running.',
+    '请先选择一段本地录音': 'Choose a local recording first.',
+    '请选择项目保存位置': 'Choose a project save location.',
+    '正在后台准备本地转录；界面仍可响应。':
+        'Preparing local transcription in the background. The window remains responsive.',
+    '已请求取消；正在安全停止后台任务并清理临时文件。':
+        'Cancellation requested. Stopping the background job and cleaning temporary files.',
+    '项目已创建，正在打开…': 'Project created. Opening…',
+    '导入失败：': 'Import failed: ',
+    '已取消：': 'Canceled: ',
+    '可用': 'Available', '不可用': 'Unavailable',
+    '主环境已就绪': 'Ready in the main environment',
+    '缺少本地组件：': 'Missing local components: ',
+    '独立 CPU 环境已就绪': 'Isolated CPU environment ready',
+    '尚未安装 Transkun 独立环境': 'The isolated Transkun environment is not installed',
+    '；': '; ',
+    '：': ': ',
 })
 TOKEN = re.compile(r'%[-+0-9.]*[sdf]')
 
