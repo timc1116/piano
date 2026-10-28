@@ -1,0 +1,318 @@
+# AI Piano Composition Assistant — User Guide
+
+Last updated: October 28, 2026
+
+This guide is for the Windows desktop development build. The normal workflow is graphical: import or open a piece, review the transcription, define what may change, edit or generate candidates, compare versions, and export MIDI. PowerShell is only a developer and troubleshooting fallback.
+
+> The assistant is still under development. A candidate that passes validation and plays correctly is not automatically a better arrangement. Always compare it with the original and keep the original when the result is not musically convincing.
+
+## 1. Start the application
+
+1. Open the project folder.
+2. Double-click **`启动钢琴创作助手.vbs`**.
+3. On the home screen, either:
+   - click **Open existing .piano project…**, or
+   - drag one M4A, MP3, or WAV recording into **Import new material**.
+
+You do not need to open PowerShell for normal use.
+
+Use **Language / 语言** in the upper-right corner to switch between English and Chinese. The application remembers the choice locally. Switching languages does not change the project, selection, playback state, draft edits, user-written comments, or existing candidate explanations. Windows controls the language of native file dialogs.
+
+## 2. Import a new recording
+
+The desktop import workflow supports M4A, MP3, and WAV recordings.
+
+1. Drag one recording into the drop area, or click **Choose recording…**.
+2. Choose an available transcription backend:
+   - **Basic Pitch**, or
+   - **Transkun**.
+3. Accept the suggested `.piano` destination or click **Choose save location…**.
+4. Click **Start transcription and create project**.
+5. Wait for the project to open automatically.
+
+Transcription runs in the background and the window remains responsive. Click **Cancel** to stop it. A failed or canceled import removes its temporary build directory and does not leave a half-created project.
+
+The original recording remains read-only. Import does not call ChatGPT, upload the recording, or publish it. The transcription must still be checked against the original recording.
+
+MID and MIDI files can be registered locally, but this build does not create a desktop project from them. The start button is disabled and the limitation is shown explicitly.
+
+## 3. Understand the project window
+
+A `.piano` file stores the project history and links the original recording, symbolic notes, permissions, annotations, review state, and generated candidates.
+
+The main areas are:
+
+- **Version selector** — view the working version, history, or generated candidates.
+- **Player** — choose a time range and play the original recording or piano MIDI.
+- **Piano roll** — inspect, select, and draft note edits.
+- **Note details** — inspect exact note values and saved roles.
+- **Issue markers** — record wrong notes, missing notes, or uncertain passages.
+- **Edit range & locks** — define what may be changed.
+- **Note correction** — add, update, or delete notes precisely.
+- **Confirm voice roles** — confirm melody, bass, inner voice, or unknown.
+- **Beat & meter** — detect, preview, and save a beat grid; stage conservative hesitation repairs.
+- **AI generation** — request and compare three validated candidates.
+
+Click **Refresh** before editing when you have been viewing a historical version or candidate.
+
+## 4. Select notes and passages
+
+| Goal | Action |
+|---|---|
+| Select one note | Click its note bar. Selected notes are orange. |
+| Select a passage | Drag a rectangle in the piano roll. You may start in empty space. |
+| Inspect overlapping notes | Zoom in, then click repeatedly at the same position to cycle through them. |
+| Zoom | Use **Zoom in / Zoom out** or the mouse wheel. |
+| Move the view | Use the left and right arrow buttons. |
+| Show the whole piece | Click **Fit piece**. This changes only the display. |
+| Select the full playback range | Click **Full piece** in the player. |
+| Enter an exact range | Enter seconds in **From / To**, then click **Show notes**. |
+| Inspect exact values | Open **Note details** and click a row. |
+
+Selecting a passage does **not** give the AI permission to edit it. Save an editing range first.
+
+## 5. Play and compare
+
+1. Set **From / To**, or box-select a passage.
+2. Click **Original audio** to hear the corresponding recording.
+3. Click **Piano MIDI** to hear the currently viewed version.
+4. Click **Stop** to end playback.
+
+Enable **Loop selection** before playing to repeat the passage. Changing the range or version stops the old loop.
+
+To compare a candidate:
+
+1. Select the candidate in the version selector.
+2. Click **A: Baseline** to hear the version from which it was generated.
+3. Click **B: Candidate** to hear the candidate over the same range.
+
+Playback is an audition aid, not proof of timing accuracy or musical quality.
+
+## 6. Mark wrong, missing, or uncertain notes
+
+1. Click **Refresh**.
+2. Select a note or passage. For a missing note, select the empty time area.
+3. Enter a description under **Mark issue**.
+4. Click **Save issue**.
+
+Saving a marker does not change any note. This build does not yet provide marker deletion or a resolved state. If a marker says it needs relocation after the music changes, select the new location and save a new marker.
+
+## 7. Define the editing range and locks
+
+Open **Edit range & locks** after returning to the working version.
+
+### Choose a range mode
+
+1. Set **From / To** and click **Show notes**.
+2. Choose a mode.
+3. Click **Save range**.
+
+| Mode | Meaning |
+|---|---|
+| **Strict** | Only the selected time range may change. Recommended for normal use. |
+| **Adjacent** | A wider explicitly entered range may change, while the selected passage remains the focus. |
+| **Free** | The full piece may change. Existing locks still apply. |
+
+A note that crosses the range boundary is protected. Expand the range to include the note's complete start and end before editing it.
+
+### Lock and unlock
+
+- Select one note and click **Lock note** or **Unlock note**.
+- Set a time range and click **Lock region**.
+- Use **Clear region locks** to remove all range locks created in the current layer.
+
+Removing a note lock does not remove a range lock or an older voice constraint.
+
+## 8. Edit notes with a draft
+
+All direct edits first enter an in-memory draft. They do not create a project version until you click **Save all edits**.
+
+### Piano-roll editing
+
+- Drag a note vertically to change pitch by semitones.
+- Drag it horizontally to change its start while preserving duration.
+- Drag its bar in the **Velocity** area to change velocity. A click without a drag does not change it.
+- Right-click a note or velocity bar to enter pitch, start, end, and velocity precisely.
+
+### Note correction
+
+Open **Note correction** after saving an editing range.
+
+- To update a note, select one note, change the fields, enter a reason, and click **Stage edit**.
+- To add a missing note, enter pitch, start, end, velocity, and a reason, then click **Stage new note**.
+- To delete a note, select it, enter a reason, and click **Stage deletion**.
+
+Useful MIDI pitches: **C4=60, D4=62, E4=64, F4=65, G4=67, A4=69, B4=71, C5=72**.
+
+You may make several edits and audition the draft before saving. Repeated changes to one note are merged into its final value. Returning a note to its original state, or adding and then deleting a new note, does not create a meaningless revision.
+
+- Click **Save all edits** to create one atomic correction version.
+- Click **Discard edits** to return to the saved working version.
+
+If saving fails, the draft remains available. Switching versions, refreshing, restoring, exporting, changing protection, saving markers, starting AI generation, or closing the window asks whether to save, discard, or cancel.
+
+This build does not support dragging note edges, batch dragging, snapping, automatic quantization, or drawing notes directly on the piano roll.
+
+## 9. Confirm voice roles
+
+Use this when melody-aware analysis says that the melodic line is uncertain.
+
+1. Compare **Original audio** and **Piano MIDI**.
+2. Click one note or box-select only the notes whose role you genuinely know.
+3. Open **Confirm voice roles**.
+4. Confirm them as **Melody**, **Bass**, **Inner voice**, or **Unknown**.
+
+Role confirmation creates a separate project version but does not change pitches, timing, the editing range, locks, or MIDI. The saved role appears in **Note details**.
+
+Do not label an entire upper line merely because it contains the highest notes. If uncertain, label fewer notes or leave them unknown.
+
+## 10. Detect and confirm beat and meter
+
+1. Open **Beat & meter**.
+2. Click **Detect beat & meter**. Detection runs locally and does not change notes.
+3. Select a candidate and click **Preview accents**. A higher click marks the proposed first beat; lower clicks mark the other beats.
+4. Compare candidates over a long enough passage. If the accents drift away from the musical pulse, try another candidate.
+5. Correct BPM, beat origin, numerator, denominator, or pickup when needed.
+6. Click **Save my confirmed grid** only after the pulse sounds correct.
+
+Saving the grid stores meter, tempo or tempo changes, downbeat position, and pickup. It does not move, add, delete, or quantize notes.
+
+Meter labels can remain ambiguous from audio alone. For example, 3/4 and 3/8 may describe the same accent pattern at different beat units. Listening and explicit confirmation remain authoritative.
+
+## 11. Auto-repair hesitation
+
+The current repair is deliberately narrow. It requires:
+
+- a saved beat grid,
+- a saved editing range, and
+- user-confirmed melody notes.
+
+In **Beat & meter**, click **Auto-repair hesitation**. The repair looks only for an isolated melody note that arrives late and is immediately followed by a catch-up note. It does not quantize the whole piece, change pitch or velocity, alter note duration, move early expressive notes, erase phrase-final breathing, or flatten broad rubato.
+
+Repairs enter the unsaved draft:
+
+1. Click **Before repair** and **After repair** over the same range.
+2. If the result sounds more natural, click **Save all edits**.
+3. If the rhythm or emotion is worse, click **Discard edits**. The project remains unchanged.
+
+A detected item is a review candidate, not a claim that the performance is wrong.
+
+## 12. Set the review state
+
+Open **Whole-piece review** on the working version and enter the reviewer's name.
+
+- **Confirm full review** — use only after checking the entire version against the original recording.
+- **Skip for now; keep unreviewed** — continue without claiming a complete review.
+- **Mark for review again** — request another full check.
+
+These controls save review status only. Later note edits invalidate an older reviewed state.
+
+## 13. Generate and compare AI candidates
+
+### Prepare the request
+
+1. Click **Refresh**.
+2. Select the passage and save a Strict, Adjacent, or Free editing range.
+3. Lock every note or passage that must remain unchanged.
+4. Confirm melody roles when the line is otherwise ambiguous.
+5. Save a beat grid before making meter-dependent rhythmic requests.
+
+### Generate in the desktop window
+
+1. Open **AI generation**.
+2. Describe the musical goal and what must be preserved.
+3. If required on your computer, enter an HTTP proxy such as `http://127.0.0.1:7890`. Leave it blank for a direct connection.
+4. Click **Generate 3 candidates**.
+5. After validation, select each new candidate, read **Candidate changes**, and compare A/B.
+
+Click **Melody flow & accompaniment** to insert a melody-focused intent template. The template button itself does not call a model or clear a note draft. You may edit the intent before generating.
+
+Generation sends symbolic notes, analysis, permissions, and the written intent through the configured ChatGPT-plan connection. It does not upload the original recording. Candidates remain separate versions and are never adopted automatically.
+
+Click **Cancel** to stop. While a request is active, do not modify the project. Existing versions remain available for viewing and playback. A partial result may contain fewer than three usable candidates; insufficient evidence may legitimately produce no candidate.
+
+Current automatic voice separation and musical judgment are limited. A long gap, leap, semitone, syncopation, tension note, or rubato is not automatically an error. Keep the original when the candidate does not sound better.
+
+## 14. Save, restore, and export
+
+| Goal | Action |
+|---|---|
+| Save work | Use the save button for the specific edit, marker, range, lock, role, grid, or review action. There is no separate Ctrl+S step. |
+| Continue later | Close the window and reopen the same `.piano` file. |
+| View history | Choose a version from the version selector. Viewing history does not change the working version. |
+| Restore history | Select a historical version, click **Restore version**, and confirm. |
+| Return to the working version | Click **Refresh**. |
+| Export MIDI | Select a version, click **Export version**, and choose a folder that does not already exist. |
+| Back up the whole project | Close the window, then copy the `.piano` file. |
+
+An export folder contains `version.mid` and `piece.json`. A generated candidate cannot currently be adopted through **Restore version**; export its MIDI if you want to use it elsewhere.
+
+## 15. Privacy and local files
+
+- Recordings and `.piano` projects remain local unless you explicitly authorize another action.
+- Imported samples are registered under the Git-ignored `work/user-samples` directory.
+- Normal Git commits do not include `work/`.
+- ChatGPT credentials are encrypted for the current Windows user and stored under the Git-ignored `work/.chatgpt-auth` directory.
+- Never commit or share the `work/` directory, credentials, private recordings, project databases, or raw model-call archives.
+- A local-sample permission does not automatically authorize model transfer or public distribution.
+
+## 16. Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| A historical version cannot be edited | Click **Refresh**. Restore the old version first only if you truly want to continue from it. |
+| The application asks for an editing range | Open **Edit range & locks**, define the range, and click **Save range**. |
+| A note is outside the allowed range | Expand the range to cover the note's complete original and edited span. |
+| A note is locked | Check note locks, range locks, and older voice constraints. Free mode does not bypass locks. |
+| Same-pitch notes overlap | Adjust their start or end times so the same pitch does not overlap. |
+| A note is too short | Increase the difference between end and start. |
+| An output folder already exists | Choose a new folder name. Do not delete an older result merely to reuse its name. |
+| No sound | Check Windows mute and output-device settings, then read any **Playback unavailable** message. |
+| The window reports `init.tcl` or closes unexpectedly | Close old instances and restart. Reopen the same `.piano` file and inspect saved versions before regenerating. |
+| Generation reports a network error | Check the proxy application, or clear the proxy field when using a direct connection. |
+| Beat or meter detection is uncertain | Preview several candidates over a longer passage and save none until the accents remain musically aligned. |
+| Hesitation repair finds nothing | Confirm the melody, save the beat grid and editing range, and remember that broad rubato or phrase breathing is intentionally excluded. |
+
+## 17. Features not yet available in the desktop workflow
+
+- Dragging note edges to change duration.
+- Batch note dragging, automatic snapping, or whole-piece quantization.
+- Drawing notes directly on the piano roll.
+- Adopting a candidate or accepting/rejecting dependency groups individually.
+- A dedicated feedback-and-regenerate workflow.
+- Deleting issue markers or marking them resolved.
+- Staff notation, fingering, or MusicXML export.
+
+## Appendix A — Developer and troubleshooting commands
+
+From the project folder:
+
+```powershell
+# Open the desktop application
+.\.venv\Scripts\python.exe -m piano_assistant review-ui
+
+# Analyze an audio file locally
+.\.venv\Scripts\python.exe -m piano_assistant analyze 'C:\path\to\recording.m4a' --backend basic-pitch --out 'work\analysis-1'
+
+# Open a project directly
+.\.venv\Scripts\python.exe -m piano_assistant review-ui 'C:\path\to\piece.piano'
+
+# Inspect ChatGPT-plan login status
+.\.venv\Scripts\python.exe -m piano_assistant chatgpt status
+
+# Login or list available models when required
+.\.venv\Scripts\python.exe -m piano_assistant chatgpt login --proxy 'http://127.0.0.1:7890'
+.\.venv\Scripts\python.exe -m piano_assistant chatgpt models --proxy 'http://127.0.0.1:7890'
+```
+
+Use a new output directory for every analysis. A failed analysis preserves `status.json` for diagnosis. The analysis command does not itself call a paid model or upload the source recording.
+
+Advanced JSON-file commands include `estimate-grid`, `confirm-grid`, `estimate-voices`, `annotate`, `constrain`, `protect`, `correct`, `revise`, and `compare`. Their formats are documented in:
+
+- [Time-grid contract](docs/TIME_GRID_CONTRACT.md)
+- [Voice and hand annotation contract](docs/ANNOTATION_CONTRACT.md)
+- [Melody and bass constraint contract](docs/CONSTRAINT_CONTRACT.md)
+- [Editing range and lock contract](docs/v0.6/PROTECTION_CONTRACT.md)
+- [Correction checkpoint](docs/v0.6/STAGE3_CHECKPOINT.md)
+
+File-based commands do not automatically write back into an open `.piano` project. Prefer the desktop workflow for routine editing.
