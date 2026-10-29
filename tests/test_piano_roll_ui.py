@@ -77,7 +77,7 @@ def test_desktop_stages_hesitation_repair_without_saving(project, monkeypatch):
             selection=dict(start=0, end=4), allowed_range=dict(start=0, end=4),
             included_notes=[], locked_note_ids=[], locked_ranges=[]))
         w.refresh_view()
-        monkeypatch.setattr(hesitation, 'hesitation_proposals', lambda _piece: dict(proposals=[
+        monkeypatch.setattr(hesitation, 'uniform_ensemble_timing_proposals', lambda _piece: dict(proposals=[
             dict(start_before=.25, start_after=.4, note_ids=['a'])]))
         monkeypatch.setattr(hesitation, 'hesitation_plan', lambda _piece, _rows: dict(operations=[
             dict(op='update', note_id='a', set=dict(start=.4, end=1.15), reason='synthetic')]))

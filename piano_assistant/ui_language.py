@@ -40,6 +40,16 @@ EN = {
     '原录音独立音色；MIDI 固定同一钢琴音源。局部左边界持续音会重新起音，边界余响不等于完整演奏。':
         'Original audio keeps its own sound; MIDI uses one piano. Held notes restart at the selection boundary; boundary decay differs from full playback.',
     '候选修改说明': 'Candidate changes', '音符图 · 橙色选中 / 灰色锁定': 'Piano roll · Orange: selected / Gray: locked',
+    '试听结论': 'Listening verdict', '喜欢并保留': 'Keep', '需要改进': 'Needs changes',
+    '不采用': 'Reject', '保存具体试听反馈': 'Save feedback',
+    '用反馈准备下一批': 'Prepare next batch', '采用整个候选': 'Adopt whole candidate',
+    '选择一个候选试听后，可保存具体反馈或采用整个候选。':
+        'Select and listen to a candidate, then save concrete feedback or adopt the whole candidate.',
+    '尚未保存此候选的试听反馈。反馈会绑定候选、基准和当前选区。':
+        'No listening feedback has been saved for this candidate. Feedback is bound to the candidate, baseline, and current selection.',
+    '已保存 %d 条反馈；最近一条绑定当前候选和生成基准。':
+        '%d feedback records saved; the latest is bound to this candidate and its generation baseline.',
+    '已保存试听反馈：': 'Saved listening feedback:',
     '音符明细': 'Note details', '音符 ID': 'Note ID', '音名': 'Note', '起音 秒': 'Start (s)',
     '结束 秒': 'End (s)', '力度': 'Velocity', '锁定': 'Locked', '锁': 'Locked',
     '建议回听的位置（不会自动改音）': 'Review suggestions (no auto-edits)',
@@ -98,7 +108,22 @@ EN = {
     '清除片段锁': 'Clear region locks', '清除本保护层的全部片段锁？其他层的锁仍然生效。': 'Clear all region locks in this layer? Other locks remain active.',
     '是否已对照原录音核对整个当前版本，确认它足以代表实际演奏？这不会清除自动疑点，也不是准确率验收。':
         'Have you reviewed the entire version against the original recording and confirmed it represents the performance? This does not clear flags or certify accuracy.',
-    '此版本是待试听候选，不能通过恢复历史来采用。采用流程将在下一阶段提供。': 'This is a candidate awaiting review. History restore cannot adopt it; adoption is planned for a later stage.',
+    '此版本是待试听候选，不能通过恢复历史来采用。采用流程将在下一阶段提供。': 'This is a candidate awaiting review. History restore cannot adopt it; use the dedicated adoption action.',
+    '请先从版本列表查看一个待试听候选': 'Select a candidate awaiting listening first.',
+    '将重新校验候选父版、当前修订、完整依赖组、范围、锁和 MIDI，并原子保存为新的采用版本。继续？':
+        'Revalidate the parent, current revision, complete dependency groups, range, locks, and MIDI, then atomically save a new adoption version?',
+    '整个候选已原子采用为新的工作版本；候选档案和旧工作版均保留。':
+        'The whole candidate was atomically adopted as a new working version; the candidate archive and prior working version remain.',
+    '请写下具体听感，例如位置、问题和希望怎样变化':
+        'Describe the listening result, including location, problem, and desired change.',
+    '试听反馈已保存并绑定候选、父版和选区；工作版本未改变。':
+        'Feedback was saved with the candidate, parent, and selection; the working version did not change.',
+    '请先保存一条具体试听反馈': 'Save concrete listening feedback first.',
+    '已把反馈整理为可编辑的新创作要求；尚未联网或调用模型。请核对后再明确点击生成。':
+        'Feedback is now an editable creative intent. No network or model call occurred; review it before explicitly generating.',
+    '反馈再生成需要新的外传确认': 'Feedback regeneration requires new upload consent',
+    '这会发起一次新的模型请求，发送当前工作版的派生音符、分析、范围、锁、创作要求和你保存的文字反馈；不会发送原录音。旧调用许可不会复用。确认本次发送？':
+        'This starts a new model request and sends derived notes, analysis, range, locks, creative intent, and your saved text feedback from the current working version. It does not send the original recording. Prior call permission is not reused. Send this time?',
     '恢复历史版本': 'Restore history', '恢复此版本的音符、核对记录和全部保护设置？历史分支仍保留。': 'Restore notes, reviews and all protection settings from this version? History branches will remain.',
     '输入一个尚不存在的导出文件夹名': 'Enter a new export folder name',
     '已导出 piece.json 和 version.mid：': 'Exported piece.json and version.mid: ',
@@ -246,16 +271,27 @@ EN.update({
     '听修整后': 'After repair',
     '只修正孤立的晚到后赶拍；提前推动、呼吸和整体rubato不动。':
         'Repairs only isolated late/catch-up timing; early pushes, breaths, and broad rubato are preserved.',
-    '检测到 %d 处孤立 hesitation，涉及 %d 个同时起音的音符。将修整结果加入草稿供试听？':
-        'Found %d isolated hesitation points affecting %d simultaneous-onset notes. Stage the repair for listening?',
-    '没有找到满足严格条件的孤立 hesitation；没有修改草稿。':
-        'No isolated hesitation met the strict conditions; the draft was not changed.',
+    '按统一6/8校正确认旋律起音；普通音落八分节点，短促快速音可落十六分节点。':
+        'Align confirmed melody attacks to one 6/8 grid; ordinary notes use eighth nodes and short fast notes may use sixteenth nodes.',
+    '按统一6/8校正完整和弦与起音组，并保持相邻衔接。':
+        'Align complete chords and onset groups to one 6/8 grid while preserving their connections.',
+    '检测到 %d 个需要统一的和弦/起音组，涉及 %d 个音符。将全曲时序与衔接修整加入草稿供试听？':
+        'Found %d chord/onset groups requiring alignment, affecting %d notes. Stage whole-piece timing and connection repair for listening?',
+    '完整起音组已经落在统一6/8节点，或候选因锁/安全检查被排除；没有修改草稿。':
+        'Complete onset groups are already on uniform 6/8 nodes, or candidates were excluded by locks/safety checks; no draft changes.',
+    '已把 %d 个完整和弦/起音组修整加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。':
+        'Staged %d complete chord/onset-group repairs: %s. Compare Before/After first; discard the draft if it is not better.',
+    '检测到 %d 组没有落在统一6/8节点的起音，涉及 %d 个音符。将全曲时序修整加入草稿供试听？':
+        'Found %d onset groups outside the uniform 6/8 nodes, affecting %d notes. Stage whole-piece timing repair for listening?',
+    '确认旋律已经落在统一6/8节点，或候选因锁/安全检查被排除；没有修改草稿。':
+        'Confirmed melody is already on uniform 6/8 nodes, or candidates were excluded by locks/safety checks; no draft changes.',
     '当前没有 hesitation 修整草稿': 'There is no staged hesitation repair.',
     '请先保存编辑范围，再自动修整 hesitation': 'Save the editing range before auto-repairing hesitation.',
     '正在播放 hesitation 修整后草稿': 'Playing the staged hesitation repair',
     '正在播放修整前保存版本': 'Playing the saved version before repair',
-    '已把 %d 处 hesitation 加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。':
-        'Staged %d hesitation repairs: %s. Compare Before/After first; discard the draft if it is not better.',
+    '已把 %d 组统一6/8节点修整加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。':
+        'Staged %d uniform 6/8 onset-group repairs: %s. Compare Before/After first; discard the draft if it is not better.',
+    '；另%d处': '; %d more',
 })
 EN.update({
     '钢琴创作助手 · 开始': 'Piano Assistant · Start',
@@ -308,6 +344,55 @@ EN.update({
     '尚未安装 Transkun 独立环境': 'The isolated Transkun environment is not installed',
     '；': '; ',
     '：': ': ',
+})
+EN.update({
+    'ChatGPT 账号': 'ChatGPT account', '分析与报告': 'Analysis & report',
+    '刷新账号状态': 'Refresh account status', '登录 ChatGPT': 'Sign in with ChatGPT',
+    '重新授权': 'Reauthorize', '检查可用模型': 'Check available models',
+    '退出账号': 'Sign out', '取消账号操作': 'Cancel account action',
+    '可读摘要': 'Readable summary', '原始报告': 'Raw report',
+    '只支持 ChatGPT 套餐登录；凭据由 Windows DPAPI 加密，不提供 API key 路径。':
+        'ChatGPT plan sign-in only. Windows DPAPI encrypts credentials; there is no API-key path.',
+    '账号操作不读取项目音符，也不会清除未保存草稿；模型检查只读取目录，不发送作品或测试提示。':
+        'Account actions do not read project notes or clear unsaved drafts. Model checks only read the catalog; they send no piece or test prompt.',
+    '尚未检查 ChatGPT 套餐账号；不会自动联网、刷新令牌或调用模型。':
+        'ChatGPT plan account not checked. The app will not automatically connect, refresh tokens, or call a model.',
+    '模型可用性尚未检查。': 'Model availability has not been checked.',
+    '退出当前 ChatGPT 套餐账号？本机令牌会清除；若远程撤销失败，界面会如实提示。':
+        'Sign out of the current ChatGPT plan account? Local tokens will be cleared; any remote revocation failure will be shown.',
+    '账号操作正在进行；请等待或取消': 'An account action is running; wait or cancel it.',
+    '正在生成；请等待结束或取消后再管理账号':
+        'Generation is running; wait or cancel it before managing the account.',
+    '已请求取消；正在等待当前安全步骤结束。':
+        'Cancellation requested; waiting for the current safe step to finish.',
+    '账号操作正在进行；请等待或取消后再修改项目':
+        'An account action is running; wait or cancel it before editing the project.',
+    '正在取消账号操作并等待安全结束，随后关闭窗口。':
+        'Canceling the account action safely, then closing the window.',
+    '正在后台读取本机加密账号状态…': 'Reading the encrypted local account state in the background…',
+    '已打开系统浏览器，正在等待 ChatGPT 授权；可取消。':
+        'The system browser is open and waiting for ChatGPT authorization; you may cancel.',
+    '已打开系统浏览器，正在重新授权当前账号；可取消。':
+        'The system browser is open and reauthorizing the current account; you may cancel.',
+    '正在后台读取此 ChatGPT 套餐可用模型目录；不会调用模型。':
+        'Reading this ChatGPT plan model catalog in the background; no model will be called.',
+    '正在退出账号并尝试远程撤销授权…':
+        'Signing out and attempting to revoke authorization remotely…',
+    '当前套餐可用模型：': 'Models available to the current plan: ',
+    '目录为空': 'catalog is empty',
+    '模型目录检查完成；未发送作品、提示或推理请求。':
+        'Model catalog check complete; no piece, prompt, or inference request was sent.',
+    '已登录 ChatGPT 套餐账号：%s；模型目录尚待检查。':
+        'Signed in to the ChatGPT plan as %s; the model catalog has not been checked.',
+    '邮箱未提供': 'email unavailable',
+    '已退出本机账号。': 'Signed out locally.',
+    ' 远程撤销已确认。': ' Remote revocation confirmed.',
+    '当前已登录 ChatGPT 套餐账号：%s。': 'Current ChatGPT plan account: %s.',
+    '当前未登录 ChatGPT 套餐账号。': 'No ChatGPT plan account is currently signed in.',
+    '账号操作已取消：': 'Account action canceled: ',
+    '账号操作失败：': 'Account action failed: ',
+    '【未保存草稿】下方分析和原始报告仍对应保存版本；草稿尚未参与重新分析。\n\n':
+        '[Unsaved draft] The analysis and raw report below still describe the saved version; the draft has not been reanalyzed.\n\n',
 })
 TOKEN = re.compile(r'%[-+0-9.]*[sdf]')
 

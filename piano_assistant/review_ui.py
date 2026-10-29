@@ -18,6 +18,9 @@ from .import_workflow import AUDIO_EXTENSIONS, ImportJob, backend_statuses
 from .sample_ingest import SUPPORTED_EXTENSIONS, register_local_sample
 from .ui_language import Language, LABELS, SETTINGS, EN, MELODY_INTENT, load_language, save_language
 from .model import validate_piece
+from .account_job import AccountJob
+from .analysis_view import analysis_summary
+from .report import report_markdown
 
 
 def create_root():
@@ -373,7 +376,8 @@ class HomeWindow:
 
 
 class ReviewWindow:
-    def __init__(self, root, project, player_factory=WindowsPlayer, language=None, settings_path=SETTINGS):
+    def __init__(self, root, project, player_factory=WindowsPlayer, language=None, settings_path=SETTINGS,
+                 account_job_factory=AccountJob):
         self.root = root
         self.settings_path = settings_path
         self.i18n = Language(language or load_language(settings_path))
@@ -393,6 +397,8 @@ class ReviewWindow:
         self.selected_interval = None
         self.syncing_selection = False
         self.generation = None
+        self.account_job_factory = account_job_factory
+        self.account_job = None
         self.grid_job = None
         self.grid_candidates = {}
         self.loaded_grid_values = None
@@ -405,6 +411,14 @@ class ReviewWindow:
         self.intent = tk.StringVar(value='保留可辨认的旋律动机、演奏感和有效原意，判断伴奏是否支持旋律及乐句发展。可保留和声而调整织体、节奏、音区或留白，也可适度改善和声；难度接近原版，不为变化而变化，原版合适时请明确建议保留。')
         self.proxy = tk.StringVar()
         self.generation_status = self.i18n.variable(root, '从当前工作版本生成；请先保存范围和锁。')
+        self.account_status = self.i18n.variable(
+            root, '尚未检查 ChatGPT 套餐账号；不会自动联网、刷新令牌或调用模型。')
+        self.account_models = self.i18n.variable(root, '模型可用性尚未检查。')
+        self.feedback_verdict = tk.StringVar(root, value='需要改进')
+        self.feedback_comment = tk.StringVar(root)
+        self.feedback_status = self.i18n.variable(
+            root, '选择一个候选试听后，可保存具体反馈或采用整个候选。')
+        self.feedback_regeneration_pending = False
         self.grid_status = self.i18n.variable(
             root, '尚未识别。候选只作听辨参考，不会自动修改音符或确认拍号。')
         self.grid_choice = tk.StringVar(root)
@@ -477,6 +491,7 @@ class ReviewWindow:
         locks = protected_ids(self.session.piece)
         for ident in self.notes.get_children():
             self.notes.set(ident, 'locked', self.t('锁') if ident in locks else '')
+        self._refresh_analysis_view()
         # Language is a local UI preference, never a project revision.
         try:
             save_language(language, self.settings_path)
@@ -548,6 +563,24 @@ class ReviewWindow:
         self.candidate_text.configure(yscrollcommand=candidate_scroll.set)
         candidate_scroll.pack(side='right', fill='y')
         self.candidate_text.pack(fill='both', expand=True)
+        feedback = ttk.Frame(candidate_panel)
+        feedback.pack(fill='x', pady=(5, 0))
+        feedback_inputs = ttk.Frame(feedback)
+        feedback_inputs.pack(fill='x')
+        ttk.Label(feedback_inputs, text='试听结论').pack(side='left')
+        self.feedback_verdict_box = ttk.Combobox(
+            feedback_inputs, textvariable=self.feedback_verdict,
+            values=['喜欢并保留', '需要改进', '不采用'], state='readonly', width=12)
+        self.feedback_verdict_box.pack(side='left', padx=4)
+        ttk.Entry(feedback_inputs, textvariable=self.feedback_comment).pack(
+            side='left', fill='x', expand=True, padx=4)
+        feedback_actions = ttk.Frame(feedback)
+        feedback_actions.pack(fill='x')
+        self.button(feedback_actions, '保存具体试听反馈', self.save_candidate_feedback)
+        self.button(feedback_actions, '用反馈准备下一批', self.prepare_feedback_regeneration)
+        self.button(feedback_actions, '采用整个候选', self.adopt_candidate)
+        ttk.Label(candidate_panel, textvariable=self.feedback_status, wraplength=1000).pack(
+            anchor='w', pady=(3, 0))
         visual.add(self.roll, text='音符图 · 橙色选中 / 灰色锁定')
         visual.select(self.roll)
         table = ttk.Frame(visual)
@@ -593,6 +626,10 @@ class ReviewWindow:
         advanced.add(reviewing, text='全曲核对声明')
         generating = ttk.Frame(advanced)
         advanced.add(generating, text='AI 生成')
+        account = ttk.Frame(advanced)
+        advanced.add(account, text='ChatGPT 账号')
+        analysis_panel = ttk.Frame(advanced)
+        advanced.add(analysis_panel, text='分析与报告')
         ttk.Entry(generating, textvariable=self.intent).pack(fill='x', padx=6, pady=4)
         generation_controls = ttk.Frame(generating)
         generation_controls.pack(fill='x')
@@ -605,6 +642,38 @@ class ReviewWindow:
         self.button(generation_controls, '旋律流畅性与伴奏', self.use_melody_intent)
         ttk.Label(generating, text='使用已登录 ChatGPT 套餐 / gpt-6.1-sol；发送音符、分析和要求，原录音不上传。').pack(anchor='w', padx=6)
         ttk.Label(generating, textvariable=self.generation_status, wraplength=1050).pack(anchor='w', padx=6)
+        account_controls = ttk.Frame(account)
+        account_controls.pack(fill='x', padx=6, pady=4)
+        self.account_buttons = []
+        for label, operation in (('刷新账号状态', 'status'), ('登录 ChatGPT', 'login'),
+                                 ('重新授权', 'reauthorize'), ('检查可用模型', 'models'),
+                                 ('退出账号', 'logout')):
+            button = ttk.Button(account_controls, text=label,
+                                command=self.action(lambda op=operation: self.start_account_operation(op)))
+            button.pack(side='left', padx=3)
+            self.account_buttons.append(button)
+        self.account_cancel_button = ttk.Button(account_controls, text='取消账号操作',
+                                                 command=self.cancel_account_operation, state='disabled')
+        self.account_cancel_button.pack(side='left', padx=3)
+        ttk.Label(account, text='只支持 ChatGPT 套餐登录；凭据由 Windows DPAPI 加密，不提供 API key 路径。',
+                  wraplength=1050).pack(anchor='w', padx=6)
+        ttk.Label(account, textvariable=self.account_status, wraplength=1050).pack(anchor='w', padx=6, pady=(3, 0))
+        ttk.Label(account, textvariable=self.account_models, wraplength=1050).pack(anchor='w', padx=6, pady=(2, 4))
+        ttk.Label(account, text='账号操作不读取项目音符，也不会清除未保存草稿；模型检查只读取目录，不发送作品或测试提示。',
+                  wraplength=1050).pack(anchor='w', padx=6)
+        analysis_tabs = ttk.Notebook(analysis_panel)
+        analysis_tabs.pack(fill='both', expand=True, padx=6, pady=4)
+        summary_frame = ttk.Frame(analysis_tabs)
+        raw_frame = ttk.Frame(analysis_tabs)
+        analysis_tabs.add(summary_frame, text='可读摘要')
+        analysis_tabs.add(raw_frame, text='原始报告')
+        self.analysis_summary_text = tk.Text(summary_frame, height=12, wrap='word')
+        self.analysis_summary_text.pack(fill='both', expand=True)
+        self.analysis_report_text = tk.Text(raw_frame, height=12, wrap='word')
+        report_scroll = ttk.Scrollbar(raw_frame, command=self.analysis_report_text.yview)
+        self.analysis_report_text.configure(yscrollcommand=report_scroll.set)
+        report_scroll.pack(side='right', fill='y')
+        self.analysis_report_text.pack(fill='both', expand=True)
         edit = ttk.LabelFrame(editing, text='音符校正 · 保存后自动重新分析', padding=6)
         edit.pack(fill='x')
         for field, label in [('pitch', 'MIDI 音高'), ('start', '起音'), ('end', '结束'), ('velocity', '力度')]:
@@ -666,7 +735,7 @@ class ReviewWindow:
         self.button(hesitation, '自动修整 hesitation', self.stage_hesitation_correction)
         self.button(hesitation, '听修整前', lambda: self.play_timing_draft(False))
         self.button(hesitation, '听修整后', lambda: self.play_timing_draft(True))
-        ttk.Label(hesitation, text='只修正孤立的晚到后赶拍；提前推动、呼吸和整体rubato不动。').pack(side='left', padx=6)
+        ttk.Label(hesitation, text='按统一6/8校正完整和弦与起音组，并保持相邻衔接。').pack(side='left', padx=6)
         ttk.Label(meter, textvariable=self.grid_status, wraplength=1050).pack(anchor='w', padx=6, pady=(2, 4))
         review = ttk.LabelFrame(reviewing, text='人工核对声明（覆盖整个当前版本；局部试听不代表全曲核对）', padding=6)
         review.pack(fill='x', pady=5)
@@ -704,9 +773,20 @@ class ReviewWindow:
                     lines.append('%s %s：%s → %s；%s%s' % (op['op'], op['note_id'],
                         change['before'], change['after'], op['reason'],
                         self.t('（超出原选区，位于允许范围）') if change.get('outside_selection') else ''))
+            feedback = store.list_candidate_feedback(s.path, s.piece['version_id'])
+            if feedback:
+                latest = feedback[-1]
+                lines += ['\n' + self.t('已保存试听反馈：'),
+                          '%.3f–%.3f s · %s · %s' % (
+                              latest['interval']['start'], latest['interval']['end'],
+                              latest['verdict'], latest['comment'])]
+                self.feedback_status.set('已保存 %d 条反馈；最近一条绑定当前候选和生成基准。' % len(feedback))
+            else:
+                self.feedback_status.set('尚未保存此候选的试听反馈。反馈会绑定候选、基准和当前选区。')
             self.candidate_text.insert('end', '\n'.join(lines))
         else:
             self.candidate_text.insert('end', self.t('在上方版本列表选择 candidate- 开头的候选，可查看实际变化与理由，并试听或导出。候选不会自动成为工作版本。'))
+            self.feedback_status.set('选择一个候选试听后，可保存具体反馈或采用整个候选。')
         self.candidate_text.configure(state='disabled')
 
     def refresh_view(self):
@@ -746,6 +826,21 @@ class ReviewWindow:
                                   (p['mode'], p['selection'], p['allowed_range'], len(p['locked_note_ids']), len(p['locked_ranges']))
                                   if p else '尚未保存局部范围：请先选择范围并点击“保存范围”，默认 Strict。已有其他层约束始终生效。'))
         self.message.set('已载入并重新分析；核对流程：' + s.review['workflow'])
+        self._refresh_analysis_view()
+
+    def _set_readonly_text(self, widget, value):
+        widget.configure(state='normal')
+        widget.delete('1.0', 'end')
+        widget.insert('end', value)
+        widget.configure(state='disabled')
+
+    def _refresh_analysis_view(self):
+        prefix = (self.t('【未保存草稿】下方分析和原始报告仍对应保存版本；草稿尚未参与重新分析。\n\n')
+                  if self.has_draft() else '')
+        self._set_readonly_text(self.analysis_summary_text, prefix + analysis_summary(
+            self.session.piece, self.session.analysis, self.session.review, self.i18n.language))
+        self._set_readonly_text(self.analysis_report_text, prefix + report_markdown(
+            self.session.piece, self.session.analysis))
 
     def _reset_draft(self):
         self.draft_base = deepcopy(self.session.piece)
@@ -790,6 +885,7 @@ class ReviewWindow:
         count = len(self._draft_operations())
         self.draft_status.set('有 %d 个音符的净修改尚未保存；试听使用草稿，分析与版本仍是保存前状态。' % count)
         self.message.set('修改已加入内存草稿；完成全部调整后点击“保存全部修改”。')
+        self._refresh_analysis_view()
 
     def save_draft(self, confirm=True):
         self.require_idle()
@@ -817,6 +913,7 @@ class ReviewWindow:
         self.selected_note_ids, self.selected_interval = [], None
         self.populate_notes()
         self.message.set('已放弃未保存修改并恢复保存版本。')
+        self._refresh_analysis_view()
         return True
 
     def resolve_draft(self, action):
@@ -1013,21 +1110,21 @@ class ReviewWindow:
         self.message.set('节拍网格已保存为新版本；音符、踏板和声部标记均未改变。')
 
     def stage_hesitation_correction(self):
-        from .hesitation import hesitation_plan, hesitation_proposals
+        from .hesitation import hesitation_plan, uniform_ensemble_timing_proposals
         self.require_idle()
         if not self.resolve_draft('自动修整 hesitation'):
             return
         self.session._current()
         if 'protection' not in self.draft_base:
             raise ValueError('请先保存编辑范围，再自动修整 hesitation')
-        result = hesitation_proposals(self.session.piece)
+        result = uniform_ensemble_timing_proposals(self.session.piece)
         proposals = result.get('proposals', [])
         if not proposals:
-            self.grid_status.set('没有找到满足严格条件的孤立 hesitation；没有修改草稿。')
+            self.grid_status.set('完整起音组已经落在统一6/8节点，或候选因锁/安全检查被排除；没有修改草稿。')
             return
         plan = hesitation_plan(self.session.piece, proposals)
         if not messagebox.askyesno(self.t('自动修整 hesitation'),
-                self.t('检测到 %d 处孤立 hesitation，涉及 %d 个同时起音的音符。将修整结果加入草稿供试听？') %
+                self.t('检测到 %d 个需要统一的和弦/起音组，涉及 %d 个音符。将全曲时序与衔接修整加入草稿供试听？') %
                 (len(proposals), len(plan['operations'])), parent=self.root):
             return
         notes = {note['id']: note for note in self.draft_piece['notes']}
@@ -1045,8 +1142,10 @@ class ReviewWindow:
         self.end.set(str(interval[1]))
         self.show_range()
         details = '；'.join('%.2fs→%.2fs' % (row['start_before'], row['start_after'])
-                           for row in proposals)
-        self.grid_status.set('已把 %d 处 hesitation 加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。' %
+                           for row in proposals[:12])
+        if len(proposals) > 12:
+            details += '；另%d处' % (len(proposals)-12)
+        self.grid_status.set('已把 %d 个完整和弦/起音组修整加入未保存草稿：%s。请先用“听修整前/后”比较；不满意可放弃修改。' %
                              (len(proposals), details))
 
     def play_timing_draft(self, after):
@@ -1341,6 +1440,59 @@ class ReviewWindow:
             self.session.restore()
             self.refresh_view()
 
+    def _selected_candidate_id(self):
+        ident = self.session.piece['version_id']
+        if dict(self.session.versions).get(ident) != 'candidate':
+            raise ValueError('请先从版本列表查看一个待试听候选')
+        return ident
+
+    def adopt_candidate(self):
+        self.require_idle()
+        if not self.resolve_draft('采用整个候选'):
+            return
+        self.stop()
+        candidate_id = self._selected_candidate_id()
+        if not messagebox.askyesno(
+                self.t('采用整个候选'),
+                self.t('将重新校验候选父版、当前修订、完整依赖组、范围、锁和 MIDI，并原子保存为新的采用版本。继续？'),
+                parent=self.root):
+            return
+        self.session.adopt_candidate(candidate_id)
+        self.refresh_view()
+        self.message.set('整个候选已原子采用为新的工作版本；候选档案和旧工作版均保留。')
+
+    def save_candidate_feedback(self):
+        self.require_idle()
+        if not self.resolve_draft('保存具体试听反馈'):
+            return
+        candidate_id = self._selected_candidate_id()
+        verdict = {'喜欢并保留': 'keep', '需要改进': 'needs_changes',
+                   '不采用': 'reject'}[self.feedback_verdict.get()]
+        comment = self.feedback_comment.get().strip()
+        if not comment:
+            raise ValueError('请写下具体听感，例如位置、问题和希望怎样变化')
+        start, end = self.interval()
+        self.session.save_candidate_feedback(
+            candidate_id, verdict, comment, {'start': start, 'end': end})
+        self.refresh_view()
+        self.feedback_comment.set('')
+        self.message.set('试听反馈已保存并绑定候选、父版和选区；工作版本未改变。')
+
+    def prepare_feedback_regeneration(self):
+        self.require_idle()
+        if not self.resolve_draft('用反馈准备下一批'):
+            return
+        candidate_id = self._selected_candidate_id()
+        records = store.list_candidate_feedback(self.session.path, candidate_id)
+        if not records:
+            raise ValueError('请先保存一条具体试听反馈')
+        from .candidate_adoption import regeneration_intent
+        self.intent.set(regeneration_intent(self.session.piece, records[-1]))
+        self.feedback_regeneration_pending = True
+        self.session.refresh()
+        self.refresh_view()
+        self.message.set('已把反馈整理为可编辑的新创作要求；尚未联网或调用模型。请核对后再明确点击生成。')
+
     def export(self):
         if not self.resolve_draft('导出版本'):
             return
@@ -1401,12 +1553,85 @@ class ReviewWindow:
         self.message.set(text)
         return result
 
+    def start_account_operation(self, operation):
+        if self.account_job is not None:
+            raise ValueError('账号操作正在进行；请等待或取消')
+        if self.generation is not None:
+            raise ValueError('正在生成；请等待结束或取消后再管理账号')
+        if self.grid_job is not None:
+            raise ValueError('正在识别节拍与拍号；请等待本机分析结束')
+        if operation == 'logout' and not messagebox.askyesno(
+                self.t('退出账号'),
+                self.t('退出当前 ChatGPT 套餐账号？本机令牌会清除；若远程撤销失败，界面会如实提示。'),
+                parent=self.root):
+            return
+        self.account_job = self.account_job_factory(
+            operation, proxy=self.proxy.get().strip() or None)
+        for button in self.account_buttons:
+            button.configure(state='disabled')
+        self.account_cancel_button.configure(state='normal')
+        self.account_status.set({
+            'status': '正在后台读取本机加密账号状态…',
+            'login': '已打开系统浏览器，正在等待 ChatGPT 授权；可取消。',
+            'reauthorize': '已打开系统浏览器，正在重新授权当前账号；可取消。',
+            'models': '正在后台读取此 ChatGPT 套餐可用模型目录；不会调用模型。',
+            'logout': '正在退出账号并尝试远程撤销授权…',
+        }[operation])
+        self.account_job.start()
+
+    def cancel_account_operation(self):
+        if self.account_job is not None:
+            self.account_job.cancel()
+            self.account_cancel_button.configure(state='disabled')
+            self.account_status.set('已请求取消；正在等待当前安全步骤结束。')
+
+    def poll_account_job(self):
+        job = self.account_job
+        if job is None:
+            return
+        for kind, value in job.drain():
+            self.account_job = None
+            job.thread.join()
+            for button in self.account_buttons:
+                button.configure(state='normal')
+            self.account_cancel_button.configure(state='disabled')
+            if kind == 'complete':
+                state = value.get('state')
+                if state == 'models_available':
+                    rows = value.get('models', [])
+                    self.account_models.set('当前套餐可用模型：' + (
+                        '、'.join('%s（%s）' % (row['name'], row['id']) for row in rows)
+                        if rows else '目录为空'))
+                    self.account_status.set('模型目录检查完成；未发送作品、提示或推理请求。')
+                elif state == 'authenticated':
+                    self.account_status.set('已登录 ChatGPT 套餐账号：%s；模型目录尚待检查。' %
+                                            (value.get('email') or '邮箱未提供'))
+                    self.account_models.set('模型可用性尚未检查。')
+                elif state == 'signed_out':
+                    notice = value.get('notice')
+                    self.account_status.set('已退出本机账号。' + ((' ' + notice) if notice else ' 远程撤销已确认。'))
+                    self.account_models.set('模型可用性尚未检查。')
+                else:
+                    accounts = value.get('accounts', [])
+                    active = value.get('active')
+                    current = next((row for row in accounts if row.get('id') == active), None)
+                    self.account_status.set(
+                        '当前已登录 ChatGPT 套餐账号：%s。' % (current.get('email') or '邮箱未提供')
+                        if current and current.get('signed_in') else
+                        '当前未登录 ChatGPT 套餐账号。')
+            else:
+                self.account_status.set(('账号操作已取消：' if kind == 'cancelled' else '账号操作失败：') + value)
+            if self.closing:
+                self.close()
+            break
+
     def poll(self):
         if self.closed:
             return
         self.root.after_cancel(self.poll_id)
         self.poll_generation()
         self.poll_grid_job()
+        self.poll_account_job()
         if self.closed:
             return
         try:
@@ -1439,7 +1664,7 @@ class ReviewWindow:
     def close(self):
         if self.closed:
             return
-        if self.generation is None and self.grid_job is None and self.has_draft():
+        if self.generation is None and self.grid_job is None and self.account_job is None and self.has_draft():
             try:
                 if not self.resolve_draft('关闭窗口'):
                     return
@@ -1457,6 +1682,12 @@ class ReviewWindow:
             self.closing = True
             self.stop()
             self.grid_status.set('正在等待本机识别安全结束，随后关闭窗口。')
+            return
+        if self.account_job is not None:
+            self.closing = True
+            self.stop()
+            self.cancel_account_operation()
+            self.account_status.set('正在取消账号操作并等待安全结束，随后关闭窗口。')
             return
         self.closed = True
         self.root.after_cancel(self.poll_id)
@@ -1489,6 +1720,8 @@ class ReviewWindow:
             raise ValueError('正在生成；请等待结束或取消后再修改项目')
         if self.grid_job is not None:
             raise ValueError('正在识别节拍与拍号；请等待本机分析结束')
+        if self.account_job is not None:
+            raise ValueError('账号操作正在进行；请等待或取消后再修改项目')
 
     def poll_grid_job(self):
         job = self.grid_job
@@ -1525,6 +1758,11 @@ class ReviewWindow:
         intent = self.intent.get().strip()
         if not intent:
             raise ValueError('请填写创作要求')
+        if self.feedback_regeneration_pending and not messagebox.askyesno(
+                self.t('反馈再生成需要新的外传确认'),
+                self.t('这会发起一次新的模型请求，发送当前工作版的派生音符、分析、范围、锁、创作要求和你保存的文字反馈；不会发送原录音。旧调用许可不会复用。确认本次发送？'),
+                parent=self.root):
+            return
         self.stop()
         output = Path(output) if output else Path(self.session.path).resolve().parent / ('generation-'+uuid.uuid4().hex)
         self.generation = GenerationJob(self.session.path, intent, self.session.revision, output,
@@ -1533,6 +1771,7 @@ class ReviewWindow:
         self.cancel_button.configure(state='normal')
         self.generation_status.set('正在读取基准与准备请求…')
         self.generation.start()
+        self.feedback_regeneration_pending = False
 
     def cancel_generation(self):
         if self.generation is not None:

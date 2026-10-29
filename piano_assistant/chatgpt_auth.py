@@ -197,7 +197,7 @@ def callback_values(path, state, client_id=None):
     return issued, code
 
 
-def login(transport, folder=DEFAULT_FOLDER, account=None, timeout=300):
+def login(transport, folder=DEFAULT_FOLDER, account=None, timeout=300, cancelled=None):
     with vault(folder) as (data, save):
         previous = data['accounts'].get(account) if account else None
         if account and previous is None:
@@ -248,11 +248,15 @@ def login(transport, folder=DEFAULT_FOLDER, account=None, timeout=300):
             print('Complete Continue with ChatGPT in the browser. Waiting up to %d seconds.' % timeout, flush=True)
             deadline = time.monotonic() + timeout
             while not received and time.monotonic() < deadline:
+                if cancelled is not None and cancelled():
+                    raise AuthError('ChatGPT authorization cancelled')
                 server.handle_request()
         if not received:
             raise AuthError('ChatGPT authorization timed out; run login again')
         if 'error' in received:
             raise AuthError(received['error'])
+        if cancelled is not None and cancelled():
+            raise AuthError('ChatGPT authorization cancelled')
         tokens = transport.json('POST', TOKEN, data=dict(grant_type='authorization_code',
             client_id=received['client_id'], code=received['code'], code_verifier=verifier,
             redirect_uri=redirect, resource=RESOURCE))

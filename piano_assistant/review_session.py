@@ -88,3 +88,16 @@ class ReviewSession:
         result = store.confirm_grid_project(self.path, config, self.revision)
         self.refresh()
         return result
+
+    def adopt_candidate(self, candidate_id):
+        result = store.adopt_candidate(self.path, candidate_id, self.revision)
+        self.refresh()
+        return result
+
+    def save_candidate_feedback(self, candidate_id, verdict, comment, interval):
+        result = store.save_candidate_feedback(
+            self.path, candidate_id, verdict, comment, interval, self.revision)
+        # Keep the candidate selected for continued A/B review while refreshing
+        # the project revision from the same durable archive.
+        self.refresh(candidate_id)
+        return result

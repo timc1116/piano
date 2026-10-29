@@ -50,7 +50,7 @@ The main areas are:
 - **Edit range & locks** — define what may be changed.
 - **Note correction** — add, update, or delete notes precisely.
 - **Confirm voice roles** — confirm melody, bass, inner voice, or unknown.
-- **Beat & meter** — detect, preview, and save a beat grid; stage conservative hesitation repairs.
+- **Beat & meter** — detect, preview, and save a beat grid; stage uniform 6/8 timing repairs.
 - **AI generation** — request and compare three validated candidates.
 
 Click **Refresh** before editing when you have been viewing a historical version or candidate.
@@ -151,7 +151,7 @@ You may make several edits and audition the draft before saving. Repeated change
 
 If saving fails, the draft remains available. Switching versions, refreshing, restoring, exporting, changing protection, saving markers, starting AI generation, or closing the window asks whether to save, discard, or cancel.
 
-This build does not support dragging note edges, batch dragging, snapping, automatic quantization, or drawing notes directly on the piano roll.
+This build does not support dragging note edges, batch dragging, freehand snapping, or drawing notes directly on the piano roll. The separate 6/8 timing repair described below can stage grid-based onset corrections.
 
 ## 9. Confirm voice roles
 
@@ -187,7 +187,7 @@ The current repair is deliberately narrow. It requires:
 - a saved editing range, and
 - user-confirmed melody notes.
 
-In **Beat & meter**, click **Auto-repair hesitation**. The repair looks only for an isolated melody note that arrives late and is immediately followed by a catch-up note. It does not quantize the whole piece, change pitch or velocity, alter note duration, move early expressive notes, erase phrase-final breathing, or flatten broad rubato.
+In **Beat & meter**, click **Auto-repair hesitation**. When the whole piece has one confirmed constant 6/8 grid, the repair aligns complete chord/onset groups rather than moving melody notes alone. Attacks within 90 ms share one exact node. For the current piece, unconfirmed accompaniment is restricted to eighth-note on-beats. Melody retains the previously accepted ensemble timing; only a short repeated-note hesitation that would collide after correction shortens the earlier note and keeps the later attack. Explicit syncopation should be locked or confirmed separately, and meter or tempo changes require separate grid segments.
 
 Repairs enter the unsaved draft:
 
@@ -245,9 +245,15 @@ Current automatic voice separation and musical judgment are limited. A long gap,
 | Export MIDI | Select a version, click **Export version**, and choose a folder that does not already exist. |
 | Back up the whole project | Close the window, then copy the `.piano` file. |
 
-An export folder contains `version.mid` and `piece.json`. A generated candidate cannot currently be adopted through **Restore version**; export its MIDI if you want to use it elsewhere.
+An export folder contains `version.mid` and `piece.json`. A generated candidate cannot be adopted through **Restore version**. Select it and use **Adopt whole candidate** instead; the app revalidates its parent, revision, complete dependency groups, range, locks, and MIDI before atomically creating a new working version.
+
+After A/B listening, choose a verdict, enter a concrete comment, keep the relevant time selection, and click **Save feedback**. **Prepare next batch** turns the latest saved feedback into editable creative intent without going online. If you later click Generate, the app asks for fresh consent for that request; previous call permission is not reused and the original recording is not sent.
 
 ## 15. Privacy and local files
+
+In an open project, use the **ChatGPT account** tab to refresh account status, sign in, reauthorize, sign out, or check the model catalog. These actions run in the background and do not read project notes or discard an unsaved note draft. Checking models reads the catalog only; it does not call a model or send a piece or test prompt.
+
+Use **Analysis & report** to view a readable summary separated into computed results, candidate interpretations, unknowns/uncertainty, and human confirmations, plus the complete raw evidence report. When a note draft is unsaved, the page explicitly remains bound to the saved baseline.
 
 - Recordings and `.piano` projects remain local unless you explicitly authorize another action.
 - Imported samples are registered under the Git-ignored `work/user-samples` directory.
@@ -276,9 +282,9 @@ An export folder contains `version.mid` and `piece.json`. A generated candidate 
 ## 17. Features not yet available in the desktop workflow
 
 - Dragging note edges to change duration.
-- Batch note dragging, automatic snapping, or whole-piece quantization.
+- Batch note dragging, freehand snapping, or unrestricted quantization outside the confirmed uniform-6/8 repair.
 - Drawing notes directly on the piano roll.
-- Adopting a candidate or accepting/rejecting dependency groups individually.
+- Accepting or rejecting dependency groups individually (whole-candidate adoption is available).
 - A dedicated feedback-and-regenerate workflow.
 - Deleting issue markers or marking them resolved.
 - Staff notation, fingering, or MusicXML export.
