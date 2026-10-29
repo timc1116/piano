@@ -16,7 +16,7 @@
 - 用户要求在任务完成时维护项目记忆，并让本项目的新对话能读取最新进展与关键信息。
 
 ## 最新进展
-- 2026-10-29 GitHub更新前已执行`git fetch --prune origin`并比对`origin/main...HEAD`：双方独有提交均为0，远程最新仍是`421efa0`（timc1116，Add English user guide），未发现其他人新增、合并或改写项目提交。本轮准备将UI-U2/UI-U3、MF-C最终修整及相关源码/测试/文档共30个文件同步至`origin/main`；变更文件凭据扫描无命中，`work/`真实样本与工程、`.venv*`、`.cache`及`outputs/`仍排除。
+- 2026-10-29 GitHub同步完成：更新前执行`git fetch --prune origin`并比对`origin/main...HEAD`，双方独有提交均为0，远程最新当时仍是`421efa0`（timc1116），未发现其他人新增、合并或改写项目提交。UI-U2/UI-U3、MF-C最终修整及相关源码/测试/文档共30个文件已以提交`12a372e`非强制推送至`origin/main`；完整回归818项通过，唯一失败仍为受限环境Windows DPAPI。变更文件凭据扫描无命中，`work/`真实样本与工程、`.venv*`、`.cache`及`outputs/`未上传。
 - 2026-10-29 UI-U3候选采用与反馈闭环完成：新增真正的`adopt`事务与`adoption-*`工作版本，采用重新执行完整候选/依赖组子集校验并检查父版、revision、source、范围、锁、路由及MIDI；候选/父版/历史保留，失败由同一SQLite事务回滚，仍禁止restore候选。新增不移动工作头的`feedback`历史事件，绑定候选/父版/选区/结论/具体文字/时间/revision；GUI可保存反馈、准备下一批或采用整个候选。准备动作不联网，真正反馈再生成前重新确认本次派生音符/分析/范围/锁/要求/文字反馈外传，旧许可不复用且不发原录音。中英文与草稿/后台互斥守卫完成；逐组接受/拒绝未做。仅合成项目/离线候选/假Provider，未登录/调用模型/处理真实样本/修改真实工程。相关133项通过；完整818项通过/唯一既有沙箱DPAPI失败；pip、pycompile、diff通过。契约`docs/v0.6/UI_U3_CONTRACT.md`，阶段`docs/iterations/v0.6-ui-U3.md`，固定快照`docs/handoffs/2026-10-29-after-ui-U3.md`。下一UI-U4先重审桌面缺口，优先问题标记解决/删除和日常流程收尾，不重复已完成卷帘编辑；真实外传仍需新授权。
 - UI-U3→UI-U4唯一接手任务已创建：`01a18524-72fd-71f3-9f8b-8bae11d7d63d`（piano saved project local），标题“钢琴助手：UI-U4日常流程收尾”。已传固定快照和必读路径，并要求仅确认接收、等待用户后续指示；本任务停止开发，避免并发修改。
 - UI-U2→UI-U3唯一接手任务已创建：`01a1850e-f34a-7a61-aa29-ac4c98a5c0b0`（piano saved project local），标题“钢琴助手：UI-U3候选采用与反馈闭环”。已传固定快照、采用事务/回滚范围及合成/假Provider/授权边界；本任务停止开发，避免并发修改。
