@@ -1,0 +1,117 @@
+{
+  "source_root": "C:\\Users\\29227\\AppData\\Local\\Temp\\BNZ.6ae8857ca8ada",
+  "mode": "first_install_v2_no_migration",
+  "target_preexisted": false,
+  "files": [
+    {
+      "source_relative": "START_HERE.txt",
+      "target_relative": "docs/ai-arrangement-plan/START_HERE.txt",
+      "sha256_at_import": "c1bf7de8a6133700ecfa0a5fea88354bef0318d074b2a6a91d5f013518076a97"
+    },
+    {
+      "source_relative": "UPGRADE_PLAN.txt",
+      "target_relative": "docs/ai-arrangement-plan/UPGRADE_PLAN.txt",
+      "sha256_at_import": "0296a8a351ac6d3e6847f9ec848e2c4172d266fe6e68c6676039fbbbdd0d2940"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/COURSE_DEADLINE.md",
+      "target_relative": "docs/ai-arrangement-plan/COURSE_DEADLINE.md",
+      "sha256_at_import": "ff3e4045a91f2c2f0aa5d3d22a2f9b3fdfa38b49590cb6e3a2943c1865cc6dfd"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/CURRENT_STATE.json",
+      "target_relative": "docs/ai-arrangement-plan/CURRENT_STATE.json",
+      "sha256_at_import": "92e64e8857ee0e63654b466fa6c72a8624505f5867d496a7517865c0c637cefc"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/DECISIONS.md",
+      "target_relative": "docs/ai-arrangement-plan/DECISIONS.md",
+      "sha256_at_import": "b343fcff08d8960939e697f09728af7e8e12c27075e59a4b2efaf6b4a17346ad"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/GOALS_AND_BASELINE.md",
+      "target_relative": "docs/ai-arrangement-plan/GOALS_AND_BASELINE.md",
+      "sha256_at_import": "202d581ee507c2322c045f76ba25dae0ce7d392dc1ec44de4540970c4d79304a"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/HANDOFF_TEMPLATE.md",
+      "target_relative": "docs/ai-arrangement-plan/HANDOFF_TEMPLATE.md",
+      "sha256_at_import": "12272335e581220c55202365cab297e1a7e94025cb787652cb292dd6965bdcfb"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/LISTENING_EVAL.csv",
+      "target_relative": "docs/ai-arrangement-plan/LISTENING_EVAL.csv",
+      "sha256_at_import": "47e0077179ce330845e951f40b32f2690485495d769a7aaecb3ca763ac13ce43"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/MIGRATION_V1_TO_V2.md",
+      "target_relative": "docs/ai-arrangement-plan/MIGRATION_V1_TO_V2.md",
+      "sha256_at_import": "1156b931e8c0dcd5f10a0eca2e8970528b03f8a9e5da956bb27d77545c22819b"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/OPTIONAL_AGENTS_APPEND.md",
+      "target_relative": "docs/ai-arrangement-plan/OPTIONAL_AGENTS_APPEND.md",
+      "sha256_at_import": "66d7a62f4e3b59c8e50e4e6416f62ef20aed0e3828b6ec311bf34c9aeeaa7fa7"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/ROADMAP.md",
+      "target_relative": "docs/ai-arrangement-plan/ROADMAP.md",
+      "sha256_at_import": "3424b63ecd6a59a569ab07412db452ea5704fdda93fd9e45553aed35ad27864e"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/SCORE_FIRST_PILOT.md",
+      "target_relative": "docs/ai-arrangement-plan/SCORE_FIRST_PILOT.md",
+      "sha256_at_import": "8f6c77a4f136fa2e1d1261422b0a87909cbc9148eb03ec74b1b9cd13bcf00ac1"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S0.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S0.txt",
+      "sha256_at_import": "71b5b8d7a0b17f91a6e39e9e303d490b04e7f3cd023467551e6b6fe8deed899b"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S1.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S1.txt",
+      "sha256_at_import": "8b9280c1d5dcad4809565e36888ca30dcf576d880b7d7c999fec936b9c412599"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S2.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S2.txt",
+      "sha256_at_import": "c210247b35ed1cc237656abcf11095ac5246212c79807fea7c89b67e73de3a5a"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S3.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S3.txt",
+      "sha256_at_import": "73ff42a9fb4459ab084ab0ff567a352e586e4d2bc97c1a4012899c3e6e46f85d"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S4.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S4.txt",
+      "sha256_at_import": "8e4c1248207021b38124a43d696017cda64139a58f5620fd975a8aef9ca2db34"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S5.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S5.txt",
+      "sha256_at_import": "3db03292fcd91c9ed45d6bc763e26b5c0db5d6eefe170469db5a28a85c3c37af"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/S6.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/S6.txt",
+      "sha256_at_import": "c3fdf79d2f0737328907bb07a7b5b6b45ee3304f7855e56e1b70bae95c7f0369"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/T1.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/T1.txt",
+      "sha256_at_import": "7abbdbae8f4e45e902a57beb72af690fae59bad2d5707631a25d6b59a7409eec"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/T2.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/T2.txt",
+      "sha256_at_import": "c16569b3b4a2743304f35caa876483b3dde5b39c370a214285c21d78abb85140"
+    },
+    {
+      "source_relative": "docs/ai-arrangement-plan/prompts/T3.txt",
+      "target_relative": "docs/ai-arrangement-plan/prompts/T3.txt",
+      "sha256_at_import": "efcadbf4662a73cb76aa6d2fcf8694f3d764457188a9e739667f8d4e71e06c3f"
+    }
+  ]
+}

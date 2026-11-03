@@ -2,8 +2,6 @@ import argparse
 import json
 import sys
 
-from .pipeline import run_analysis
-
 
 def main():
     parser = argparse.ArgumentParser(description="Local piano evidence and composition workflow")
@@ -47,6 +45,22 @@ def main():
     grid.add_argument("piece")
     grid.add_argument("config")
     grid.add_argument("--out", required=True)
+    notation = commands.add_parser(
+        "confirm-notation-voices",
+        help="Save a complete explicitly confirmed note-to-musical-voice assignment")
+    notation.add_argument("piece")
+    notation.add_argument("config")
+    notation.add_argument("--out", required=True)
+    fingering_candidates = commands.add_parser(
+        "fingering-candidates", help="Enumerate bounded candidate-only fingerings")
+    fingering_candidates.add_argument("piece")
+    fingering_candidates.add_argument("--out", required=True)
+    fingering_candidates.add_argument("--limit", type=int, default=8)
+    fingering = commands.add_parser(
+        "confirm-fingerings", help="Save a complete explicit user fingering confirmation")
+    fingering.add_argument("piece")
+    fingering.add_argument("config")
+    fingering.add_argument("--out", required=True)
     annotation = commands.add_parser("annotate", help="Save explicit note labels and persistent locks")
     annotation.add_argument("piece")
     annotation.add_argument("plan")
@@ -77,6 +91,9 @@ def main():
     project_open.add_argument("project")
     review_window = commands.add_parser('review-ui', help='Open the local Windows piano listening/correction window')
     review_window.add_argument('project', nargs='?')
+    diagnostics = commands.add_parser(
+        'desktop-diagnostics', help='Run offline installation checks without loading models or using the network')
+    diagnostics.add_argument('--out', help='Write a bilingual UTF-8 text report atomically')
     project_review = commands.add_parser('project-review', help='Save an explicit source-bound listening declaration')
     project_review.add_argument('project')
     project_review.add_argument('plan')
@@ -97,6 +114,22 @@ def main():
     project_export.add_argument("project")
     project_export.add_argument("--version")
     project_export.add_argument("--out", required=True)
+    project_musicxml = commands.add_parser(
+        "project-musicxml", help="Export a notation-safe saved version as MusicXML")
+    project_musicxml.add_argument("project")
+    project_musicxml.add_argument("--version")
+    project_musicxml.add_argument("--out", required=True)
+    project_notation = commands.add_parser(
+        "project-confirm-notation-voices",
+        help="Save explicit notation voices as a new project version")
+    project_notation.add_argument("project")
+    project_notation.add_argument("config")
+    project_notation.add_argument("--expected-revision", type=int, required=True)
+    project_fingering = commands.add_parser(
+        "project-confirm-fingerings", help="Save explicit fingerings as a new project version")
+    project_fingering.add_argument("project")
+    project_fingering.add_argument("config")
+    project_fingering.add_argument("--expected-revision", type=int, required=True)
     asset_export = commands.add_parser("project-asset", help="Export an exact archived source asset to a new file")
     asset_export.add_argument("project")
     asset_export.add_argument("name", choices=["recording", "transcription_input", "initial_piece", "initial_midi"])
@@ -158,13 +191,31 @@ def main():
                 result = project_store.restore_project(args.project, args.version, args.expected_revision)
             elif args.command == "project-asset":
                 result = project_store.export_asset(args.project, args.name, args.out)
+            elif args.command == "project-musicxml":
+                result = project_store.export_musicxml_version(
+                    args.project, args.out, args.version)
+            elif args.command == "project-confirm-notation-voices":
+                result = project_store.confirm_notation_voices_project(
+                    args.project, read_json(args.config), args.expected_revision)
+            elif args.command == "project-confirm-fingerings":
+                result = project_store.confirm_fingerings_project(
+                    args.project, read_json(args.config), args.expected_revision)
             else:
                 result = project_store.export_version(args.project, args.out, args.version)
         elif args.command == 'review-ui':
             from .review_ui import launch
             launch(args.project)
             result = {'state': 'closed'}
+        elif args.command == 'desktop-diagnostics':
+            from .desktop_diagnostics import diagnose, write_report
+            result = diagnose()
+            if args.out:
+                result['report'] = write_report(result, args.out)
+            if result['state'] != 'ready':
+                print(json.dumps(result, ensure_ascii=True))
+                return 2
         elif args.command == "analyze":
+            from .pipeline import run_analysis
             result = run_analysis(args.input, args.out, backend=args.backend)
         elif args.command == "backends":
             from .backends import list_backends
@@ -178,6 +229,15 @@ def main():
         elif args.command == "confirm-grid":
             from .time_grid import confirm_grid_file
             result = confirm_grid_file(args.piece, args.config, args.out)
+        elif args.command == "confirm-notation-voices":
+            from .notation_voices import confirm_notation_voices_file
+            result = confirm_notation_voices_file(args.piece, args.config, args.out)
+        elif args.command == "fingering-candidates":
+            from .fingering import candidates_file
+            result = candidates_file(args.piece, args.out, args.limit)
+        elif args.command == "confirm-fingerings":
+            from .fingering import confirm_file
+            result = confirm_file(args.piece, args.config, args.out)
         elif args.command == "annotate":
             from .annotations import annotate_file
             result = annotate_file(args.piece, args.plan, args.out)

@@ -1,0 +1,37 @@
+{
+  "piece_id": "70b25ef01302f68e",
+  "original": "original",
+  "revised": "grid-3a783c99c4ea",
+  "changes": [],
+  "time_grid_change": {
+    "before": null,
+    "after": {
+      "version": "1",
+      "status": "user_confirmed",
+      "origin_seconds": 0.5,
+      "tempo_map": [
+        {
+          "beat": 0,
+          "bpm": 120
+        },
+        {
+          "beat": 5,
+          "bpm": 60
+        }
+      ],
+      "meter_map": [
+        {
+          "bar": 1,
+          "numerator": 4,
+          "denominator": 4
+        },
+        {
+          "bar": 3,
+          "numerator": 6,
+          "denominator": 8
+        }
+      ],
+      "pickup_quarters": 1
+    }
+  }
+}

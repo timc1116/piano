@@ -1,0 +1,28 @@
+{
+  "source_midi_sha256": "900d7136fc3a117fcfb9fc2bebf3b1787c88e696f3115d4a7d907116cd9a2922",
+  "review": {
+    "status": "symbolic_review_only_not_music_confirmed",
+    "basis": "Source IDs checked against existing piano transcription: repeated C# D# C# B turn, earlier occurrence cited in CM-V1. This is an analyst's provisional interpretation; user has NOT confirmed foreground, harmonic skeleton or phrases. Existing AE1 candidate harmony is kept, not silently replaced."
+  },
+  "motive_note_ids": ["n000163", "n000166", "n000168", "n000171"],
+  "foreground_note_ids": ["n000163", "n000166", "n000168", "n000171", "n000173", "n000185", "n000189", "n000192", "n000193", "n000195", "n000201", "n000203", "n000205", "n000207", "n000211", "n000213", "n000216", "n000217", "n000220", "n000224", "n000227", "n000232"],
+  "register": [67, 79],
+  "expressive_intent": {
+    "valence": "user reports restrained sadness, not celebratory",
+    "energy": "user reports strong epic climax, not necessarily faster or higher",
+    "tension": "editorial proposal: retain motive identity, sustain unresolved arrival, then stepwise release",
+    "status": "intent only, not a guarantee of emotion; no inferred audio emotion"
+  },
+  "phrases": [{
+    "id": "turn-development",
+    "relation": "extend",
+    "extend_entry": 28.994,
+    "answer_entry": 31.22,
+    "apex": 32.963,
+    "release": 34.30,
+    "end": 35.17,
+    "direction": "arch",
+    "tension": "delayed_resolution",
+    "basis": "Extend into piano's long B after the source turn; alternate relation answers in the following rising phrase. Both converge near the proposed 33-second arrival, delay stable resolution, and stop before the next lower-register continuation. These are provisional source landmarks, not a target violin note sequence."
+  }]
+}

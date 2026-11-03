@@ -89,8 +89,29 @@ class ReviewSession:
         self.refresh()
         return result
 
+    def confirm_notation_voices(self, config):
+        """Persist a complete explicit musical-voice assignment."""
+        self._current()
+        result = store.confirm_notation_voices_project(
+            self.path, config, self.revision)
+        self.refresh()
+        return result
+
+    def confirm_fingerings(self, config):
+        """Persist a complete explicit user fingering decision."""
+        self._current()
+        result = store.confirm_fingerings_project(self.path, config, self.revision)
+        self.refresh()
+        return result
+
     def adopt_candidate(self, candidate_id):
         result = store.adopt_candidate(self.path, candidate_id, self.revision)
+        self.refresh()
+        return result
+
+    def decide_candidate_groups(self, candidate_id, accepted_group_ids):
+        result = store.decide_candidate_groups(
+            self.path, candidate_id, accepted_group_ids, self.revision)
         self.refresh()
         return result
 

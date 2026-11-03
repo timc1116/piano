@@ -127,6 +127,8 @@ class HomeWindow:
         self.sample_status = self.i18n.variable(
             root, '拖入一个 M4A、MP3 或 WAV；素材只在本机登记，不上传。')
         self.import_status = self.i18n.variable(root, '请选择或拖入一段本地钢琴录音。')
+        self.installation_status = self.i18n.variable(
+            root, '尚未在界面内检查本机安装；启动器已执行离线启动检查。不会在线检查更新。')
         self._build()
         self.i18n.widgets(root)
         self._refresh_backend_status()
@@ -150,6 +152,13 @@ class HomeWindow:
         ttk.Label(body, text='打开已有项目，或从本地录音创建新项目。整个流程无需 PowerShell。',
                   wraplength=700).pack(anchor='w', pady=(8, 12))
         ttk.Button(body, text='打开已有 .piano 项目…', command=self.action(self.open_existing)).pack(anchor='w')
+
+        installation = ttk.LabelFrame(body, text='本机安装与更新状态', padding=8)
+        installation.pack(fill='x', pady=(10, 0))
+        ttk.Button(installation, text='检查本机安装',
+                   command=self.action(self.check_installation)).pack(side='left')
+        ttk.Label(installation, textvariable=self.installation_status,
+                  wraplength=570).pack(side='left', fill='x', expand=True, padx=8)
 
         sample = ttk.LabelFrame(body, text='导入新素材 · 拖放或选择文件', padding=10)
         sample.pack(fill='x', pady=14)
@@ -263,7 +272,8 @@ class HomeWindow:
         self.sample_status.set(template % self.sample)
         stem = re.sub(r'[^\w.-]+', '-', Path(result['source_name']).stem, flags=re.UNICODE).strip('.-')
         stem = stem or 'piano-project'
-        target_root = Path(__file__).resolve().parent.parent / 'work' / 'user-projects'
+        from .windows_data import data_path
+        target_root = data_path('work/user-projects')
         base = target_root / ('%s-%s.piano' % (stem, result['sha256'][:8]))
         target, number = base, 2
         while target.exists():
@@ -294,6 +304,22 @@ class HomeWindow:
         if path:
             store.inspect_project(path)
             self._transition(path)
+
+    def check_installation(self):
+        from .desktop_diagnostics import diagnose
+        result = diagnose()
+        available = [row['id'] for row in result['backends'] if row['available']]
+        if result['state'] == 'ready':
+            self.installation_status.set(
+                '本机安装完整 · 版本 %s · 可用转录：%s。启动与检查均未联网；程序更新只通过手动替换完整发布包。' %
+                (result['app_version'], '、'.join(available) or '无'))
+        else:
+            failed = [row['label'] for row in result['checks']
+                      if row['status'] == 'failed' and row['severity'] == 'error']
+            self.installation_status.set(
+                '需要修复：%s。请关闭程序并双击“诊断钢琴创作助手.vbs”，再运行安装或修复入口。' %
+                '、'.join(failed))
+        return result
 
     def start_import(self):
         if self.job is not None:
@@ -419,6 +445,7 @@ class ReviewWindow:
         self.feedback_status = self.i18n.variable(
             root, '选择一个候选试听后，可保存具体反馈或采用整个候选。')
         self.feedback_regeneration_pending = False
+        self.candidate_groups_final = False
         self.grid_status = self.i18n.variable(
             root, '尚未识别。候选只作听辨参考，不会自动修改音符或确认拍号。')
         self.grid_choice = tk.StringVar(root)
@@ -531,6 +558,7 @@ class ReviewWindow:
         self.button(versions, '刷新工作版本', self.reload)
         self.button(versions, '恢复此历史版本', self.restore)
         self.button(versions, '导出此版本', self.export)
+        self.button(versions, '导出 MusicXML', self.export_musicxml)
         playback = ttk.LabelFrame(body, text='试听选区（秒）', padding=6)
         playback.pack(fill='x', pady=6)
         for label, var in [('从', self.start), ('到', self.end)]:
@@ -556,6 +584,9 @@ class ReviewWindow:
         visual = ttk.Notebook(panes)
         panes.add(visual, weight=4)
         self.roll = PianoRoll(visual, self.roll_selected, self.roll_edit, self.open_note_editor)
+        from .climax_ui import ClimaxPanel
+        self.climax_panel = ClimaxPanel(visual, self)
+        visual.add(self.climax_panel, text='高潮多乐器编配')
         candidate_panel = ttk.Frame(visual)
         visual.add(candidate_panel, text='候选修改说明')
         self.candidate_text = tk.Text(candidate_panel, height=8, wrap='word')
@@ -579,6 +610,13 @@ class ReviewWindow:
         self.button(feedback_actions, '保存具体试听反馈', self.save_candidate_feedback)
         self.button(feedback_actions, '用反馈准备下一批', self.prepare_feedback_regeneration)
         self.button(feedback_actions, '采用整个候选', self.adopt_candidate)
+        group_actions = ttk.Frame(feedback)
+        group_actions.pack(fill='x', pady=(4, 0))
+        ttk.Label(group_actions, text='选择要完整接受的依赖组；未选组将明确拒绝：').pack(anchor='w')
+        self.candidate_group_list = tk.Listbox(
+            group_actions, selectmode='multiple', exportselection=False, height=4)
+        self.candidate_group_list.pack(side='left', fill='x', expand=True)
+        self.button(group_actions, '原子提交分组决定', self.decide_candidate_groups)
         ttk.Label(candidate_panel, textvariable=self.feedback_status, wraplength=1000).pack(
             anchor='w', pady=(3, 0))
         visual.add(self.roll, text='音符图 · 橙色选中 / 灰色锁定')
@@ -612,6 +650,11 @@ class ReviewWindow:
         self.mark_box = ttk.Combobox(problem, state='readonly', width=80)
         self.mark_box.pack(fill='x', pady=3)
         self.mark_box.bind('<<ComboboxSelected>>', lambda _: self.action(self.select_mark)())
+        mark_actions = ttk.Frame(problem)
+        mark_actions.pack(fill='x')
+        self.button(mark_actions, '标记已解决', lambda: self.set_mark_resolved(True))
+        self.button(mark_actions, '重新打开标记', lambda: self.set_mark_resolved(False))
+        self.button(mark_actions, '删除问题标记', self.delete_mark)
         advanced = ttk.Notebook(body)
         advanced.pack(fill='x', pady=5)
         editing = ttk.Frame(advanced)
@@ -756,6 +799,9 @@ class ReviewWindow:
     def _refresh_candidate(self):
         s = self.session
         kind = dict(s.versions)[s.piece['version_id']]
+        self.candidate_groups_final = False
+        self.candidate_group_list.configure(state='normal')
+        self.candidate_group_list.delete(0, 'end')
         self.candidate_text.configure(state='normal')
         self.candidate_text.delete('1.0', 'end')
         if kind == 'candidate':
@@ -767,6 +813,8 @@ class ReviewWindow:
             lines = [slot['strategy'] + self.t(' · 待试听，尚未采用'), self.t('基准：') + s.piece['parent_version'],
                      slot['reason'], self.t('以下修改组不可拆分；音乐效果仍需试听。')]
             for group in slot['groups']:
+                self.candidate_group_list.insert(
+                    'end', '%s · %s' % (group['id'], group['reason']))
                 lines.append('\n' + group['id'] + '：' + group['reason'])
                 for op in group['operations']:
                     change = changes[op['note_id']]
@@ -774,6 +822,18 @@ class ReviewWindow:
                         change['before'], change['after'], op['reason'],
                         self.t('（超出原选区，位于允许范围）') if change.get('outside_selection') else ''))
             feedback = store.list_candidate_feedback(s.path, s.piece['version_id'])
+            decisions = store.list_candidate_group_decisions(
+                s.path, s.piece['version_id'])
+            if decisions:
+                latest_decisions = decisions[-1]['plan']['decisions']
+                self.candidate_groups_final = True
+                for index, row in enumerate(latest_decisions):
+                    if row['decision'] == 'accept':
+                        self.candidate_group_list.selection_set(index)
+                self.candidate_group_list.configure(state='disabled')
+                lines += ['\n' + self.t('已提交分组决定：'), ', '.join(
+                    '%s=%s' % (row['group_id'], row['decision'])
+                    for row in latest_decisions)]
             if feedback:
                 latest = feedback[-1]
                 lines += ['\n' + self.t('已保存试听反馈：'),
@@ -937,7 +997,9 @@ class ReviewWindow:
         selected = -1 if reset else self.mark_box.current()
         stale = s.marks['status'] == 'needs_relocation'
         self.mark_box.configure(values=['%s %.2f–%.2f s · %s' %
-            (self.t('待重新定位' if stale else '疑点'), m['start'], m['end'], m['comment']) for m in s.marks['marks']])
+            (self.t('待重新定位' if stale else
+                    '已解决' if m.get('status', 'open') == 'resolved' else '待处理'),
+             m['start'], m['end'], m['comment']) for m in s.marks['marks']])
         if selected >= 0:
             self.mark_box.current(selected)
         else:
@@ -1230,6 +1292,60 @@ class ReviewWindow:
         self.refresh_view()
         self.message.set('已保存问题位置和描述；音符、编辑权限与全曲核对状态不变。')
 
+    def _selected_mark_identifier(self):
+        index = self.mark_box.current()
+        if index < 0 or index >= len(self.session.marks['marks']):
+            raise ValueError('请先从下拉框选择一个问题标记')
+        return self.session.marks['marks'][index]['id']
+
+    def _managed_mark(self, ident):
+        self.session._current()
+        if self.session.marks['status'] != 'located':
+            raise ValueError('此标记的音符位置已失效；请切换历史版本查看，或在当前版本重新定位')
+        index = next((number for number, mark in enumerate(self.session.marks['marks'])
+                      if mark['id'] == ident), None)
+        if index is None:
+            raise ValueError('所选问题标记已不在当前版本；请重新选择')
+        return index, deepcopy(self.session.marks['marks'][index])
+
+    def set_mark_resolved(self, resolved):
+        self.require_idle()
+        ident = self._selected_mark_identifier()
+        if not self.resolve_draft('更新问题标记状态'):
+            return
+        index, mark = self._managed_mark(ident)
+        target = 'resolved' if resolved else 'open'
+        if mark.get('status', 'open') == target:
+            self.message.set('该标记已是所选状态，没有创建空版本。')
+            return False
+        marks = deepcopy(self.session.marks['marks'])
+        marks[index]['status'] = target
+        self.stop()
+        self.session.save_marks(marks)
+        self.refresh_view()
+        self.message.set('问题标记已设为“%s”；音符、编辑权限与全曲核对状态不变。' %
+                         self.t('已解决' if resolved else '待处理'))
+        return True
+
+    def delete_mark(self):
+        self.require_idle()
+        ident = self._selected_mark_identifier()
+        if not self.resolve_draft('删除问题标记'):
+            return
+        index, mark = self._managed_mark(ident)
+        if not messagebox.askyesno(
+                self.t('删除问题标记'),
+                self.t('删除这条问题标记？新版本不再显示它，旧历史版本仍保留。') + '\n' + mark['comment'],
+                parent=self.root):
+            return False
+        marks = deepcopy(self.session.marks['marks'])
+        del marks[index]
+        self.stop()
+        self.session.save_marks(marks)
+        self.refresh_view()
+        self.message.set('问题标记已从新工作版本删除；旧历史版本仍保留。')
+        return True
+
     def select_mark(self):
         index = self.mark_box.current()
         if index < 0:
@@ -1461,6 +1577,33 @@ class ReviewWindow:
         self.refresh_view()
         self.message.set('整个候选已原子采用为新的工作版本；候选档案和旧工作版均保留。')
 
+    def decide_candidate_groups(self):
+        self.require_idle()
+        if not self.resolve_draft('原子提交分组决定'):
+            return
+        self.stop()
+        candidate_id = self._selected_candidate_id()
+        if self.candidate_groups_final:
+            raise ValueError('此候选的分组决定已经提交，不能补选或改选')
+        groups = self.session.piece['candidate']['plan']['slot']['groups']
+        selected = set(self.candidate_group_list.curselection())
+        accepted = [group['id'] for index, group in enumerate(groups) if index in selected]
+        rejected = [group['id'] for index, group in enumerate(groups) if index not in selected]
+        summary = self.t('接受完整组：') + (', '.join(accepted) or self.t('无')) + '\n' + \
+                  self.t('拒绝完整组：') + (', '.join(rejected) or self.t('无'))
+        if not messagebox.askyesno(
+                self.t('原子提交分组决定'),
+                summary + '\n\n' + self.t(
+                    '将重新校验候选父版、当前修订、全部依赖组、范围、锁、路由和 MIDI。决定提交后不可从同一候选再补选；继续？'),
+                parent=self.root):
+            return
+        result = self.session.decide_candidate_groups(candidate_id, accepted)
+        self.refresh_view()
+        if accepted:
+            self.message.set('已原子采用所选完整依赖组；拒绝组、候选、父版、反馈和历史均保留。')
+        else:
+            self.message.set('已明确拒绝候选的全部依赖组；工作版本未改变，决定和历史已保留。')
+
     def save_candidate_feedback(self):
         self.require_idle()
         if not self.resolve_draft('保存具体试听反馈'):
@@ -1500,6 +1643,18 @@ class ReviewWindow:
         if path:
             store.export_version(self.session.path, path, self.session.piece['version_id'])
             self.message.set('已导出 piece.json 和 version.mid：' + path)
+
+    def export_musicxml(self):
+        if not self.resolve_draft('导出 MusicXML'):
+            return
+        path = filedialog.asksaveasfilename(
+            title=self.t('导出 MusicXML（不会补猜未知拍号、手别或声部）'),
+            parent=self.root, defaultextension='.musicxml',
+            filetypes=[(self.t('MusicXML 乐谱'), '*.musicxml')])
+        if path:
+            store.export_musicxml_version(
+                self.session.path, path, self.session.piece['version_id'])
+            self.message.set('已导出并往返核验 MusicXML：' + path)
 
     def _enable_sample_drop(self):
         if not getattr(self.root, 'sample_drop_available', False):
@@ -1632,6 +1787,7 @@ class ReviewWindow:
         self.poll_generation()
         self.poll_grid_job()
         self.poll_account_job()
+        self.climax_panel.poll()
         if self.closed:
             return
         try:
@@ -1663,6 +1819,10 @@ class ReviewWindow:
 
     def close(self):
         if self.closed:
+            return
+        if self.climax_panel.job is not None:
+            self.climax_panel.cancel()
+            self.climax_panel.status.set('正在取消后台编配；结束后可关闭窗口。')
             return
         if self.generation is None and self.grid_job is None and self.account_job is None and self.has_draft():
             try:

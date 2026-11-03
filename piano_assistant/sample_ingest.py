@@ -12,9 +12,11 @@ from pathlib import Path
 import shutil
 import uuid
 
+from .windows_data import data_path
+
 
 SUPPORTED_EXTENSIONS = ('.m4a', '.mp3', '.wav', '.mid', '.midi')
-DEFAULT_SAMPLE_ROOT = Path(__file__).resolve().parent.parent / 'work' / 'user-samples'
+DEFAULT_SAMPLE_ROOT = data_path('work/user-samples')
 
 
 def file_sha256(path):

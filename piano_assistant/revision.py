@@ -62,6 +62,9 @@ def apply_edits(piece, plan):
         raise ValueError("Revision must contain edits")
     retain_plan_locks(updated, requested_locks)
     invalidate_labels(updated, relabel)
+    if relabel:
+        updated.pop("notation_voices", None)
+        updated.pop("fingerings", None)
     fingerprint = hashlib.sha256(json.dumps({"piece": piece, "plan": plan}, sort_keys=True, allow_nan=False).encode()).hexdigest()[:12]
     updated["parent_version"] = piece["version_id"]
     updated["version_id"] = "revision-" + fingerprint
@@ -103,6 +106,13 @@ def compare(original, revised):
     if original.get("annotations") != revised.get("annotations"):
         result["annotations_change"] = {"before": copy.deepcopy(original.get("annotations")),
                                         "after": copy.deepcopy(revised.get("annotations"))}
+    if original.get("notation_voices") != revised.get("notation_voices"):
+        result["notation_voices_change"] = {
+            "before": copy.deepcopy(original.get("notation_voices")),
+            "after": copy.deepcopy(revised.get("notation_voices"))}
+    if original.get("fingerings") != revised.get("fingerings"):
+        result["fingerings_change"] = {"before": copy.deepcopy(original.get("fingerings")),
+                                       "after": copy.deepcopy(revised.get("fingerings"))}
     if original.get("constraints") != revised.get("constraints"):
         result["constraints_change"] = {"before": copy.deepcopy(original.get("constraints")),
                                         "after": copy.deepcopy(revised.get("constraints"))}

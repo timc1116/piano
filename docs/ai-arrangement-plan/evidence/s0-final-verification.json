@@ -1,0 +1,31 @@
+{
+  "checked_at": "2026-11-02T20:58:20+08:00",
+  "status": "passed",
+  "protected_files_checked": 242,
+  "protected_files_changed": [],
+  "protected_file_set_unchanged": true,
+  "imported_files_present": 22,
+  "imported_files_intentionally_updated": [
+    "CURRENT_STATE.json",
+    "DECISIONS.md"
+  ],
+  "all_other_imports_hash_equal": true,
+  "required_documents_present": true,
+  "plan_json_parse": "passed",
+  "stage_S0": "passed",
+  "other_stages": "pending",
+  "flow": "awaiting_user",
+  "handoff": "docs/ai-arrangement-plan/handoffs/S0-20261102-2057.md",
+  "snapshot": "docs/handoffs/2026-11-02-ai-arrangement-plan-S0.md",
+  "handoff_copies_identical": true,
+  "previous_root_handoff_preserved": true,
+  "audited_music_inputs_hash_unchanged": true,
+  "runtime_tests": {
+    "passed": 38,
+    "failures": 0,
+    "errors": 0,
+    "real_device": false
+  },
+  "next_prompt": "docs/ai-arrangement-plan/prompts/T1_NEXT_CHAT.txt",
+  "no_new_thread_created": true
+}

@@ -20,8 +20,10 @@ def validate_marks(record):
     if not isinstance(marks, list) or len(marks) > 200:
         raise ValueError('At most 200 review marks allowed')
     ids = set()
+    base_fields = {'id', 'start', 'end', 'note_ids', 'comment'}
     for mark in marks:
-        if not isinstance(mark, dict) or set(mark) != {'id', 'start', 'end', 'note_ids', 'comment'}:
+        if (not isinstance(mark, dict)
+                or set(mark) not in (base_fields, base_fields | {'status'})):
             raise ValueError('Invalid review mark')
         ident = mark['id']
         if not isinstance(ident, str) or not ident or ident in ids:
@@ -36,6 +38,8 @@ def validate_marks(record):
             raise ValueError('Invalid mark note IDs')
         if not isinstance(mark['comment'], str) or not mark['comment'].strip() or len(mark['comment']) > 2000:
             raise ValueError('Problem description must contain 1–2000 characters')
+        if mark.get('status', 'open') not in ('open', 'resolved'):
+            raise ValueError('Invalid review mark status')
     digest = record['content_sha256']
     if not isinstance(digest, str) or len(digest) != 64 or any(c not in '0123456789abcdef' for c in digest):
         raise ValueError('Invalid marks content hash')

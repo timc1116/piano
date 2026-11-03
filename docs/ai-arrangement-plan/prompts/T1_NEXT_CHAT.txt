@@ -1,0 +1,18 @@
+项目目录：C:/Users/29227/Desktop/piano。
+请先读取 MEMORY.md、AGENTS.md、HANDOFF.md，再读取 docs/ai-arrangement-plan/CURRENT_STATE.json、其中 latest_handoff 指向的文件、S0_CLOSEOUT.md、S0_AUDIT.md、GOALS_AND_BASELINE.md、ROADMAP.md、SCORE_FIRST_PILOT.md、COURSE_DEADLINE.md、DECISIONS.md、prompts/T1.txt。以 S0_CLOSEOUT.md 的 M1 首轮范围为准。
+
+v2 已首次接入；S0验收结论见acceptance_review，T1 pending且未开始。没有安装过v1，不执行迁移。实际有Git和大量未提交改动，保护现有local工作树。用户明确说“开始T1，请按本文件执行”时才实施；仅阅读、转发或S0文档收尾不自动启动。blockers只指S0验收未关闭问题，t1_gaps仍是待实现项；已有接手任务不代表T1已启动，不递归创建任务。
+
+T1首轮仅M1：以当前有效版本的原MIDI为依据，导出结构化音乐上下文，校验一条指定新增声部提案，写回一条独立音乐轨和可编辑文档；源轨修改M2/M3延期，元数据轨另记。优先复用climax_midi.py的read_midi/MidiClock/source_bytes/export_bytes/import_arranged_midi和climax.py的编辑校验；普通midi_io.export_midi固定120 BPM，不能重建受保护源轨。旧AI钢琴候选协议不能直接当M1新增轨接口。
+
+来源一致性：工程head/version_id、revision、piece与对应MIDI bytes从一致读快照获得并绑定hash；检测未保存草稿，有草稿或状态无法确定就报告，不自动保存/丢弃。核对音符身份、轨/乐器、音高/力度/起止、踏板及可比较的tempo/meter，记录时间编码容差；bind_source的排序音符+2ms检查不足以替代完整一致性。未知不冒充一致。当前编辑状态与MIDI不一致、来源混杂、提案过期或发布前版本变化时拒绝报告，不能悄悄使用过期MIDI或重导出掩盖问题。独立MIDI输入绑定文件hash，不伪造工程版本。
+
+原琴完全冻结；区分伴奏输入上写主旋律与完整歌曲上写互补旋律。节拍未知用事件时间，不伪造小节；保留原PPQ、绝对tick、tempo map、拍号、全部CC、弯音、program和所有源事件/顺序/路由/尾部时间。规则只校验/转换，不替模型写旋律或自动吸附音高。真实输入/片段/角色/情感待确认，工程fixture和提案必须标mock。
+
+源事件一致性测试：输出前N条源轨逐消息和绝对tick比较；变速前后/边界、拍号切换、弱起、跨小节、未知节拍及tick↔秒；原bytes/hash不变、只增一个指定音乐声部；源字段矛盾、冲突tempo、非法字段/数值、范围越界、通道碰撞、过期revision/head、未保存草稿、导出后源变化均有拒绝且无部分发布的测试。新增轨回读和独立编辑不能改源轨；不覆盖已有产物。
+
+分块元数据回读测试：export_bytes可写PART_PREFIX，而ClimaxPanel.open_midi当前只识别PREFIX；底层importer支持分块。此GUI识别缺口未修复。单块/多块往返须保留源bytes/hash、原事件、新轨身份/音符ID/时序；乱序按编号重组，缺块、重复、混合、校验和损坏、超限须拒绝且不部分写入。加入GUI识别条件回归，区分底层/隔离入口/直接GUI结果，不把底层通过写成GUI修复。首轮不改主界面，可用兼容两格式的隔离入口与可编辑JSON；若验收必须改主界面，停止报告范围需求。
+
+现有入口分开记录：ClimaxPanel.generate默认规则/计划编译；主编辑器start_generation→GenerationJob→ChatGPTProvider是真实旧AI钢琴候选。加音/删音是轨内音符操作，未证明完整手动轨道增删界面。不要调用旧Provider或规则补音冒充模型新轨。
+
+停止条件：GPT待选，模型选择留T2；不安装备用skills、不改主界面、不安装/升级依赖、不下载模型、不调用云API、不上传音乐、不推理、不实现原轨修改。缺依赖、源不一致、必要验证失败或范围需扩张时报告并停止；必要验证未执行不能passed。T1完成按HANDOFF_TEMPLATE.md记录验证与未验证事项、更新状态并停止，不进入T2/T3。T1只验收数据往返与原曲保护，真正好不好听留T2／T3。

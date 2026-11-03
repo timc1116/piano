@@ -1,6 +1,6 @@
 # 桌面优先工作流能力盘点与迁移方案
 
-日期：2026-10-26。状态：产品入口审计与实施排序；UI-U1 已于同日完成，后续缺口仍按本报告推进。
+日期：2026-10-26，2026-10-29更新。状态：产品入口审计与实施排序；UI-U1至UI-U3、UI-U4A及UI-U4B均已完成相应独立工程闭环。
 
 ## 最新产品约束
 
@@ -16,7 +16,8 @@
 
 | 用户环节 | 桌面界面现状 | 底层能力 | 结论 |
 |---|---|---|---|
-| 启动 | 可双击 `启动钢琴创作助手.vbs` 进入中英文首页 | `review_ui.HomeWindow`、隐藏 `pythonw` 启动 | UI-U1 已完成 |
+| 启动 | 可双击 `启动钢琴创作助手.vbs`；先离线自检再进入中英文首页 | `desktop_diagnostics`、`review_ui.HomeWindow`、隐藏 `pythonw` 启动 | UI-U1/UI-U4B 已完成 |
+| 安装/诊断/更新 | 双击诊断生成本机报告；安装/修复须明确确认下载；更新只替换完整发布包 | 版本清单、依赖检查、VBS安装入口 | UI-U4B 已完成；无自动更新器 |
 | 打开项目 | 可选择已有 `.piano`，读取失败会报错 | `project_store.inspect_project`、`ReviewSession` | 已有 GUI |
 | 拖放/选择素材 | 首页与项目内均有真实 `<<Drop>>` 和按钮，本地登记、SHA256 去重 | `sample_ingest.register_local_sample` | UI-U1 已完成；MIDI 暂只登记 |
 | 选择转录后端 | 首页只列出实际可用后端并显示不可用原因 | `import_workflow.backend_statuses` | UI-U1 已完成 |
@@ -24,8 +25,8 @@
 | 创建项目 | 自动生成 binding，经既有 MIDI/项目校验后原子发布 | `publish_analysis`、`project_store.create_project` | UI-U1 已完成 |
 | 自动打开新项目 | 成功后在同一根窗口切换到 `ReviewWindow` | `HomeWindow._transition` | UI-U1 已完成 |
 | 试听与选区 | 原录音、MIDI、循环、A/B、钢琴卷帘与明细已有 | Windows 播放链路、`PianoRoll` | 已有 GUI |
-| 问题标记 | 可保存并跳转 | `review_marks`、项目历史 | 已有 GUI；删除/解决状态仍缺 |
-| 校正 | 增删改音高/时间/力度表单已有 | `project-correct`、重新分析与 MIDI 校验 | 已有 GUI；直接拖音符仍缺 |
+| 问题标记 | 可保存、跳转、解决/重开和删除 | `review_marks`、项目历史 | UI-U4A 已完成 |
+| 校正 | 表单与卷帘拖动可增删改音高/时间/力度 | `project-correct`、重新分析与 MIDI 校验 | UI-Roll-Edit/UI-Batch-Edit 已完成 |
 | 范围与保护 | Strict/Adjacent/Free、单音/片段锁已有 | `project-protect` | 已有 GUI |
 | 全曲核对 | 确认/跳过/重置已有 | `project-review` | 已有 GUI |
 | AI 候选生成 | 创作要求、代理、进度、取消、失败/部分成功已有 | `GenerationJob`、`project-generate` | 已有 GUI；账号登录/连接管理仍主要是 CLI |
@@ -75,8 +76,8 @@
 
 ### UI-U4：日常编辑完善与发布入口
 
-- 钢琴卷帘拖动音高/起止、力度条、问题标记解决/删除。
-- 双击启动器/快捷方式、清晰的安装与更新诊断；普通用户文档全程使用界面操作。
+- 钢琴卷帘拖动音高/起音与力度条已由UI-Roll-Edit/UI-Batch-Edit完成；问题标记解决/重开/删除已由UI-U4A完成。
+- 双击启动器、离线安装诊断、显式安装/修复入口和白名单Windows源码发布包已由UI-U4B完成；默认启动/诊断不联网，更新仅人工替换完整发布包。
 - MusicXML、五线谱和指法仍按独立能力阶段验收，不与入口迁移混在一起。
 
 ## 验收边界

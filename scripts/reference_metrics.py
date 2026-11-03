@@ -12,7 +12,15 @@ from piano_assistant.model import read_json, write_json, sha256, validate_piece
 PROTOCOL = {'version': 'v06-reference-1', 'onset_tolerance_seconds': .05,
             'pitch_tolerance_cents': 50, 'offset_ratio': .2, 'offset_min_seconds': .05,
             'matching': 'mir_eval maximum one-to-one matching, inclusive thresholds',
-            'mir_eval_version': mir_eval.__version__, 'acceptance_thresholds': 'not_frozen_pending_human_baseline'}
+            'mir_eval_version': mir_eval.__version__,
+            'acceptance_thresholds': {
+                'frozen_protocol': 'docs/v0.6/REAL_RECORDING_ACCEPTANCE_F2B.md',
+                'per_recording_precision_recall_f1_min': .75,
+                'macro_precision_recall_f1_min': .80,
+                'matched_onset_median_seconds_max': .025,
+                'windows_with_zero_to_two_corrections_min': '8_of_9',
+                'windows_per_recording_with_zero_to_two_corrections_min': 2,
+                'requires_user_usable_confirmation': True}}
 
 
 def score(reference, estimate):
@@ -71,7 +79,7 @@ def score(reference, estimate):
             'offset_absolute_error_on_onset_matches':errors('end') if offset_comparable else None,
             'offset_status':'measured_same_reviewed_semantics' if offset_comparable else 'not_comparable_or_not_reviewed',
             'correction_work':reference.get('correction_work'),
-            'acceptance':'not_evaluated_thresholds_not_frozen'}
+            'acceptance':'pending_stage_aggregate_and_user_confirmation'}
 
 
 def main():

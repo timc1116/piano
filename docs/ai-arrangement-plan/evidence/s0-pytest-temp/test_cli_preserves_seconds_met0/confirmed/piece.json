@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.0",
+  "piece_id": "70b25ef01302f68e",
+  "version_id": "grid-3a783c99c4ea",
+  "parent_version": "original",
+  "source": {
+    "path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\s0-pytest-temp\\test_cli_preserves_seconds_met0\\input.mid",
+    "sha256": "70b25ef01302f68eb326a4312e73026c333ce089a6a9ae2dff01fef4f8de2ebf"
+  },
+  "engine": {
+    "name": "midi-import",
+    "library_version": "0.2.10"
+  },
+  "duration_seconds": 1.375,
+  "notes": [
+    {
+      "id": "n000000",
+      "pitch": 60,
+      "start": 0.1875,
+      "end": 1.25,
+      "velocity": 80,
+      "velocity_source": "source_midi",
+      "activation_score": null,
+      "confidence": null,
+      "track": 0,
+      "origin": "source_midi",
+      "program": 0
+    }
+  ],
+  "pedals": [
+    {
+      "time": 0.375,
+      "value": 127,
+      "track": 0
+    },
+    {
+      "time": 1.375,
+      "value": 0,
+      "track": 0
+    }
+  ],
+  "tempo": {
+    "status": "midi_encoding_only",
+    "bpm": null,
+    "source_map": [
+      {
+        "time": 0.0,
+        "bpm": 80.0
+      },
+      {
+        "time": 0.75,
+        "bpm": 120.0
+      }
+    ]
+  },
+  "meter": {
+    "status": "unknown",
+    "value": null
+  },
+  "warnings": [
+    "MIDI tempo metadata is not an audio tempo estimate; source MIDI accuracy is not independently verified"
+  ],
+  "preferences": {
+    "style": "neutral",
+    "preserve_original_idea": true
+  },
+  "time_grid": {
+    "version": "1",
+    "status": "user_confirmed",
+    "origin_seconds": 0.5,
+    "tempo_map": [
+      {
+        "beat": 0,
+        "bpm": 120
+      },
+      {
+        "beat": 5,
+        "bpm": 60
+      }
+    ],
+    "meter_map": [
+      {
+        "bar": 1,
+        "numerator": 4,
+        "denominator": 4
+      },
+      {
+        "bar": 3,
+        "numerator": 6,
+        "denominator": 8
+      }
+    ],
+    "pickup_quarters": 1
+  }
+}

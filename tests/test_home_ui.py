@@ -43,9 +43,12 @@ def registered(sample):
 
 def test_double_click_launcher_uses_hidden_python_without_powershell():
     launcher = Path(__file__).parents[1] / '启动钢琴创作助手.vbs'
-    text = launcher.read_text('utf-8')
+    payload = launcher.read_bytes()
+    assert payload.startswith(b'\xff\xfe')
+    text = payload.decode('utf-16')
     lowered = text.lower()
     assert 'pythonw.exe' in lowered
+    assert 'desktop-diagnostics' in lowered
     assert '-m piano_assistant review-ui' in lowered
     assert 'powershell' not in lowered and 'cmd.exe' not in lowered
 
@@ -72,6 +75,12 @@ def test_home_is_real_cold_start_drop_target_and_bilingual(tmp_path, monkeypatch
         assert home.language_choice.get() == 'English'
         assert 'not uploaded' in home.sample_status.get()
         assert 'Ready in the main environment' in home.backend_label.cget('text')
+        monkeypatch.setattr('piano_assistant.desktop_diagnostics.diagnose', lambda: {
+            'state': 'ready', 'app_version': 'test',
+            'backends': [{'id': 'basic-pitch', 'available': True}], 'checks': []})
+        home.check_installation()
+        assert 'Local installation ready' in home.installation_status.get()
+        assert 'manual replacement' in home.installation_status.get()
     finally:
         home.close()
 

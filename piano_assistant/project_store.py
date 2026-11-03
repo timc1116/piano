@@ -24,6 +24,8 @@ from .listening_review import apply_review, review_state
 from .review_marks import apply_marks, marks_state
 from .annotations import annotate
 from .time_grid import confirm_grid
+from .notation_voices import confirm_notation_voices
+from .fingering import confirm_fingerings
 
 
 SCHEMA = "piano-project-1"
@@ -186,7 +188,7 @@ def _load(db):
         _checked(midi, midi_digest, "MIDI " + ident)
         if (piece["version_id"] != ident or piece["parent_version"] != parent
                 or kind not in {"initial", "correction", "protection", "review", "marks",
-                                "candidate", "adoption", "annotation", "grid"}):
+                                "candidate", "adoption", "annotation", "grid", "notation", "fingering"}):
             raise ValueError("Invalid project version identity")
         versions[ident] = {"piece": piece, "midi": midi, "kind": kind, "piece_hash": digest, "midi_hash": midi_digest}
     if "original" not in versions or state[1] not in versions:
@@ -207,7 +209,7 @@ def _load(db):
                 raise ValueError("Invalid initial version")
         elif (piece["parent_version"] not in versions
               or version["kind"] not in {"correction", "protection", "review", "marks",
-                                         "candidate", "adoption", "annotation", "grid"}):
+                                         "candidate", "adoption", "annotation", "grid", "notation", "fingering"}):
             raise ValueError("Missing parent or invalid version kind")
     # Reconstruct stored corrections independently; do not accept arbitrary
     # replacement notes or changed locks even if the row hash was updated.
@@ -231,16 +233,25 @@ def _load(db):
                 expected = annotate(parent, piece.get('annotation', {}).get('plan'))
             elif kind == 'grid':
                 expected = confirm_grid(parent, piece.get('time_grid'))
+            elif kind == 'notation':
+                expected = confirm_notation_voices(parent, piece.get('notation_voices'))
+            elif kind == 'fingering':
+                expected = confirm_fingerings(parent, piece.get('fingerings'))
             elif kind == 'candidate':
                 from .candidates import apply_candidate
                 expected = apply_candidate(parent, piece.get('candidate', {}).get('plan'), check_subsets=False)
             elif kind == 'adoption':
-                from .candidate_adoption import apply_adoption
+                from .candidate_adoption import apply_adoption, apply_group_decision
                 candidate_id = piece.get('adoption', {}).get('plan', {}).get('candidate_version_id')
                 if candidate_id not in versions or versions[candidate_id]['kind'] != 'candidate':
                     raise ValueError('Adoption candidate is missing')
-                expected = apply_adoption(parent, versions[candidate_id]['piece'],
-                                          piece.get('adoption', {}).get('plan'))
+                adoption_plan = piece.get('adoption', {}).get('plan')
+                if adoption_plan.get('kind') == 'candidate_group_decision':
+                    expected = apply_group_decision(
+                        parent, versions[candidate_id]['piece'], adoption_plan)
+                else:
+                    expected = apply_adoption(
+                        parent, versions[candidate_id]['piece'], adoption_plan)
             else:
                 expected = apply_correction(parent, piece.get('correction', {}).get('plan'))
             if expected != piece:
@@ -250,17 +261,19 @@ def _load(db):
     if len(history) != state[2] + 1 or not history or history[0] != (0, "initialize", None, "original"):
         raise ValueError("Invalid project history")
     for i, event in enumerate(history[1:], 1):
-        if event[0] != i or event[1] not in {"correct", "protect", "review", "marks", "annotate", "grid", "restore", "generate", "adopt", "feedback"} or event[2] != history[i-1][3] or event[3] not in versions:
+        if event[0] != i or event[1] not in {"correct", "protect", "review", "marks", "annotate", "grid", "notation", "fingering", "restore", "generate", "adopt", "feedback", "adopt_groups", "reject_groups"} or event[2] != history[i-1][3] or event[3] not in versions:
             raise ValueError("Broken project history")
         if versions[event[3]]['kind'] == 'candidate':
             raise ValueError('Unadopted candidate cannot be a working version')
-        if event[1] in ('generate', 'feedback'):
+        if event[1] in ('generate', 'feedback', 'reject_groups'):
             if event[2] != event[3]:
                 raise ValueError('Generation/feedback cannot move the working head')
         elif event[1] != 'restore':
             kind = {'correct': 'correction', 'protect': 'protection', 'review': 'review',
                     'marks': 'marks', 'annotate': 'annotation', 'grid': 'grid',
-                    'adopt': 'adoption'}[event[1]]
+                    'notation': 'notation',
+                    'fingering': 'fingering',
+                    'adopt': 'adoption', 'adopt_groups': 'adoption'}[event[1]]
             if versions[event[3]]['kind'] != kind or versions[event[3]]['piece']['parent_version'] != event[2]:
                 raise ValueError('History operation does not match version ancestry')
     if history[-1][3] != state[1]:
@@ -268,6 +281,7 @@ def _load(db):
     from .candidate_store import verify_batches
     verify_batches(db, versions, history)
     _verify_candidate_feedback(db, versions, history)
+    _verify_candidate_group_decisions(db, versions, history)
     return state, assets, versions, history
 
 
@@ -332,6 +346,16 @@ def confirm_grid_project(path, config, expected_revision):
     return _apply_project(path, config, expected_revision, 'grid', 'grid', confirm_grid)
 
 
+def confirm_notation_voices_project(path, config, expected_revision):
+    return _apply_project(path, config, expected_revision, 'notation', 'notation',
+                          confirm_notation_voices)
+
+
+def confirm_fingerings_project(path, config, expected_revision):
+    return _apply_project(path, config, expected_revision, 'fingering', 'fingering',
+                          confirm_fingerings)
+
+
 def adopt_candidate(path, candidate_id, expected_revision):
     """Adopt one whole candidate as a new version; never alias history restore."""
     from .candidate_adoption import adoption_plan, apply_adoption
@@ -340,6 +364,9 @@ def adopt_candidate(path, candidate_id, expected_revision):
         _expect(state, expected_revision)
         if candidate_id not in versions or versions[candidate_id]['kind'] != 'candidate':
             raise ValueError('Unknown candidate version')
+        if any(row['candidate_version_id'] == candidate_id
+               for row in _candidate_group_decision_records(db)):
+            raise ValueError('Candidate dependency groups already have a final decision')
         parent = versions[state[1]]['piece']
         candidate = versions[candidate_id]['piece']
         if candidate['parent_version'] != state[1]:
@@ -353,6 +380,53 @@ def adopt_candidate(path, candidate_id, expected_revision):
         return {'head': updated['version_id'], 'revision': state[2] + 1,
                 'candidate_version_id': candidate_id,
                 'comparison': compare(parent, updated)}
+
+
+def decide_candidate_groups(path, candidate_id, accepted_group_ids, expected_revision):
+    """Atomically decide every dependency group and apply accepted groups together."""
+    from .candidate_adoption import (apply_group_decision, group_decision_plan,
+                                     group_decision_record)
+    with _connection(path, write=True) as db:
+        state, _, versions, _ = _load(db)
+        _expect(state, expected_revision)
+        if candidate_id not in versions or versions[candidate_id]['kind'] != 'candidate':
+            raise ValueError('Unknown candidate version')
+        if any(row['candidate_version_id'] == candidate_id
+               for row in _candidate_group_decision_records(db)):
+            raise ValueError('Candidate dependency groups have already been decided')
+        if any(version['kind'] == 'adoption'
+               and version['piece'].get('adoption', {}).get('plan', {}).get(
+                   'candidate_version_id') == candidate_id
+               for version in versions.values()):
+            raise ValueError('Candidate has already been adopted')
+        parent = versions[state[1]]['piece']
+        candidate = versions[candidate_id]['piece']
+        if candidate['parent_version'] != state[1]:
+            raise ValueError('Candidate parent is not the current working version')
+        plan = group_decision_plan(parent, candidate, accepted_group_ids)
+        updated = apply_group_decision(parent, candidate, plan)
+        midi = _render_midi(updated) if updated is not None else None
+        if updated is not None and updated['version_id'] in versions:
+            raise ValueError('Candidate dependency groups have already been adopted')
+        revision = state[2] + 1
+        record = group_decision_record(
+            candidate, plan, revision,
+            updated['version_id'] if updated is not None else None)
+        db.execute('CREATE TABLE IF NOT EXISTS candidate_group_decisions '
+                   '(id TEXT PRIMARY KEY, record BLOB NOT NULL, sha256 TEXT NOT NULL)')
+        data = _json(record).encode('utf-8')
+        db.execute('INSERT INTO candidate_group_decisions VALUES (?, ?, ?)',
+                   (record['id'], data, _hash(data)))
+        if updated is None:
+            _move_head(db, state, state[1], 'reject_groups')
+        else:
+            _insert_version(db, updated, midi, 'adoption')
+            _move_head(db, state, updated['version_id'], 'adopt_groups')
+        return {
+            'head': state[1] if updated is None else updated['version_id'],
+            'revision': revision, 'decision': record,
+            'comparison': compare(parent, updated) if updated is not None else compare(parent, parent),
+        }
 
 
 def save_candidate_feedback(path, candidate_id, verdict, comment, interval, expected_revision):
@@ -380,6 +454,15 @@ def list_candidate_feedback(path, candidate_id=None):
     with _connection(path) as db:
         _state, _assets, versions, history = _load(db)
         records = _candidate_feedback_records(db)
+        if candidate_id is not None:
+            records = [row for row in records if row['candidate_version_id'] == candidate_id]
+        return records
+
+
+def list_candidate_group_decisions(path, candidate_id=None):
+    with _connection(path) as db:
+        _load(db)
+        records = _candidate_group_decision_records(db)
         if candidate_id is not None:
             records = [row for row in records if row['candidate_version_id'] == candidate_id]
         return records
@@ -415,6 +498,54 @@ def _verify_candidate_feedback(db, versions, history):
         revisions.add(revision)
     if revisions != {event[0] for event in history if event[1] == 'feedback'}:
         raise ValueError('Missing candidate feedback history')
+
+
+def _candidate_group_decision_records(db):
+    if not db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='candidate_group_decisions'").fetchone():
+        return []
+    records = []
+    for ident, data, fingerprint in db.execute(
+            'SELECT id, record, sha256 FROM candidate_group_decisions ORDER BY rowid'):
+        record = json.loads(_checked(data, fingerprint, 'candidate group decision'))
+        if record.get('id') != ident:
+            raise ValueError('Candidate group decision ID mismatch')
+        records.append(record)
+    return records
+
+
+def _verify_candidate_group_decisions(db, versions, history):
+    from .candidate_adoption import apply_group_decision, validate_group_decision_record
+    revisions, candidates = set(), set()
+    for record in _candidate_group_decision_records(db):
+        candidate_id = record.get('candidate_version_id')
+        parent_id = record.get('candidate_parent_version')
+        if (candidate_id not in versions or versions[candidate_id]['kind'] != 'candidate'
+                or parent_id not in versions or versions[parent_id]['kind'] == 'candidate'):
+            raise ValueError('Candidate group decision references a missing version')
+        if candidate_id in candidates:
+            raise ValueError('Duplicate final candidate group decision')
+        parent, candidate = versions[parent_id]['piece'], versions[candidate_id]['piece']
+        validate_group_decision_record(record, parent, candidate)
+        expected = apply_group_decision(parent, candidate, record['plan'])
+        revision = record['revision']
+        result_id = record['result_version_id']
+        event = (revision, 'reject_groups', parent_id, parent_id)
+        if expected is not None:
+            if (result_id not in versions or versions[result_id]['kind'] != 'adoption'
+                    or versions[result_id]['piece'] != expected
+                    or versions[result_id]['midi'] != _render_midi(expected)):
+                raise ValueError('Group adoption result does not match its decision')
+            event = (revision, 'adopt_groups', parent_id, result_id)
+        elif result_id is not None:
+            raise ValueError('Rejected candidate groups cannot name a result version')
+        if revision in revisions or revision >= len(history) or history[revision] != event:
+            raise ValueError('Candidate group decision does not match project history')
+        revisions.add(revision)
+        candidates.add(candidate_id)
+    if revisions != {event[0] for event in history
+                     if event[1] in ('adopt_groups', 'reject_groups')}:
+        raise ValueError('Missing candidate group decision history')
 
 
 def _apply_project(path, plan, expected_revision, kind, action, operation):
@@ -474,3 +605,15 @@ def export_version(path, output, version_id=None):
     (output / "piece.json").write_text(_json(version["piece"]) + "\n", encoding="utf-8")
     (output / "version.mid").write_bytes(version["midi"])
     return {"output": str(output.resolve()), "version_id": ident}
+
+
+def export_musicxml_version(path, output, version_id=None):
+    """Export one archived version without changing project state or history."""
+    with _connection(path) as db:
+        state, _, versions, _ = _load(db)
+        ident = state[1] if version_id is None else version_id
+        if ident not in versions:
+            raise ValueError("Unknown project version")
+        piece = versions[ident]["piece"]
+    from .musicxml_io import export_musicxml
+    return export_musicxml(piece, output)

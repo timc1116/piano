@@ -4,10 +4,15 @@ from pathlib import Path
 import re
 import tkinter as tk
 
-SETTINGS = Path(__file__).resolve().parent.parent / '.cache' / 'review-ui.json'
+from .windows_data import data_path
+
+SETTINGS = data_path('.cache/review-ui.json')
 MELODY_INTENT = '优先修整旋律线及对应伴奏。先识别可辨认的核心动机、特征节奏和乐句落点，结合曲风判断疑似犹豫、衔接生硬、拖沓或仓促、未妥善解决的张力；区分有意留白、rubato、切分与非预期停顿。允许有依据地调整旋律音高、起止、增删音，并协调伴奏的节奏、音区、疏密和和声，保留动机身份及有效表达，难度接近原版。给出具体音符与秒数、判断的不确定性及预期听感；原版合适时保留，不为流畅而机械量化或填满空隙。'
 LABELS = {'中文': 'zh', 'English': 'en'}
 EN = {
+    '载入弦乐乐句计划': 'Load string phrase plan',
+    '高潮多乐器编配': 'Climax arrangement',
+    '正在取消后台编配；结束后可关闭窗口。': 'Canceling background arrangement; close the window after it finishes.',
     '钢琴创作助手 · 录音核对': 'Piano Assistant · Recording Review',
     '录音核对与校正': 'Recording Review & Correction',
     '本地素材导入 · 拖放文件': 'Local sample import · Drop a file',
@@ -32,7 +37,12 @@ EN = {
     '已在本机登记 %s：%s · 未转录、未上传':
         'Registered %s locally: %s · not transcribed or uploaded',
     '查看版本': 'Version', '刷新工作版本': 'Refresh', '恢复此历史版本': 'Restore version',
-    '导出此版本': 'Export version', '试听选区（秒）': 'Listen to selection (seconds)',
+    '导出此版本': 'Export version', '导出 MusicXML': 'Export MusicXML',
+    '导出 MusicXML（不会补猜未知拍号、手别或声部）':
+        'Export MusicXML (unknown meter, hands, or voices will not be guessed)',
+    'MusicXML 乐谱': 'MusicXML score',
+    '已导出并往返核验 MusicXML：': 'Exported and roundtrip-verified MusicXML: ',
+    '试听选区（秒）': 'Listen to selection (seconds)',
     '从': 'From', '到': 'To', '显示选区音符': 'Show notes', '全段': 'Full piece',
     '听原手机录音': 'Original audio', '听钢琴 MIDI': 'Piano MIDI', '停止': 'Stop',
     '循环当前片段': 'Loop selection', 'A：听候选基准': 'A: Baseline', 'B：听所选候选': 'B: Candidate',
@@ -43,6 +53,19 @@ EN = {
     '试听结论': 'Listening verdict', '喜欢并保留': 'Keep', '需要改进': 'Needs changes',
     '不采用': 'Reject', '保存具体试听反馈': 'Save feedback',
     '用反馈准备下一批': 'Prepare next batch', '采用整个候选': 'Adopt whole candidate',
+    '选择要完整接受的依赖组；未选组将明确拒绝：':
+        'Select complete dependency groups to accept; unselected groups will be rejected:',
+    '原子提交分组决定': 'Commit group decisions atomically',
+    '接受完整组：': 'Accept complete groups: ', '拒绝完整组：': 'Reject complete groups: ',
+    '无': 'None', '已提交分组决定：': 'Saved group decisions:',
+    '将重新校验候选父版、当前修订、全部依赖组、范围、锁、路由和 MIDI。决定提交后不可从同一候选再补选；继续？':
+        'The candidate parent, current revision, all dependency groups, range, locks, routing, and MIDI will be revalidated. This candidate cannot be supplemented after the decision is committed. Continue?',
+    '已原子采用所选完整依赖组；拒绝组、候选、父版、反馈和历史均保留。':
+        'Accepted the selected complete dependency groups atomically; rejected groups, candidate, parent, feedback, and history remain preserved.',
+    '已明确拒绝候选的全部依赖组；工作版本未改变，决定和历史已保留。':
+        'Rejected every candidate dependency group; the working version is unchanged and the decision and history are preserved.',
+    '此候选的分组决定已经提交，不能补选或改选':
+        'This candidate already has a final group decision; groups cannot be added or changed.',
     '选择一个候选试听后，可保存具体反馈或采用整个候选。':
         'Select and listen to a candidate, then save concrete feedback or adopt the whole candidate.',
     '尚未保存此候选的试听反馈。反馈会绑定候选、基准和当前选区。':
@@ -55,7 +78,9 @@ EN = {
     '建议回听的位置（不会自动改音）': 'Review suggestions (no auto-edits)',
     '标记问题 · 仅记录疑点，不代表修正或核对完成': 'Flag an issue · A note for review, not a correction or completed review',
     '点击音符或拖框选片段，再描述问题。': 'Click a note or drag a region, then describe the issue.',
-    '保存问题标记': 'Save issue', '精细校正': 'Note correction', '编辑权限与锁': 'Edit range & locks',
+    '保存问题标记': 'Save issue', '标记已解决': 'Mark resolved',
+    '重新打开标记': 'Reopen issue', '删除问题标记': 'Delete issue',
+    '精细校正': 'Note correction', '编辑权限与锁': 'Edit range & locks',
     '全曲核对声明': 'Whole-piece review', 'AI 生成': 'AI generation',
     '代理（直连留空）': 'Proxy (optional)', '生成三个候选': 'Generate 3 candidates', '取消生成': 'Cancel',
     '使用已登录 ChatGPT 套餐 / gpt-6.1-sol；发送音符、分析和要求，原录音不上传。':
@@ -84,7 +109,7 @@ EN = {
     '用户已声明全曲核对': 'Full review confirmed', '未核对': 'Not reviewed',
     '待试听候选（未采用）': 'Candidate (not adopted)', '当前工作版': 'Working version', '历史只读版': 'Read-only history',
     '%s | %s | %s | %d 个音符 | %.3f 秒': '%s | %s | %s | %d notes | %.3f s',
-    '待重新定位': 'Relocate', '疑点': 'Issue',
+    '待重新定位': 'Relocate', '疑点': 'Issue', '待处理': 'Open', '已解决': 'Resolved',
     '旧标记位置已失效；请选择新位置重新记录': 'Old locations are stale; select a new location to record an issue.',
     '已保存 %d 个问题标记': '%d saved issues',
     '已保存：%s；选区 %s；允许 %s；单音锁 %d；片段锁 %d。': 'Saved: %s; selection %s; allowed %s; note locks %d; region locks %d.',
@@ -99,6 +124,20 @@ EN = {
     '请先在音符图上点选或框选问题位置': 'Select the issue location on the piano roll first.',
     '请描述这个位置的问题，例如“这里似乎漏了一个低音”': 'Describe the issue, e.g. “A bass note seems missing here.”',
     '已保存问题位置和描述；音符、编辑权限与全曲核对状态不变。': 'Issue saved. Notes, permissions and whole-piece review status are unchanged.',
+    '请先从下拉框选择一个问题标记': 'Select an issue from the list first.',
+    '所选问题标记已不在当前版本；请重新选择':
+        'The selected issue is no longer in the current version; select it again.',
+    '此标记的音符位置已失效；请切换历史版本查看，或在当前版本重新定位':
+        'This issue location is stale. View its historical version or relocate it in the current version.',
+    '更新问题标记状态': 'update issue status',
+    '该标记已是所选状态，没有创建空版本。':
+        'The issue already has that status; no empty version was created.',
+    '问题标记已设为“%s”；音符、编辑权限与全曲核对状态不变。':
+        'Issue marked “%s”. Notes, permissions, and whole-piece review state are unchanged.',
+    '删除这条问题标记？新版本不再显示它，旧历史版本仍保留。':
+        'Delete this issue? It will disappear from the new version but remain in historical versions.',
+    '问题标记已从新工作版本删除；旧历史版本仍保留。':
+        'The issue was deleted from the new working version; historical versions retain it.',
     '此标记属于音符变化前的版本，请切换历史版本查看；当前需重新定位：': 'This mark belongs to an earlier version. View it in history or relocate it: ',
     '已停止播放': 'Playback stopped', '正在播放所查看版本的统一钢琴 MIDI': 'Playing piano MIDI for the viewed version',
     '正在解码托管的原手机录音…': 'Decoding the saved original recording…',
@@ -393,6 +432,17 @@ EN.update({
     '账号操作失败：': 'Account action failed: ',
     '【未保存草稿】下方分析和原始报告仍对应保存版本；草稿尚未参与重新分析。\n\n':
         '[Unsaved draft] The analysis and raw report below still describe the saved version; the draft has not been reanalyzed.\n\n',
+})
+EN.update({
+    '本机安装与更新状态': 'Local installation and update status',
+    '检查本机安装': 'Check local installation',
+    '尚未在界面内检查本机安装；启动器已执行离线启动检查。不会在线检查更新。':
+        'The launcher completed its offline startup check. No online update check is performed.',
+    '本机安装完整 · 版本 %s · 可用转录：%s。启动与检查均未联网；程序更新只通过手动替换完整发布包。':
+        'Local installation ready · version %s · transcription: %s. Startup and checks were offline; application updates require manual replacement with a complete release bundle.',
+    '需要修复：%s。请关闭程序并双击“诊断钢琴创作助手.vbs”，再运行安装或修复入口。':
+        'Repair required: %s. Close the application, run the diagnostics entry, then use Install or Repair.',
+    '无': 'none',
 })
 TOKEN = re.compile(r'%[-+0-9.]*[sdf]')
 

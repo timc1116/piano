@@ -1,0 +1,145 @@
+{
+  "schema": "climax-component-audit-1",
+  "checked_on": "2026-11-01",
+  "scope": "New climax feature; not a complete product dependency or legal audit",
+  "new_packages_installed": [],
+  "new_models_downloaded": [],
+  "commercial_distribution_approved": false,
+  "components": [
+    {
+      "name": "relationship_phrase_search_RP1_1",
+      "kind": "isolated whole-phrase composition prototype; not the default generator",
+      "version": "relationship-phrase-plan-1 / RP1.1",
+      "source": "piano_assistant/relationship_phrase.py; relationship_experiment.py; scripts/prepare_relationship_development.py; scripts/verify_relationship_experiment.py",
+      "code_origin": "new project code; no textbook code, score, melody or recording copied",
+      "weights": "none; no learned model inference or training",
+      "training_data": "none",
+      "retrieval_material": "motive references from the same user-authorized piano source",
+      "evaluation_data": "unnamed, C269, D404: existing authorized private local development works; not redistributable assets; zero held-out works",
+      "reference_use": "Belkin composition/orchestration methods studied as principles only; research copies excluded from product; no third-party musical material used in generation",
+      "audio_assets": "unchanged local FluidSynth 2.6.1 / GeneralUser GS 2.0.3; separate existing license gates remain",
+      "license": "project policy; no new third-party code or model rights claimed",
+      "distribution_status": "no distributable build, release, upload or commercial legal guarantee"
+    },
+    {
+      "name": "self_retrieval_countermelody_experiment_1",
+      "kind": "opt-in project experiment; not promoted to default",
+      "version": "self-retrieval-plan-1 / evaluation AE1.1",
+      "source": "piano_assistant/arrangement_analysis.py; arrangement_planner.py; arrangement_generation.py; arrangement_evaluation.py",
+      "code_origin": "new project code, no research implementation copied",
+      "weights": "none",
+      "training_data": "none",
+      "retrieval_material": "same input user's piano only; no external phrase corpus",
+      "evaluation_data": "four previously authorized local development works; zero claimed unseen holdouts; excluded from distributable build",
+      "license": "project policy; private evaluation authority is not a redistribution license",
+      "distribution_status": "no release build; unchanged SoundFont/native-binary licensing gates below"
+    },
+    {
+      "name": "source_motive_editorial_countermelody_v1",
+      "kind": "project code and single-piece editorial score",
+      "version": "climax-countermelody-plan-1",
+      "source": "piano_assistant/climax_countermelody.py; scripts/build_climax_countermelody.py",
+      "code_origin": "new project implementation; no research repository code or compositions copied",
+      "weights": "none",
+      "training_data": "none",
+      "musical_source": "existing authorized private evaluation piano; motif references in source-bound plan, not a distribution grant",
+      "audio_assets": "existing GeneralUser GS bank0/program40; no newly acquired sample assets",
+      "license": "project ownership/licensing policy applies; existing SoundFont and synthesizer distribution restrictions below remain"
+    },
+    {
+      "name": "context_role_rules_v1",
+      "kind": "project code",
+      "version": "piano-climax-1",
+      "source": "piano_assistant/climax*.py",
+      "code_origin": "new implementation in this project; no research repository code copied",
+      "weights": "none",
+      "training_data": "none",
+      "license": "project ownership/licensing policy applies; no new third-party model rights asserted"
+    },
+    {
+      "name": "pretty_midi", "version": "0.2.10", "kind": "existing dependency",
+      "source": "https://github.com/craffel/pretty-midi/tree/0.2.10",
+      "license": "MIT", "license_source": "https://github.com/craffel/pretty-midi/blob/main/LICENSE.txt",
+      "use": "analysis and source note consistency only; raw tempo/CC preservation uses mido",
+      "required_notices": "retain copyright and MIT license with redistribution"
+    },
+    {
+      "name": "mido", "version": "1.3.3", "kind": "existing dependency",
+      "source": "https://github.com/mido/mido/tree/1.3.3",
+      "license": "MIT", "notice_local": ".venv/Lib/site-packages/mido-1.3.3.dist-info/LICENSE",
+      "required_notices": "Copyright (c) Ole Martin Bjørndalen; retain full MIT license"
+    },
+    {
+      "name": "numpy", "version": "1.26.4", "kind": "existing dependency",
+      "source": "https://github.com/numpy/numpy/tree/v1.26.4", "license": "BSD-3-Clause plus bundled library notices",
+      "notice_local": ".venv/Lib/site-packages/numpy-1.26.4.dist-info/LICENSE.txt",
+      "required_notices": "preserve complete installed license including OpenBLAS/LAPACK and runtime notices; do not flatten into one BSD statement"
+    },
+    {
+      "name": "soundfile", "version": "0.12.1", "kind": "existing dependency",
+      "source": "https://github.com/bastibe/python-soundfile/tree/0.12.1", "license": "BSD-3-Clause wrapper",
+      "notice_local": ".venv/Lib/site-packages/soundfile-0.12.1.dist-info/LICENSE",
+      "required_notices": "Copyright (c) 2013 Bastian Bechtold and full BSD terms; libsndfile separate"
+    },
+    {
+      "name": "libsndfile", "version": "1.2.0", "kind": "existing native runtime",
+      "source": "https://github.com/libsndfile/libsndfile/tree/1.2.0", "license": "LGPL-2.1 license text; inspect corresponding build and dependent codecs before distribution",
+      "notice_local": ".venv/Lib/site-packages/_soundfile_data/COPYING",
+      "distribution_status": "not newly packaged; binary/source compliance remains a separate release gate"
+    },
+    {
+      "name": "imageio-ffmpeg", "version": "0.5.1", "kind": "existing wrapper",
+      "source": "https://github.com/imageio/imageio-ffmpeg/tree/v0.5.1", "license": "BSD-2-Clause",
+      "notice_local": ".venv/Lib/site-packages/imageio_ffmpeg-0.5.1.dist-info/LICENSE",
+      "required_notices": "Copyright (c) 2019 imageio and full BSD terms; not a license for bundled FFmpeg"
+    },
+    {
+      "name": "FFmpeg bundled Windows executable", "version": "4.2.2", "kind": "existing native binary",
+      "source": "existing imageio-ffmpeg distribution; binary build provenance must be completed before redistribution",
+      "binary_local": ".venv/Lib/site-packages/imageio_ffmpeg/binaries/ffmpeg-win64-v4.2.2.exe",
+      "source_reference": "https://ffmpeg.org/legal.html",
+      "license_evidence": "ffmpeg -version prints --enable-gpl --enable-version3 (also many optional codecs)",
+      "distribution_status": "local use only for this feature; GPL/version3 binary obligations not covered by wrapper BSD; no new distributable build produced"
+    },
+    {
+      "name": "FluidSynth", "version": "2.6.1", "kind": "optional existing external synthesizer",
+      "source": "https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.1/fluidsynth-v2.6.1-win10-x64-cpp11.zip",
+      "license": "LGPL-2.1", "license_source": "https://github.com/FluidSynth/fluidsynth/blob/v2.6.1/LICENSE",
+      "archive_sha256": "fab7a2e4b85675b66970f97a39bbc239729c5e0f237198b5922a6a73cbc8677c",
+      "executable_sha256": "557b9e98d860a6df6a927e58f6cc274d6451a046da780a1011810d9d00db133d",
+      "integration": "external process only, no copied source or linked library",
+      "required_notices": "retain license/copyright and fulfill applicable source, relinking and dependency obligations if distributing; SF2 separately licensed",
+      "distribution_status": "not packaged by this feature; user-configurable executable"
+    },
+    {
+      "name": "GeneralUser GS", "version": "2.0.3 / License 2.0", "kind": "optional existing SoundFont/sample asset",
+      "source": "https://raw.githubusercontent.com/mrbumpy409/GeneralUser-GS/684543d5e5efaef08d02be50dcda8d552478fa60/GeneralUser-GS.sf2",
+      "sha256": "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe",
+      "notice_local": "work/emotion-feasibility/render-tools/GeneralUser-LICENSE.txt",
+      "license": "custom GeneralUser license; permits music/software use but explicitly cannot establish every sample origin",
+      "required_notices": "preserve complete GeneralUser license, sample-origin uncertainty and Chris Collins attribution; do not omit the uncertainty paragraph",
+      "distribution_status": "excluded from this feature's distributable assets; local preview only pending independent commercial review"
+    },
+    {
+      "name": "Query-and-reArrange", "kind": "evaluated, not integrated",
+      "source": "https://github.com/zhaojw1998/Query-and-reArrange", "commit": "fdc52cbed5768b96d6c8b93e00a40e7cdfc5399b",
+      "code_license": "MIT", "weights_license": "not independently established", "data_license": "POP909 / Slakh2100 / Music21 chorales / MusicNet not audited here",
+      "checkpoint": "checkpoints/Q&A_epoch_029.pt", "checkpoint_size": 75353038,
+      "checkpoint_git_blob": "63d86414c930ed79ee2422be289a2700eb95f62f",
+      "author_example_run": false, "included_in_product": false
+    },
+    {
+      "name": "AccoMontage", "kind": "evaluated, not integrated",
+      "source": "https://github.com/zhaojw1998/AccoMontage", "commit": "9630afe08eb2e90b0b94fcf97154d9385fda5e4c",
+      "code_license": "MIT", "weights_license": "not independently established", "data_license": "external POP909/phrase material not independently audited",
+      "author_example_run": false, "included_in_product": false
+    },
+    {
+      "name": "unnamed local evaluation piano", "kind": "user evaluation data",
+      "source": "work/cross-work-value-F3-B/transcription/unnamed",
+      "source_midi_sha256": "900d7136fc3a117fcfb9fc2bebf3b1787c88e696f3115d4a7d907116cd9a2922",
+      "permission": "user previously confirmed own performance or right to private evaluation; not a distribution license",
+      "training_use": false, "upload": false, "included_in_product": false
+    }
+  ]
+}

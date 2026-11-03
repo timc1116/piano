@@ -1,18 +1,28 @@
 # 钢琴创作助手
 
-English documentation: **[User Guide](USER_GUIDE.md)**
+**中文** | **[English](README_EN.md)**
+
+英文文档：**[简洁功能清单](FEATURES.md)** · **[使用指南](USER_GUIDE.md)**
+
+高潮编配当前待听验：**R1 单弦乐乐句修复**。用户未确认候选和声，仅授权约33秒顶点试听；保留原钢琴，提供同音源 A/B/C/D 对照、实际输入计划及可回读MIDI。[本轮修改、试听与限制](docs/CLIMAX_REPAIR_R1.md)。未验收前不扩展其他乐器。
+
+2026-11-01 新增 **高潮多乐器编配 V1 本地规则原型**：原录音核对窗口的新页支持选高潮范围、独立添轨、原卷帘编辑、静音/音量、撤销/保留旧版本、多轨 MIDI 回读和响度匹配 A/B。不是成熟 AI 编配，音乐听验及商业分发仍待完成。[使用、选型、许可与验证](docs/CLIMAX_V1.md)。
+
+English documentation: **[README](README_EN.md)** · **[Feature List](FEATURES.md)** · **[User Guide](USER_GUIDE.md)**
 
 中文文档：**[使用指南](使用指南.md)**
 
 本地分析钢琴创意，保留音符来源、不确定性和作品版本。默认保持风格中性，根据录音判断。
 
-当前包版本为 **0.5.0，v0.6 开发中**：音频 → 可选 Basic Pitch / Transkun → 音符/MIDI → 乐理候选、质量核对提示与 Agent 评论上下文；支持按音符 ID 修改和版本比较。它还不是完整的自动作曲评论系统，复杂钢琴转录也尚未达到可直接信赖的程度。
+当前包版本为 **0.6.0rc1（发布候选）**：Windows 桌面已打通音频导入、可选 Basic Pitch / Transkun 转录、音符校正与保护、分析、AI 三候选、A/B 试听、反馈再生成、整版或依赖组采用、历史恢复、MIDI 与 MusicXML 导出。复杂钢琴转录仍须人工核对；发布候选不等于清洁机验收通过。
 
 v0.6阶段3-A/B/C已有本地项目归档、音符纠错、范围与片段锁、独立核对状态及Windows桌面试听入口。原录音/初始JSON/MIDI保留原始字节；用户听辨、真实AI候选和产品验收尚未完成。详见[项目保存契约](docs/v0.6/PROJECT_STORE_CONTRACT.md)及[核对与试听说明](docs/v0.6/LISTENING_REVIEW_CONTRACT.md)。
 
-普通用户直接双击项目根目录的 `启动钢琴创作助手.vbs`。首页可以打开已有 `.piano`，也可以拖入或选择 M4A、MP3、WAV 录音，选择本机实际可用的 Basic Pitch / Transkun，后台转录并创建项目；成功后自动进入核对窗口。界面有进度、取消和错误状态，失败或取消不会留下可打开的半成品项目。
+普通用户直接双击项目根目录的 `启动钢琴创作助手.vbs`。启动器先做纯本机安装检查，再隐藏命令窗口打开应用；不会联网、加载模型、刷新账号或检查在线更新。首页可以打开已有 `.piano`，也可以拖入或选择 M4A、MP3、WAV 录音，选择本机实际可用的 Basic Pitch / Transkun，后台转录并创建项目；成功后自动进入核对窗口。界面有进度、取消和错误状态，失败或取消不会留下可打开的半成品项目。
 
-项目窗口的“ChatGPT 账号”页签可查看套餐登录状态、登录/重新授权、退出和检查可用模型；“分析与报告”页签可直接查看分为计算结果、候选、不确定性、人工确认的摘要及完整原始报告。账号动作和长任务在后台运行；查看报告或管理账号不会清除未保存音符草稿。模型检查不调用模型，不发送作品或测试提示。候选说明页可保存具体试听反馈、用反馈准备下一批或采用整个候选；采用是独立原子事务，不是历史恢复。
+首次安装或环境损坏时双击 `安装或修复钢琴创作助手.vbs`。它会先明确说明需要下载Python依赖并取得确认，只修改本目录的`.venv`，不读取作品、不登录账号，也不更新程序代码。`诊断钢琴创作助手.vbs`可随时生成并打开中英双语离线报告；首页也有“检查本机安装”。程序更新只通过人工取得并替换完整发布包，没有后台更新器或静默下载。
+
+项目窗口的“ChatGPT 账号”页签可查看套餐登录状态、登录/重新授权、退出和检查可用模型；“分析与报告”页签可直接查看分为计算结果、候选、不确定性、人工确认的摘要及完整原始报告。账号动作和长任务在后台运行；查看报告或管理账号不会清除未保存音符草稿。模型检查不调用模型，不发送作品或测试提示。候选说明页可保存具体试听反馈、用反馈准备下一批、采用整个候选，或对每个完整依赖组作接受／拒绝决定；采用是独立原子事务，不是历史恢复。问题标记可设为已解决、重新打开或删除，并以新项目版本原子保存；旧历史仍保留。
 
 以下命令仅供开发和故障排查；普通使用不需要打开 PowerShell：
 
@@ -81,13 +91,19 @@ Transkun 使用独立 `.venv-transkun` / Python 3.11.13 / PyTorch 2.5.1 CPU，�
 
 已验证环境：Windows、CPython 3.9.7、CPU ONNX；Transkun 已隔离到 Python 3.11.13。Python 3.9 是当前机器的既有环境，不是长期部署版本建议；其他系统/版本尚未验证。music21 9.1 无法安装到当前 Python，因此基线使用 8.3.0。
 
+普通用户双击 `安装或修复钢琴创作助手.vbs`；下面命令仅供开发与故障排查：
+
 ```powershell
 ./scripts/install.ps1
 # 若系统代理被错误识别为 HTTPS 代理，可显式传入实际 HTTP 代理地址：
 ./scripts/install.ps1 -Proxy 'http://你的代理地址:端口'
 ```
 
-安装脚本只使用项目虚拟环境，不更改系统代理配置。若旧 pip 在升级前报 `check_hostname requires server_hostname`，使用 `-Proxy` 显式指定 HTTP CONNECT 代理。首次安装下载依赖，之后分析可离线进行。`requirements.txt` 固定直接依赖；同环境完整快照为 `requirements-windows-py39.lock.txt`。
+安装脚本只使用项目虚拟环境，不更改系统代理配置。若旧 pip 在升级前报 `check_hostname requires server_hostname`，使用 `-Proxy` 显式指定 HTTP CONNECT 代理。首次安装下载依赖，之后分析可离线进行。`requirements.txt` 固定运行时直接依赖；运行时完整快照为 `requirements-windows-py39.lock.txt`。测试工具单独位于`requirements-dev.txt`，不会随普通用户安装。
+
+Windows 发布入口要求官方 Windows x86-64 CPython 3.9，并会实际核对版本、64 位和 CPython 实现；缺失时只给出指引，不会自动下载 Python。发布入口把项目、素材、加密凭据和缓存放在 `%LOCALAPPDATA%\PianoAssistant`。更新时旧发布目录内的数据只会复制并校验，旧副本不会删除；不同项目/素材/凭据绝不覆盖。双击`卸载或清理钢琴创作助手.vbs`可查看卸载路径，或分别清缓存、清除凭据；它不会删除项目或导入素材。删除程序目录默认保留独立数据根。完整规则见 `docs/v0.6/WINDOWS_DATA_MIGRATION_CONTRACT.md`。
+
+维护者可运行`scripts/build-windows-release.ps1`生成白名单Windows源码引导包。包内含启动、诊断、安装修复、卸载清理四个双击入口、应用源码、依赖清单和用户指南，不含`.venv`、模型、凭据、`work/`素材/项目、缓存或Git历史；发布契约见[Windows启动与发布契约](docs/v0.6/WINDOWS_RELEASE_CONTRACT.md)。
 
 ## 输出文件
 
@@ -191,6 +207,10 @@ v0.6 阶段3-B：`revise` 计划现在必须包含当前 `source_reference(piece
 
 所有 MIDI 导出均预检同轨同音重叠和过短音符。无法安全导出时，`analyze` 保留 JSON 与分析，状态为 `analysis_only`、`midi.state=unavailable`，并报告原因；不能作为可试听候选。`correct/revise/project-*` 编辑保存须能安全导出，否则拒绝。不会自动截短音符。
 
+MusicXML N1-B 支持确认 tempo/meter 变化、跨小节 ties，以及通过 `confirm-notation-voices` / `project-confirm-notation-voices` 明确保存的多音乐声部；逐音手别、精确记谱位置和无CC64仍是硬前提，未知信息不会补猜或量化。MuseScore 只用于开发期独立渲染 QA，不捆绑、不调用，也不是成品依赖；内置五线谱查看器仍是后续能力。详见 [MusicXML契约](docs/v0.6/MUSICXML_CONTRACT.md)。
+
+音符拆分段和休止符必须能精确写成标准MusicXML `type`及最多三附点；当前不伪造tuplet。无法精确表示时导出会在创建文件前拒绝。不同已确认音乐声部保持独立；只有同一声部且起止完全相同的音才写成一个和弦。
+
 通过 `plan.json` 明确指定音符 ID、锁定音符和改动字段：
 
 ```json
@@ -220,6 +240,7 @@ v0.6 阶段3-B：`revise` 计划现在必须包含当前 `source_reference(piece
 ## 验证
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe scripts/make_fixtures.py
 .\.venv\Scripts\python.exe scripts/benchmark.py --out work/new-benchmark
@@ -283,10 +304,10 @@ v0.6 阶段3-B：`revise` 计划现在必须包含当前 `source_reference(piece
 .\.venv\Scripts\python.exe -m piano_assistant analyze <piece.json> --out <新目录>
 ```
 
-逐版本实施、验收与五小时额度分批规则见 [ROADMAP.md](ROADMAP.md)。0.5-A/B/C/D已验收，包版本0.5.0；下一阶段0.6-A评论契约未开始。46项定向测试、最终完整341项测试与86项实际CLI检查通过，详见[0.5-D阶段记录](docs/iterations/0.5-D.md)。完整受保护作品/来源/MIDI保持不变，analysis重读一致。真实声部、动机、节奏及和声准确率和可演奏性未验证。
+逐版本历史见 [ROADMAP.md](ROADMAP.md)，当前发布候选状态见 [v0.6实施状态](docs/v0.6/STATUS.md)。0.5-A/B/C/D是历史基础；现有0.6.0rc1已在其上完成桌面导入、纠错保护、真实Provider三候选、试听反馈与采用、MusicXML、音乐声部、指法候选及发布诊断等后续阶段。真实转录准确率、跨作品音乐价值与清洁Windows验收仍须分别按证据完成，不能由自动化回归替代。
 # MIDI 可视化核对（2026-10-17）
 
-普通用户双击 `启动钢琴创作助手.vbs`，可打开已有 `.piano`，也可从 M4A/MP3/WAV 在首页转录并建档。音符图支持放大/缩小、左右平移、点击选音和拖框选片段；保存编辑范围后，可拖动音符改音高/起音、拖动下方力度条改velocity，或右键精确填写音高、起止和力度。所有增删改先进入内存草稿，可连续调整和试听；点击“保存全部修改”后才把净变化合并为一个原子校正版本并重新分析。放弃草稿会恢复保存版本，涉及其他项目操作时会先提示保存、放弃或取消。“确认声部角色”页签保存用户听辨的旋律、低音或内声部；“节拍与拍号”页签在本机识别替代候选并叠加高低点击试听，只有用户点击保存才建立网格版本。两者均不自动修改音符。详见 `docs/v0.6/PIANO_ROLL_CONTRACT.md`、`docs/v0.6/DESKTOP_IMPORT_CONTRACT.md` 与 [节拍候选说明](docs/BEAT_CANDIDATES.md)。
+普通用户双击 `启动钢琴创作助手.vbs`，可打开已有 `.piano`，也可从 M4A/MP3/WAV 在首页转录并建档。音符图支持放大/缩小、左右平移、点击选音和拖框选片段；保存编辑范围后，可拖动音符改音高/起音、拖动下方力度条改velocity，或右键精确填写音高、起止和力度。所有增删改先进入内存草稿，可连续调整和试听；点击“保存全部修改”后才把净变化合并为一个原子校正版本并重新分析。放弃草稿会恢复保存版本，涉及其他项目操作时会先提示保存、放弃或取消。问题标记可保存、跳转、设为已解决、重开或删除；“确认声部角色”页签保存用户听辨的旋律、低音或内声部；“节拍与拍号”页签在本机识别替代候选并叠加高低点击试听，只有用户点击保存才建立网格版本。这些标记和确认操作均不自动修改音符。详见 `docs/v0.6/PIANO_ROLL_CONTRACT.md`、`docs/v0.6/DESKTOP_IMPORT_CONTRACT.md` 与 [节拍候选说明](docs/BEAT_CANDIDATES.md)。
 # v0.6 三候选入口（4-B 工程验证完成）
 
 已保存明确编辑范围的 `.piano` 项目可通过 `project-generate` 请求三个候选，使用现有 ChatGPT 套餐授权。该操作会将音符、分析摘要、范围/锁定和创作意图发送至 OpenAI；原始录音留在本地。候选独立保存，不自动替换工作版本。两份真实项目副本各三个候选已通过生成、保护、MIDI重读与GS播放接口验证；音乐效果仍待用户试听。
@@ -297,4 +318,4 @@ v0.6 阶段3-B：`revise` 计划现在必须包含当前 `source_reference(piece
 .venv/Scripts/python.exe -m piano_assistant review-ui <项目.piano>
 ```
 
-核对窗口的版本列表可选 `candidate-` 版本，在“候选修改说明”页看实际变化，并试听/导出。可在同页为当前选区保存具体听感、准备下一批要求，或原子采用整个候选；采用会重新校验父版、revision、完整依赖组、范围、锁和 MIDI，并建立新的 `adoption-*` 工作版本。反馈准备本身不联网，真正再生成前会重新确认本次外传。逐组接受/拒绝仍未开放。请求失败、部分候选不合法或约束无解会保留真实状态，不能当作三个成功版本。详见 [候选契约](docs/v0.6/CANDIDATE_CONTRACT.md)与[UI-U3契约](docs/v0.6/UI_U3_CONTRACT.md)。
+核对窗口的版本列表可选 `candidate-` 版本，在“候选修改说明”页看实际变化，并试听/导出。可在同页为当前选区保存具体听感、准备下一批要求，或原子采用整个候选。也可在分组列表选择要接受的完整依赖组；未选组会明确拒绝，全部决定一次提交。接受真子集会建立新的 `group-adoption-*` 工作版本，全拒绝只记录决定、不移动工作头。两条采用路径都重新校验父版、revision、source、全部依赖组、范围、锁、路由和 MIDI；候选、父版、反馈与历史保留。反馈准备本身不联网，真正再生成前会重新确认本次外传。请求失败、部分候选不合法或约束无解会保留真实状态，不能当作三个成功版本。详见 [候选契约](docs/v0.6/CANDIDATE_CONTRACT.md)、[UI-U3契约](docs/v0.6/UI_U3_CONTRACT.md)与[分组决定契约](docs/v0.6/CANDIDATE_GROUP_ADOPTION_CONTRACT.md)。

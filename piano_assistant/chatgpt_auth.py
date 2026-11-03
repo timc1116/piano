@@ -18,13 +18,15 @@ import webbrowser
 
 import requests
 
+from .windows_data import data_path
+
 ISSUER = 'https://auth.openai.com'
 AUTHORIZE = ISSUER + '/api/accounts/authorize'
 TOKEN = ISSUER + '/api/accounts/oauth/token'
 JWKS = ISSUER + '/.well-known/jwks.json'
 RESOURCE = 'https://api.openai.com/v1'
 SCOPES = 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct'
-DEFAULT_FOLDER = Path(__file__).resolve().parent.parent / 'work' / '.chatgpt-auth'
+DEFAULT_FOLDER = data_path('work/.chatgpt-auth')
 
 
 class AuthError(ValueError):
@@ -108,7 +110,8 @@ class Transport:
         if urlsplit(url).scheme != 'https' or urlsplit(url).netloc not in ('auth.openai.com', 'api.openai.com'):
             raise AuthError('Unexpected OpenAI endpoint')
         try:
-            response = self.session.request(method, url, timeout=(15, 60), allow_redirects=False, **kwargs)
+            timeout = kwargs.pop('timeout', (15, 60))
+            response = self.session.request(method, url, timeout=timeout, allow_redirects=False, **kwargs)
         except requests.RequestException:
             raise AuthError('OpenAI network connection failed; check network/proxy settings') from None
         if not 200 <= response.status_code < 300:

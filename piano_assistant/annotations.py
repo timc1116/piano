@@ -97,6 +97,12 @@ def annotate(piece, plan):
         if ident in protected and any(k in change and change[k] != entry[k] for k in LABEL_VALUES):
             raise ValueError("Cannot change locked or preserved voice labels; explicitly unlock first")
         entry.update(copy.deepcopy(change))
+    old_hands = {row["note_id"]: row["hand"] for row in piece.get("annotations", {}).get("notes", [])}
+    new_hands = {ident: row["hand"] for ident, row in entries.items()}
+    if any(old_hands.get(ident, {"value": None, "status": "unknown"}) != hand
+           for ident, hand in new_hands.items()):
+        updated.pop("notation_voices", None)
+        updated.pop("fingerings", None)
     updated["annotations"] = {"version": "1", "notes": sorted(entries.values(), key=lambda e: e["note_id"])}
     validate_annotations(updated["annotations"], note_ids)
     updated["annotation"] = {"plan": copy.deepcopy(plan)}

@@ -1,0 +1,9 @@
+{
+  "source_midi_sha256": "900d7136fc3a117fcfb9fc2bebf3b1787c88e696f3115d4a7d907116cd9a2922",
+  "status": "analyst_symbolic_hypothesis_not_user_confirmed",
+  "basis": "Inspect arpeggiated bass/root/third/fifth over a complete harmonic span, rather than treating two observed foreground pitch classes as a chord. No piano notes changed. No audio listening claimed.",
+  "regions": [
+    {"from_note": "n000172", "until_note": "n000178", "pitch_classes": [3, 8, 11], "symbol": "G#m", "evidence_note_ids": ["n000172", "n000174", "n000175", "n000176", "n000177"]},
+    {"from_note": "n000178", "until_note": "n000186", "pitch_classes": [1, 4, 8], "symbol": "C#m", "evidence_note_ids": ["n000178", "n000179", "n000181", "n000183", "n000185"], "nonchord_candidate_note_ids": ["n000180"]}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "status": "passed",
+  "source_json": "work/TM1-audition/B-old-RP1.1.climax.json",
+  "source_json_sha256": "6f09f318506b1a26739428776d174ab929dc0ffa24563d136e4fdfea9c512db6",
+  "existing_midi": "work/TM1-audition/B-old-RP1.1.mid",
+  "existing_midi_sha256": "c298326ffc43cfbe525c6045abcbb9eb082b18da4bd8a8f9c5361a70a793fdef",
+  "preserved_source_tracks": 2,
+  "ticks_per_beat": 960,
+  "tempo_event_ticks": [
+    0
+  ],
+  "source_event_equality": true,
+  "export_in_memory_only": true,
+  "existing_midi_reimport": true,
+  "added_notes": 5,
+  "tick_seconds_tick_samples": [
+    0,
+    1,
+    93777
+  ],
+  "immutable_note_edit": true,
+  "invalid_edit_refused": true,
+  "no_generation_render_playback_or_model_call": true,
+  "limitation": "Existing RP1.1 artifact only; not a new T1 contract or musical acceptance."
+}

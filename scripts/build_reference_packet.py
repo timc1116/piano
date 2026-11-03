@@ -41,7 +41,12 @@ def build(root):
                     'unmatched_events':sum(t <= n['start'] < t+5 for n in unmatched)} for t in range(0,int(duration),5)]
         windows.sort(key=lambda w:(-w['unmatched_events'],w['start']))
         selected = [dict(start=0.,end=min(10.,duration),reason='fixed opening window before human review')]
-        selected.extend(dict(w,reason='model disagreement; not confirmed error') for w in windows[:2])
+        # Keep the challenge windows disjoint from the fixed opening. Five-second
+        # bins are mutually disjoint, so filtering the opening is sufficient.
+        eligible = [w for w in windows if w['start'] >= selected[0]['end']]
+        selected.extend(dict(w,reason='model disagreement; not confirmed error') for w in eligible[:2])
+        if len(selected) != 3:
+            raise ValueError('Three disjoint human-review windows are required')
         audio,sr = sf.read(row['clip'],dtype='float32')
         for index,w in enumerate(selected):
             clip = target/('review-%d.wav'%index)

@@ -9,3 +9,6 @@ Untitled-6.py
 .cache/
 .tools/
 .runtimes/
+release/
+review_packages/
+tmp/

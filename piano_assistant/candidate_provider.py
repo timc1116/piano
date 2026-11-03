@@ -19,6 +19,7 @@ class ChatGPTProvider:
             with auth.vault(self.folder) as (data, save):
                 record = auth.active_record(data, save, transport)
                 with transport.request('POST', auth.RESOURCE + '/responses', stream=True,
+                        timeout=(15, 300),
                         headers={'Authorization': 'Bearer ' + record['access_token']},
                         json={'model': self.model, 'store': False, 'stream': True,
                               'instructions': INSTRUCTIONS,

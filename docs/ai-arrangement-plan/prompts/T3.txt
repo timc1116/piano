@@ -1,0 +1,8 @@
+最新范围：原曲转录已大部分准确，复用现有 MIDI，不重做转录。测试“原音乐条件下由合适模型修改／新增音符”，不限定 GPT，不从零创作整首。默认冻结原轨并新增声部；只有明确允许的范围可修改。模型尚未选定。
+
+请在当前 piano 项目执行下面这一个阶段。不要依赖之前聊天。
+先读现有 AGENTS.md 和相关技能，再读 docs/ai-arrangement-plan/GOALS_AND_BASELINE.md、CURRENT_STATE.json、ROADMAP.md、SCORE_FIRST_PILOT.md、COURSE_DEADLINE.md、状态指向的最新交接及相关代码。保护本机未提交修改，先验证复用，不能把旧上传快照当实时状态。阶段门槛不满足时停止并说明。
+
+本轮只做 T3：审核 T2 的真实产物，组织用户试听和路线决定。统一音源、可比响度，用 模型新轨与旧规则结果作盲听比较，区分旋律与音色问题。先一个片段，有改善后最多扩至三个开发片段；不要自行无限生成。按 LISTENING_EVAL.csv 记录用户真实反馈，先确认门槛。未试听标 awaiting_user。通过且用户选择 symbolic_model 后，交接 S4 MIDI 后端；未选音频模型阶段标 not_applicable 并附依据，不伪造 passed。若未通过，提出明确问题与有限备选，等待用户选择，不自动安装 Base／YuE2。
+
+完成或阻塞时，按 HANDOFF_TEMPLATE.md 新建 handoffs/T3-日期时间.md，更新 CURRENT_STATE.json，必要时追加 DECISIONS.md。分别报告实际通过、失败和未执行项目；不伪造模型回答或试听反馈。给出下一对话提示词路径，然后停止，不跨阶段。

@@ -1,0 +1,211 @@
+ M HANDOFF.md
+ M MEMORY.md
+ M README.md
+ M USER_GUIDE.md
+ M docs/audits/2026-10-26-desktop-workflow-gap.md
+ M docs/v0.6/PIANO_ROLL_CONTRACT.md
+ M docs/v0.6/STATUS.md
+ M piano_assistant/__init__.py
+ M piano_assistant/__main__.py
+ M piano_assistant/annotations.py
+ M piano_assistant/candidate_adoption.py
+ M piano_assistant/candidate_provider.py
+ M piano_assistant/chatgpt_auth.py
+ M piano_assistant/correction.py
+ M piano_assistant/model.py
+ M piano_assistant/project_store.py
+ M piano_assistant/review_marks.py
+ M piano_assistant/review_session.py
+ M piano_assistant/review_ui.py
+ M piano_assistant/revision.py
+ M piano_assistant/sample_ingest.py
+ M piano_assistant/ui_language.py
+ M requirements-windows-py39.lock.txt
+ M requirements.txt
+ M scripts/build_reference_packet.py
+ M scripts/install.ps1
+ M scripts/reference_metrics.py
+ M tests/test_home_ui.py
+ M tests/test_review_marks.py
+ M "\344\275\277\347\224\250\346\214\207\345\215\227.md"
+ M "\345\220\257\345\212\250\351\222\242\347\220\264\345\210\233\344\275\234\345\212\251\346\211\213.vbs"
+?? docs/ARRANGEMENT_AE1.md
+?? docs/CLIMAX_COMPONENTS.json
+?? docs/CLIMAX_COUNTERMELODY_V1.md
+?? docs/CLIMAX_REPAIR_R1.md
+?? docs/CLIMAX_V1.md
+?? docs/ENSEMBLE_CONTRACT.md
+?? docs/MULTI_INSTRUMENT_PLAN.md
+?? docs/audits/2026-10-30-candidate-adoption-A1-A.md
+?? docs/audits/2026-10-30-clean-windows-release-C1-A.md
+?? docs/audits/2026-10-30-clean-windows-release-C1-B.md
+?? docs/audits/2026-10-30-fingering-F1-A.md
+?? docs/audits/2026-10-30-musicxml-N1-A.md
+?? docs/audits/2026-10-30-musicxml-N1-B.md
+?? docs/audits/2026-10-30-v06-function-gap-F2-A.md
+?? docs/audits/2026-10-30-v06-function-release-R1-A.md
+?? docs/audits/2026-10-31-cross-work-value-F3-A.md
+?? docs/experiments/RP1-unnamed-input.json
+?? docs/experiments/TM1-harmony-review.json
+?? docs/handoffs/2026-10-29-after-ui-U4A.md
+?? docs/handoffs/2026-10-29-after-ui-U4B.md
+?? docs/handoffs/2026-10-30-after-arrangement-P1-B.md
+?? docs/handoffs/2026-10-30-after-candidate-adoption-A1-A.md
+?? docs/handoffs/2026-10-30-after-clean-windows-C1-A.md
+?? docs/handoffs/2026-10-30-after-clean-windows-C1-B.md
+?? docs/handoffs/2026-10-30-after-fingering-F1-A.md
+?? docs/handoffs/2026-10-30-after-function-gap-F2-A.md
+?? docs/handoffs/2026-10-30-after-function-release-R1-A.md
+?? docs/handoffs/2026-10-30-after-musicxml-N1-A.md
+?? docs/handoffs/2026-10-30-after-musicxml-N1-B-visual-fix.md
+?? docs/handoffs/2026-10-30-after-musicxml-N1-B.md
+?? docs/handoffs/2026-10-31-after-cross-work-value-F3-A.md
+?? docs/handoffs/2026-10-31-after-real-acceptance-F2-B.md
+?? docs/handoffs/2026-10-31-after-real-acceptance-F2-C.md
+?? docs/handoffs/2026-10-31-after-real-creation-F2-D.md
+?? docs/handoffs/2026-10-31-after-release-acceptance-F2-E.md
+?? docs/handoffs/2026-11-01-climax-repair-R1-pending-listening.md
+?? docs/handoffs/2026-11-01-climax-v1-engineering.md
+?? docs/handoffs/2026-11-01-multi-instrument-MI-A0.md
+?? docs/handoffs/2026-11-02-arrangement-AE1-pending-quality.md
+?? docs/handoffs/2026-11-02-climax-countermelody-V1-pending-listening.md
+?? docs/iterations/arrangement-AE1.md
+?? docs/iterations/climax-countermelody-V1.md
+?? docs/iterations/climax-repair-R1.md
+?? docs/iterations/climax-v1.md
+?? docs/iterations/multi-instrument-MI-A0.md
+?? docs/iterations/multi-instrument-MI-A1.md
+?? docs/iterations/v0.6-arrangement-P1-B.md
+?? docs/iterations/v0.6-candidate-adoption-A1-A.md
+?? docs/iterations/v0.6-clean-windows-C1-A.md
+?? docs/iterations/v0.6-clean-windows-C1-B.md
+?? docs/iterations/v0.6-cross-work-value-F3-A.md
+?? docs/iterations/v0.6-cross-work-value-F3-B.md
+?? docs/iterations/v0.6-cross-work-value-F3-C-suno.md
+?? docs/iterations/v0.6-fingering-F1-A.md
+?? docs/iterations/v0.6-function-gap-F2-A.md
+?? docs/iterations/v0.6-function-release-R1-A.md
+?? docs/iterations/v0.6-midi-conditioned-cover-benchmark.md
+?? docs/iterations/v0.6-musicxml-N1-A.md
+?? docs/iterations/v0.6-musicxml-N1-B.md
+?? docs/iterations/v0.6-open-model-continuation-benchmark.md
+?? docs/iterations/v0.6-real-acceptance-F2-B.md
+?? docs/iterations/v0.6-real-acceptance-F2-C.md
+?? docs/iterations/v0.6-real-creation-F2-D.md
+?? docs/iterations/v0.6-release-acceptance-F2-E.md
+?? docs/iterations/v0.6-symbolic-continuation-benchmark.md
+?? docs/iterations/v0.6-symbolic-model-shootout.md
+?? docs/iterations/v0.6-ui-U4A.md
+?? docs/iterations/v0.6-ui-U4B.md
+?? docs/v0.6/CANDIDATE_GROUP_ADOPTION_CONTRACT.md
+?? docs/v0.6/CLEAN_WINDOWS_ACCEPTANCE_CONTRACT.md
+?? docs/v0.6/CROSS_WORK_VALUE_F3A_PROTOCOL.md
+?? docs/v0.6/CROSS_WORK_VALUE_F3B_PHRASE_PROTOCOL.md
+?? docs/v0.6/FINGERING_CONTRACT.md
+?? docs/v0.6/MUSICXML_CONTRACT.md
+?? docs/v0.6/REAL_CREATION_LOOP_F2D_RESULT.md
+?? docs/v0.6/REAL_RECORDING_ACCEPTANCE_F2B.md
+?? docs/v0.6/REAL_RECORDING_ACCEPTANCE_F2C_RESULT.md
+?? docs/v0.6/REHARMONIZATION_CONTRACT.md
+?? docs/v0.6/RELEASE_ACCEPTANCE_F2E_RESULT.md
+?? docs/v0.6/UI_U4A_CONTRACT.md
+?? docs/v0.6/WINDOWS_DATA_MIGRATION_CONTRACT.md
+?? docs/v0.6/WINDOWS_RELEASE_CONTRACT.md
+?? piano_assistant/arrangement_analysis.py
+?? piano_assistant/arrangement_evaluation.py
+?? piano_assistant/arrangement_generation.py
+?? piano_assistant/arrangement_planner.py
+?? piano_assistant/climax.py
+?? piano_assistant/climax_cli.py
+?? piano_assistant/climax_countermelody.py
+?? piano_assistant/climax_job.py
+?? piano_assistant/climax_midi.py
+?? piano_assistant/climax_phrase.py
+?? piano_assistant/climax_render.py
+?? piano_assistant/climax_ui.py
+?? piano_assistant/desktop_diagnostics.py
+?? piano_assistant/ensemble.py
+?? piano_assistant/fingering.py
+?? piano_assistant/musicxml_io.py
+?? piano_assistant/notation_voices.py
+?? piano_assistant/reharm_rules.py
+?? piano_assistant/relationship_experiment.py
+?? piano_assistant/relationship_phrase.py
+?? piano_assistant/thematic_experiment.py
+?? piano_assistant/thematic_melody.py
+?? piano_assistant/windows_data.py
+?? release/windows/manifest.json
+?? requirements-dev.txt
+?? "review_packages/dot-upload-under18-2026-11-02/01-\346\240\270\345\277\203\344\273\243\347\240\201\344\270\216\350\257\264\346\230\216.zip"
+?? "review_packages/dot-upload-under18-2026-11-02/02-\345\256\236\351\252\214\350\256\260\345\275\225.zip"
+?? review_packages/piano-dot-review-code-records-2026-11-02.zip
+?? review_packages/piano-dot-review-sample-cover-2026-11-02.zip
+?? review_packages/piano-dot-review-sample-repaint-2026-11-02.zip
+?? scripts/aggregate_f2c_metrics.py
+?? scripts/analyze_continuation_benchmark.py
+?? scripts/analyze_suno_ending_reference.py
+?? scripts/analyze_suno_full_reference.py
+?? scripts/audit_windows_release.py
+?? scripts/build-windows-release.ps1
+?? scripts/build_a3_breathing_coda.py
+?? scripts/build_a3_developed_ending_coda.py
+?? scripts/build_a3_hopeful_sample_cadence_v12.py
+?? scripts/build_a3_literal_sample_coda.py
+?? scripts/build_a3_melody_development_v10.py
+?? scripts/build_a3_rhythm_matched_coda.py
+?? scripts/build_a3_sample_ending_coda.py
+?? scripts/build_a3_shared_pulse_coda.py
+?? scripts/build_a3_structured_tail.py
+?? scripts/build_a3_style_bridge.py
+?? scripts/build_a3_suno_full_melody_v13.py
+?? scripts/build_a3_suno_reference_v11.py
+?? scripts/build_a3_thematic_coda.py
+?? scripts/build_climax_countermelody.py
+?? scripts/build_climax_repair.py
+?? scripts/build_expressive_midi_cover_guide.py
+?? scripts/build_f2c_recording290_dispute_aids.py
+?? scripts/build_f2c_review_aids.py
+?? scripts/build_release_archive.py
+?? scripts/build_symbolic_continuation_benchmark.py
+?? scripts/evaluate_arrangement.py
+?? scripts/fetch_suno_ending_reference.py
+?? scripts/generate_musicxml_n1b_evidence.py
+?? scripts/inspect_climax_repair.py
+?? scripts/manage-windows-data.ps1
+?? scripts/prepare_relationship_development.py
+?? scripts/record_f2c_reviewed_reference.py
+?? scripts/resolve_f2c_recording290_opening.py
+?? scripts/run_acestep_continuation_benchmark.py
+?? scripts/run_acestep_midi_conditioned_cover.py
+?? scripts/verify_arrangement_evaluation.py
+?? scripts/verify_climax_repair.py
+?? scripts/verify_climax_v1.py
+?? scripts/verify_f2b_acceptance.py
+?? scripts/verify_relationship_experiment.py
+?? tests/test_arrangement_pipeline.py
+?? tests/test_candidate_group_adoption.py
+?? tests/test_climax.py
+?? tests/test_climax_countermelody.py
+?? tests/test_climax_phrase.py
+?? tests/test_climax_ui.py
+?? tests/test_desktop_diagnostics.py
+?? tests/test_ensemble.py
+?? tests/test_fingering.py
+?? tests/test_musicxml_io.py
+?? tests/test_notation_voices.py
+?? tests/test_reharm_rules.py
+?? tests/test_relationship_phrase.py
+?? tests/test_thematic_melody.py
+?? tests/test_ui_u4.py
+?? tests/test_windows_data.py
+?? tests/test_windows_release_audit.py
+?? tmp/pdfs/musicxml-N1-B-balanced/page-1.png
+?? tmp/pdfs/musicxml-N1-B-balanced/page-2.png
+?? tmp/pdfs/musicxml-N1-B-final/page-1.png
+?? tmp/pdfs/musicxml-N1-B-final/page-2.png
+?? tmp/pdfs/musicxml-N1-B-visual-fixed/page-1.png
+?? tmp/pdfs/musicxml-N1-B-visual-fixed/page-2.png
+?? tmp/pdfs/musicxml-N1-B/page-1.png
+?? "\345\215\270\350\275\275\346\210\226\346\270\205\347\220\206\351\222\242\347\220\264\345\210\233\344\275\234\345\212\251\346\211\213.vbs"
+?? "\345\256\211\350\243\205\346\210\226\344\277\256\345\244\215\351\222\242\347\220\264\345\210\233\344\275\234\345\212\251\346\211\213.vbs"
+?? "\350\257\212\346\226\255\351\222\242\347\220\264\345\210\233\344\275\234\345\212\251\346\211\213.vbs"

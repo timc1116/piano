@@ -33,6 +33,23 @@ def test_mark_persistence_invalidation_restore_and_assets(project):
     assert marks_state(store.read_version(project))['status'] == 'none'
 
 
+def test_legacy_open_and_resolved_mark_statuses(project):
+    original = store.read_version(project)
+    legacy = proposal(original)
+    opened = apply_marks(original, legacy)
+    assert marks_state(opened)['marks'][0].get('status', 'open') == 'open'
+
+    managed = proposal(original)
+    managed['marks'][0]['status'] = 'resolved'
+    resolved = apply_marks(original, managed)
+    assert marks_state(resolved)['marks'][0]['status'] == 'resolved'
+
+    invalid = proposal(original)
+    invalid['marks'][0]['status'] = 'dismissed'
+    with pytest.raises(ValueError, match='status'):
+        apply_marks(original, invalid)
+
+
 @pytest.mark.parametrize('key,value', [('start', float('nan')), ('start', True), ('start', -1),
     ('end', 9), ('end', 0), ('note_ids', ['b']), ('note_ids', ['missing']), ('note_ids',['a','a']),
     ('comment', ''), ('comment','a'*2001), ('resolved', True)])

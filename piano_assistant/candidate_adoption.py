@@ -1,4 +1,4 @@
-"""Atomic whole-candidate adoption and concrete listening feedback records."""
+"""Atomic candidate adoption, group decisions, and listening feedback."""
 
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -12,6 +12,7 @@ from .protection import validate_transition
 
 
 FEEDBACK_VERDICTS = ('keep', 'needs_changes', 'reject')
+GROUP_DECISIONS = ('accept', 'reject')
 
 
 def adoption_plan(parent, candidate):
@@ -49,6 +50,117 @@ def apply_adoption(parent, candidate, plan):
         'parent': parent, 'candidate': candidate['version_id'], 'plan': plan})[:20]
     validate_piece(result)
     return validate_transition(parent, result)
+
+
+def group_decision_plan(parent, candidate, accepted_group_ids):
+    """Build a complete, canonical accept/reject decision for every group."""
+    groups = candidate.get('candidate', {}).get('plan', {}).get('slot', {}).get('groups')
+    if not isinstance(groups, list) or not groups:
+        raise ValueError('Candidate dependency groups are missing')
+    if (not isinstance(accepted_group_ids, list)
+            or any(not isinstance(value, str) for value in accepted_group_ids)
+            or len(set(accepted_group_ids)) != len(accepted_group_ids)):
+        raise ValueError('Accepted candidate group IDs must be a unique list')
+    known = [group['id'] for group in groups]
+    if not set(accepted_group_ids) <= set(known):
+        raise ValueError('Unknown candidate dependency group')
+    accepted = set(accepted_group_ids)
+    return {
+        'version': '1',
+        'kind': 'candidate_group_decision',
+        'source': source_reference(parent),
+        'candidate_version_id': candidate['version_id'],
+        'decisions': [
+            {'group_id': ident, 'decision': 'accept' if ident in accepted else 'reject'}
+            for ident in known
+        ],
+    }
+
+
+def _validate_group_decision(parent, candidate, plan):
+    if (not isinstance(plan, dict) or set(plan) != {
+            'version', 'kind', 'source', 'candidate_version_id', 'decisions'}
+            or plan['version'] != '1' or plan['kind'] != 'candidate_group_decision'
+            or plan['source'] != source_reference(parent)
+            or plan['candidate_version_id'] != candidate.get('version_id')):
+        raise ValueError('Invalid candidate group decision plan')
+    if candidate.get('parent_version') != parent.get('version_id'):
+        raise ValueError('Candidate parent is not the current working version')
+    candidate_plan = candidate.get('candidate', {}).get('plan')
+    if not candidate_plan:
+        raise ValueError('Candidate plan is missing')
+    # First revalidate the complete archived candidate.  A selected subset is
+    # never allowed to hide a damaged or stale omitted group.
+    rebuilt = apply_candidate(parent, candidate_plan, check_subsets=True)
+    if rebuilt != candidate:
+        raise ValueError('Candidate no longer matches its validated plan')
+    groups = candidate_plan['slot']['groups']
+    expected_ids = [group['id'] for group in groups]
+    decisions = plan['decisions']
+    if (not isinstance(decisions, list) or len(decisions) != len(groups)
+            or any(not isinstance(row, dict) or set(row) != {'group_id', 'decision'}
+                   for row in decisions)
+            or [row['group_id'] for row in decisions] != expected_ids
+            or any(row['decision'] not in GROUP_DECISIONS for row in decisions)):
+        raise ValueError('Every dependency group needs one ordered accept/reject decision')
+    return candidate_plan, groups
+
+
+def apply_group_decision(parent, candidate, plan):
+    """Apply all accepted complete groups together, or return None for reject-all."""
+    candidate_plan, groups = _validate_group_decision(parent, candidate, plan)
+    decisions = {row['group_id']: row['decision'] for row in plan['decisions']}
+    accepted = [deepcopy(group) for group in groups
+                if decisions[group['id']] == 'accept']
+    if not accepted:
+        return None
+    selected_plan = deepcopy(candidate_plan)
+    selected_plan['slot']['groups'] = accepted
+    rebuilt = apply_candidate(parent, selected_plan, check_subsets=True)
+    result = deepcopy(rebuilt)
+    result.pop('candidate')
+    result['adoption'] = {'plan': deepcopy(plan)}
+    result['parent_version'] = parent['version_id']
+    result['version_id'] = 'group-adoption-' + digest({
+        'parent': parent, 'candidate': candidate['version_id'], 'plan': plan})[:20]
+    validate_piece(result)
+    return validate_transition(parent, result)
+
+
+def group_decision_record(candidate, plan, revision, result_version_id,
+                          recorded_at=None):
+    if not isinstance(revision, int) or revision < 1:
+        raise ValueError('Invalid candidate group decision revision')
+    if result_version_id is not None and (not isinstance(result_version_id, str)
+                                          or not result_version_id):
+        raise ValueError('Invalid candidate group decision result')
+    stamp = recorded_at or datetime.now(timezone.utc).isoformat()
+    if not isinstance(stamp, str) or not stamp or len(stamp) > 80:
+        raise ValueError('Invalid candidate group decision time')
+    ident = 'group-decision-' + digest({
+        'candidate': candidate['version_id'], 'plan': plan, 'revision': revision,
+        'result_version_id': result_version_id, 'recorded_at': stamp})[:20]
+    return {
+        'version': '1', 'id': ident,
+        'candidate_version_id': candidate['version_id'],
+        'candidate_parent_version': candidate['parent_version'],
+        'plan': deepcopy(plan), 'revision': revision,
+        'result_version_id': result_version_id, 'recorded_at': stamp,
+    }
+
+
+def validate_group_decision_record(record, parent, candidate):
+    if not isinstance(record, dict) or set(record) != {
+            'version', 'id', 'candidate_version_id', 'candidate_parent_version',
+            'plan', 'revision', 'result_version_id', 'recorded_at'}:
+        raise ValueError('Invalid saved candidate group decision')
+    _validate_group_decision(parent, candidate, record['plan'])
+    expected = group_decision_record(
+        candidate, record['plan'], record['revision'], record['result_version_id'],
+        record['recorded_at'])
+    if expected != record or record['candidate_parent_version'] != parent['version_id']:
+        raise ValueError('Saved group decision does not match its candidate')
+    return record
 
 
 def feedback_record(candidate, verdict, comment, interval, revision, recorded_at=None):

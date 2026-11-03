@@ -1,10 +1,14 @@
 # AI Piano Composition Assistant — User Guide
 
-Last updated: October 28, 2026
+Last updated: November 3, 2026
 
-This guide is for the Windows desktop development build. The normal workflow is graphical: import or open a piece, review the transcription, define what may change, edit or generate candidates, compare versions, and export MIDI. PowerShell is only a developer and troubleshooting fallback.
+[English README](README_EN.md) | [Concise Feature List](FEATURES.md) | [中文说明](README.md)
+
+This guide is for the Windows desktop 0.6 release candidate. The normal workflow is graphical: import or open a piece, review the transcription, define what may change, edit or generate candidates, compare versions, and export MIDI or MusicXML. PowerShell is only a developer and troubleshooting fallback.
 
 > The assistant is still under development. A candidate that passes validation and plays correctly is not automatically a better arrangement. Always compare it with the original and keep the original when the result is not musically convincing.
+
+The current source-conditioned arrangement v2 work has completed its S0 documentation and interface audit. T1 data roundtrip work has not started, so this guide describes the existing 0.6 desktop workflow rather than a finished v2 arranger.
 
 ## 1. Start the application
 
@@ -15,6 +19,17 @@ This guide is for the Windows desktop development build. The normal workflow is 
    - drag one M4A, MP3, or WAV recording into **Import new material**.
 
 You do not need to open PowerShell for normal use.
+
+The launcher first performs an offline local installation check. It does not contact an update server, refresh an account, or load a transcription model. If the environment is missing or damaged:
+
+1. Double-click **`诊断钢琴创作助手.vbs`** to open a bilingual local report.
+2. Double-click **`安装或修复钢琴创作助手.vbs`** only when you want to repair the environment. It asks before downloading Python packages and changes only this folder's `.venv`.
+
+Application code is updated only by manually replacing it with a complete release bundle. There is no background updater, silent download, or online version check during startup. The home screen's **Check local installation** button repeats the offline check and shows the installed application version and available transcription backends.
+
+The Windows bundle requires official Windows x86-64 CPython 3.9. The installer verifies the version, 64-bit architecture, and CPython implementation; it never downloads Python automatically. Release entries store mutable data under `%LOCALAPPDATA%\PianoAssistant`. Legacy projects, samples, credentials, and cache are copied and hash-verified while the old copy remains untouched. Conflicting project, sample, or credential data is never overwritten.
+
+Double-click **`卸载或清理钢琴创作助手.vbs`** to see the exact program and data locations, view uninstall instructions, clear only the rebuildable cache, or separately remove encrypted ChatGPT credentials. Every destructive choice requires explicit confirmation. The tool never removes projects or imported recordings and deliberately has no “delete all user data” action. Removing the release folder preserves `%LOCALAPPDATA%\PianoAssistant` by default.
 
 Use **Language / 语言** in the upper-right corner to switch between English and Chinese. The application remembers the choice locally. Switching languages does not change the project, selection, playback state, draft edits, user-written comments, or existing candidate explanations. Windows controls the language of native file dialogs.
 
@@ -95,7 +110,7 @@ Playback is an audition aid, not proof of timing accuracy or musical quality.
 3. Enter a description under **Mark issue**.
 4. Click **Save issue**.
 
-Saving a marker does not change any note. This build does not yet provide marker deletion or a resolved state. If a marker says it needs relocation after the music changes, select the new location and save a new marker.
+Saving a marker does not change any note. Select a marker from the list to **Mark resolved**, **Reopen issue**, or **Delete issue**. These actions create a new project version; deletion does not erase the marker from older history. If a marker says it needs relocation after the music changes, select the new location and save a new marker before managing its status.
 
 ## 7. Define the editing range and locks
 
@@ -243,9 +258,10 @@ Current automatic voice separation and musical judgment are limited. A long gap,
 | Restore history | Select a historical version, click **Restore version**, and confirm. |
 | Return to the working version | Click **Refresh**. |
 | Export MIDI | Select a version, click **Export version**, and choose a folder that does not already exist. |
+| Export MusicXML | Select a version, click **Export MusicXML**, and choose a new `.musicxml` file. Export requires a confirmed time grid, confirmed hands, exact notation-grid timing, explicitly confirmed notation voices for overlapping same-hand lines, and no CC64. Cross-bar ties and confirmed tempo/meter changes are supported. |
 | Back up the whole project | Close the window, then copy the `.piano` file. |
 
-An export folder contains `version.mid` and `piece.json`. A generated candidate cannot be adopted through **Restore version**. Select it and use **Adopt whole candidate** instead; the app revalidates its parent, revision, complete dependency groups, range, locks, and MIDI before atomically creating a new working version.
+An ordinary export folder contains `version.mid` and `piece.json`. MusicXML is a separate, roundtrip-verified notation export; it does not replace the authoritative performance seconds, and successful export does not certify engraving, hand layout, or playability. A generated candidate cannot be adopted through **Restore version**. Select it and use **Adopt whole candidate**, or select complete dependency groups and click **Commit group decisions atomically**. Selected groups are accepted and unselected groups are explicitly rejected in one final decision. A proper subset creates a `group-adoption-*` working version; rejecting every group leaves the working version unchanged. The app revalidates the candidate parent, revision, source, every dependency group, range, locks, routing, and MIDI. Candidate, parent, feedback, and history remain preserved.
 
 After A/B listening, choose a verdict, enter a concrete comment, keep the relevant time selection, and click **Save feedback**. **Prepare next batch** turns the latest saved feedback into editable creative intent without going online. If you later click Generate, the app asks for fresh consent for that request; previous call permission is not reused and the original recording is not sent.
 
@@ -276,6 +292,8 @@ Use **Analysis & report** to view a readable summary separated into computed res
 | No sound | Check Windows mute and output-device settings, then read any **Playback unavailable** message. |
 | The window reports `init.tcl` or closes unexpectedly | Close old instances and restart. Reopen the same `.piano` file and inspect saved versions before regenerating. |
 | Generation reports a network error | Check the proxy application, or clear the proxy field when using a direct connection. |
+| Startup says the installation needs repair | Run **Diagnose Piano Assistant**, then explicitly run **Install or Repair Piano Assistant**. Startup itself never downloads or updates files. |
+| You want to check for an application update | Obtain a complete release bundle from the maintainer. This build intentionally has no automatic online update check. |
 | Beat or meter detection is uncertain | Preview several candidates over a longer passage and save none until the accents remain musically aligned. |
 | Hesitation repair finds nothing | Confirm the melody, save the beat grid and editing range, and remember that broad rubato or phrase breathing is intentionally excluded. |
 
@@ -284,10 +302,8 @@ Use **Analysis & report** to view a readable summary separated into computed res
 - Dragging note edges to change duration.
 - Batch note dragging, freehand snapping, or unrestricted quantization outside the confirmed uniform-6/8 repair.
 - Drawing notes directly on the piano roll.
-- Accepting or rejecting dependency groups individually (whole-candidate adoption is available).
 - A dedicated feedback-and-regenerate workflow.
-- Deleting issue markers or marking them resolved.
-- Staff notation, fingering, or MusicXML export.
+- Built-in staff viewing, publication-grade engraving, fingering, or pedal notation. N1-B exports standard MusicXML with ties, confirmed polyphonic voices, and confirmed tempo/meter changes; MuseScore is developer QA only and is not bundled or required.
 
 ## Appendix A — Developer and troubleshooting commands
 

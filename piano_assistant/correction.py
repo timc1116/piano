@@ -110,6 +110,9 @@ def _apply_note_plan(piece, plan, purpose):
         result["annotations"]["notes"] = [e for e in result["annotations"]["notes"]
                                           if e["note_id"] not in deleted]
     invalidate_labels(result, relabel)
+    if counts["add"] or deleted or relabel:
+        result.pop("notation_voices", None)
+        result.pop("fingerings", None)
     fingerprint = hashlib.sha256(json.dumps({"piece": piece, "correction": plan},
                                              sort_keys=True, allow_nan=False).encode()).hexdigest()[:16]
     result["parent_version"] = piece["version_id"]

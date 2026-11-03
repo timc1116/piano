@@ -64,6 +64,12 @@ def validate_piece(piece):
     if "annotations" in piece:
         from .annotations import validate_annotations
         validate_annotations(piece["annotations"], ids)
+    if "notation_voices" in piece:
+        from .notation_voices import validate_notation_voices
+        validate_notation_voices(piece["notation_voices"], piece)
+    if "fingerings" in piece:
+        from .fingering import validate_fingerings
+        validate_fingerings(piece["fingerings"], piece)
     if "constraints" in piece:
         from .constraints import validate_constraints
         validate_constraints(piece["constraints"], piece)
