@@ -17,7 +17,7 @@
 
 ## 最新进展
 
-- 2026-11-03 GitHub同步准备完成：新增英文首页`README_EN.md`与简洁功能清单`FEATURES.md`，中文`README.md`和英文`USER_GUIDE.md`增加双语互链并明确v2仅完成S0、T1未开始。准备同步当前源码、测试、计划、实验和交接文档到`origin`的`codex/p1b`；本项目测试`tests/`为974通过、1个沙箱DPAPI失败，该DPAPI用普通Windows用户权限单项复测通过。40份docs JSON可解析、`git diff --check`无空白错误。`release/`、`review_packages/`、`tmp/`是生成发布清单、评审压缩包和临时渲染物，已加入Git忽略；凭据、作品、模型环境和缓存仍不入库。
+- 2026-11-03 GitHub同步完成：新增英文首页`README_EN.md`与简洁功能清单`FEATURES.md`，中文`README.md`和英文`USER_GUIDE.md`增加双语互链并明确v2仅完成S0、T1未开始。当前源码、测试、计划、实验和交接文档已同步到`origin/codex/p1b`并快进到默认`main`；本项目测试`tests/`为974通过、1个沙箱DPAPI失败，该DPAPI用普通Windows用户权限单项复测通过。40份docs JSON可解析、`git diff --check`无空白错误。`release/`、`review_packages/`、`tmp/`是生成发布清单、评审压缩包和临时渲染物，已加入Git忽略；凭据、作品、模型环境和缓存仍不入库。
 
 - S0文档收尾复核于2026-11-02 23:29通过，acceptance_review=passed，blockers=[]仅指S0条件已关闭；T1=pending、未开始，六项t1_gaps及GUI分块问题open保留。242个受保护文件、5份登记实验JSON和旧固定快照hash一致；未重跑产品测试，未修改业务代码。证据`docs/ai-arrangement-plan/evidence/s0-closeout-verification.json`；下一聊天显式启动时按新版T1_NEXT_CHAT.txt执行M1。
 
