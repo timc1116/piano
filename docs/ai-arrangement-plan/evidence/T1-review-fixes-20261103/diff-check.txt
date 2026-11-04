@@ -1,0 +1,6 @@
+warning: in the working copy of 'FEATURES.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'README_EN.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'USER_GUIDE.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'piano_assistant/climax.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'piano_assistant/climax_midi.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'piano_assistant/climax_ui.py', LF will be replaced by CRLF the next time Git touches it

@@ -1,0 +1,22 @@
+{
+  "interrupted": true,
+  "complete_test_result": false,
+  "relative_escape_artifacts": [
+    {
+      "path": "work\\T1-review-before\\test_unsafe_document_path_reje0\\escaped-r0-cf47ce20.climax.json",
+      "sha256": "07bd13f31edec7564e9af0206d58ff7f2157fb1513f4198722e3a9268195ecbe",
+      "expected_parent": "C:\\Users\\29227\\Desktop\\piano\\work\\T1-review-before\\test_unsafe_document_path_reje0\\versions",
+      "actual_parent": "C:\\Users\\29227\\Desktop\\piano\\work\\T1-review-before\\test_unsafe_document_path_reje0",
+      "synthetic": true
+    },
+    {
+      "path": "work\\T1-review-before\\test_unsafe_document_path_reje1\\escaped-r0-4deb861b.climax.json",
+      "sha256": "ec3711a8d4700de7f6ed59172068e1f105e276bce90192dbc5a06fa92a95ec65",
+      "expected_parent": "C:\\Users\\29227\\Desktop\\piano\\work\\T1-review-before\\test_unsafe_document_path_reje1\\versions",
+      "actual_parent": "C:\\Users\\29227\\Desktop\\piano\\work\\T1-review-before\\test_unsafe_document_path_reje1",
+      "synthetic": true
+    }
+  ],
+  "root_absolute_artifacts_found": [],
+  "subsequent_run": "before-safe-tests: atomic writer intercepted for every unsafe value"
+}

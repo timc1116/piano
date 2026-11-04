@@ -9,7 +9,7 @@ Current package: **0.6.0rc1 (release candidate)**
 - [Concise feature list](FEATURES.md)
 - [English user guide](USER_GUIDE.md)
 - [Current v0.6 status](docs/v0.6/STATUS.md)
-- [AI arrangement v2 plan and S0 status](docs/ai-arrangement-plan/START_HERE.txt)
+- [AI arrangement v2 T1 contract and status](docs/ai-arrangement-plan/T1_CONTRACT.md)
 
 ## Quick start on Windows
 
@@ -39,4 +39,4 @@ The main package is `piano_assistant`. Developer and troubleshooting commands ar
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The source-conditioned arrangement v2 effort is intentionally staged. S0 is complete as a documentation and interface audit; T1 and later music-quality stages remain pending until explicitly started.
+The source-conditioned arrangement v2 effort is staged. T1 now provides an isolated, tested M1 context/proposal/MIDI roundtrip with source protection and is awaiting user acceptance. Its evidence is mock engineering data; T2 model trials and later music-quality stages have not started.

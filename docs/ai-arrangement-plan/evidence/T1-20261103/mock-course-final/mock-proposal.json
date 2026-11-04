@@ -1,0 +1,39 @@
+{
+  "schema": "piano-m1-proposal-1",
+  "request_id": "54c346dbb35f246f3a9ba08b2ca2a4c1d6f469e19697134b278d774f7b6b20d5",
+  "source": {
+    "kind": "midi",
+    "path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-final\\mock-source.mid",
+    "midi_sha256": "a43709626520ae4e7f07f55d42cf9de32f6564a02e2e733bf552de0aef91ac1b",
+    "piece_sha256": "d38da96f36c3b17c8e5c5cec5e9a8ad69ab82a667f028863905127c843a0439d"
+  },
+  "track": {
+    "id": "mock-violin",
+    "name": "Mock violin",
+    "channel": 1,
+    "program": 40,
+    "bank_msb": 0,
+    "bank_lsb": 0,
+    "range": [
+      55,
+      96
+    ],
+    "polyphony": 1
+  },
+  "notes": [
+    {
+      "id": "mock-1",
+      "pitch": 61,
+      "start_tick": 240,
+      "end_tick": 1101,
+      "velocity": 65
+    },
+    {
+      "id": "mock-2",
+      "pitch": 68,
+      "start_tick": 1200,
+      "end_tick": 1800,
+      "velocity": 75
+    }
+  ]
+}

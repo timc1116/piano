@@ -1,0 +1,27 @@
+{
+  "schema": "piano-m1-config-1",
+  "selection": {
+    "start_tick": 0,
+    "end_tick": 1920,
+    "context_start_tick": 0,
+    "context_end_tick": 2400
+  },
+  "target": {
+    "id": "mock-violin",
+    "name": "Mock violin",
+    "channel": 1,
+    "program": 40,
+    "bank_msb": 0,
+    "bank_lsb": 0,
+    "range": [
+      55,
+      96
+    ],
+    "polyphony": 1
+  },
+  "intent": {
+    "input_role": "B",
+    "emotion": null,
+    "climax_tick": null
+  }
+}

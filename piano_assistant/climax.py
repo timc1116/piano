@@ -6,7 +6,7 @@ import base64
 import copy
 import math
 import io
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from statistics import median
 import uuid
 
@@ -55,6 +55,14 @@ def bind_source(piece, midi_bytes, project=None):
 def validate_document(doc):
     if not isinstance(doc, dict) or doc.get('schema') != SCHEMA:
         raise ValueError('Invalid climax document')
+    # Imported manifests are untrusted, and these values become a filename.
+    ident = doc.get('id')
+    if (not isinstance(ident, str) or not ident or ident in ('.', '..')
+            or ident.endswith((' ', '.')) or PureWindowsPath(ident).is_reserved()
+            or any(ord(c) < 32 or c in '/\\:<>"|?*' for c in ident)):
+        raise ValueError('Unsafe document ID; use a plain filename component')
+    if type(doc.get('revision')) is not int or doc['revision'] < 0:
+        raise ValueError('Invalid document revision; expected a non-negative integer')
     source = doc['source']
     if digest(canonical(source['piece'])) != source['piece_sha256']:
         raise ValueError('Original piano analysis changed')
@@ -66,6 +74,16 @@ def validate_document(doc):
         raise ValueError('Invalid climax selection')
     if not 0 <= scope['context_start'] <= scope['start'] < scope['end'] <= scope['context_end'] <= duration+.001:
         raise ValueError('Climax selection outside source')
+    target_ticks = None
+    if 'm1' in doc or doc.get('generator', '').startswith('symbolic_m1_import_'):
+        # Older M1 documents stored the exact tick-converted selection in seconds.
+        # Recover those ticks for compatibility; new documents also persist them.
+        target_ticks = dict(start_tick=clock.to_tick(scope['start']), end_tick=clock.to_tick(scope['end']))
+        stored = doc.get('m1', {}).get('target_range', target_ticks)
+        if (not isinstance(stored, dict) or set(stored) != set(target_ticks)
+                or any(type(v) is not int for v in stored.values()) or stored != target_ticks
+                or not 0 <= target_ticks['start_tick'] < target_ticks['end_tick'] <= clock.end_tick):
+            raise ValueError('Invalid M1 target tick range')
     ids, channels, note_ids = set(), set(clock.used_channels), set()
     for track in doc['tracks']:
         if not isinstance(track['id'], str) or not track['id'] or track['id'] in ids:
@@ -105,6 +123,8 @@ def validate_document(doc):
             if not all(number(t) for t in (a, b)) or not scope['context_start']-.000001 <= a < b <= scope['context_end']+.001:
                 raise ValueError('Added note outside context range')
             ta, tb = clock.to_tick(a), clock.to_tick(b)
+            if target_ticks is not None and not target_ticks['start_tick'] <= ta < tb <= target_ticks['end_tick']:
+                raise ValueError('Added note outside M1 target tick range')
             if tb <= ta or ta < ends.get(note['pitch'], -1):
                 raise ValueError('Unsafe overlapping/zero-length MIDI note')
             ends[note['pitch']] = tb
@@ -416,7 +436,10 @@ def edit_document(doc, track_id, *, note_id=None, changes=None, delete=False, ad
 
 def save_revision(doc, folder):
     validate_document(doc)
-    path=Path(folder)/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
+    folder = Path(folder).resolve()
+    path = folder/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
+    if path.resolve().parent != folder:
+        raise ValueError('Unsafe document save path outside versions directory')
     atomic_create(path,canonical(doc))
     return path
 

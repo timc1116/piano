@@ -10,6 +10,9 @@ SETTINGS = data_path('.cache/review-ui.json')
 MELODY_INTENT = '优先修整旋律线及对应伴奏。先识别可辨认的核心动机、特征节奏和乐句落点，结合曲风判断疑似犹豫、衔接生硬、拖沓或仓促、未妥善解决的张力；区分有意留白、rubato、切分与非预期停顿。允许有依据地调整旋律音高、起止、增删音，并协调伴奏的节奏、音区、疏密和和声，保留动机身份及有效表达，难度接近原版。给出具体音符与秒数、判断的不确定性及预期听感；原版合适时保留，不为流畅而机械量化或填满空隙。'
 LABELS = {'中文': 'zh', 'English': 'en'}
 EN = {
+    '逐拍候选 / 人工确认（试验）': 'Beat candidates / manual confirmation (experimental)',
+    '请先明确保存或放弃音符草稿，再核对当前保存版拍点':
+        'Save or discard the note draft before reviewing beats in the saved version.',
     '载入弦乐乐句计划': 'Load string phrase plan',
     '高潮多乐器编配': 'Climax arrangement',
     '正在取消后台编配；结束后可关闭窗口。': 'Canceling background arrangement; close the window after it finishes.',

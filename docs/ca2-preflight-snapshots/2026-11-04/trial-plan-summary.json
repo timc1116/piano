@@ -1,0 +1,127 @@
+{
+  "identity": {
+    "weights": "official v2.1.0 small archive already local",
+    "archive_sha256": "2d41b078f33d12638ad705289dcd0c606a16d2544f48f839df2881836d1dc6c4",
+    "source_commit": "5bfe5ea735360165446dfe0da23074a1a0cc8b0a",
+    "combination": "explicit pinned-source adapter + v2.1.0 small weights; not claimed identical to release runtime",
+    "source_to_weight_token_semantics_verified": false
+  },
+  "authorization_bundle": [
+    "fetch only exact 24 wheel files and bounded official metadata",
+    "create isolated Python3.11 environment, copy verified local CA sources and model files",
+    "implement local adapter; execute official tokenizer/codec tests after authorization",
+    "load weights with restricted weights_only=True using torch2.6.0 CPU, strict shapes/keys checks",
+    "one generate call for first song, one return sequence, no retries or fallback",
+    "T1 exact original piano preservation, render three fixed-condition previews, record evidence and stop"
+  ],
+  "additional_CA_source_download_bytes": 0,
+  "code_not_needed": [
+    "REAPER scripts/UI",
+    "mymidistuff.py",
+    "official multi-model server",
+    "training programs/optimizer state"
+  ],
+  "excluded_dependencies": [
+    "REAPER",
+    "CUDA",
+    "torchvision",
+    "torchaudio",
+    "sentencepiece",
+    "miditoolkit",
+    "portion",
+    "accelerate",
+    "new soundfont",
+    "new Python download"
+  ],
+  "metadata_dependency_check": "all declared active Windows/Python3.11 constraints satisfied by independent static resolver; pip/runtime pending",
+  "exact_expected_new_wheel_bytes": 244498970,
+  "wheel_count": 24,
+  "total_future_transfer_limit_bytes": 314572800,
+  "metadata_transfer_limit_bytes": 16777216,
+  "per_wheel_policy": "exact filename, bytes and SHA256 from lock; any mismatch -> stop",
+  "network_allowlist": [
+    "download.pytorch.org",
+    "download-r2.pytorch.org",
+    "pypi.org",
+    "files.pythonhosted.org"
+  ],
+  "no_wheel_version_substitution": true,
+  "no_source_build": true,
+  "no_extra_packages": true,
+  "no_remote_code_or_hub_fallback": true,
+  "no_music_upload": true,
+  "no_paid_calls": true,
+  "storage": {
+    "estimate_GiB": [
+      4,
+      6
+    ],
+    "experiment_disk_ceiling_GiB": 6,
+    "free_disk_before_start_min_GiB": 8,
+    "existing_archive_reused_bytes": 201092169,
+    "model_extract_bytes": 215746892,
+    "reuse_optimizer": false
+  },
+  "resources": {
+    "latest_observation_source": "C:\\Users\\29227\\Desktop\\piano\\work\\ca2-tokenizer-trial-plan-20261104-01\\hardware-final.json",
+    "observed_at": "2026-11-04T21:55:16.155155+08:00",
+    "available_RAM_GiB_at_that_time": 4.364555358886719,
+    "not_remeasured_this_stage": false,
+    "required_available_RAM_before_model_GiB": 6,
+    "process_RSS_stop_GiB": 4,
+    "system_available_RAM_stop_GiB": 2,
+    "model_process_RAM_estimate_GiB": [
+      2,
+      4
+    ],
+    "generation_timeout_seconds": 600,
+    "limits_are_local_conservative_policy_not_official_minimum": true,
+    "if_not_ready": "stop with measurement; user may close own apps and resume same authorized plan, no automatic process killing/system changes"
+  },
+  "tokenizer_static_result": {
+    "count": 1944,
+    "IDs_match_model_config": true,
+    "all_token_semantics_in_checkpoint": "not directly provable from static config",
+    "source_order_table_sha256": "00b24f20dc998646915ad77f1d75bfb2f83d5b70b445abc827745cb1197332cf"
+  },
+  "runtime_gates": [
+    "official tokenizer exact table equals all 1944 frozen entries, not only length",
+    "no unknown tokens and every ID in range; piano never masked; exactly 3 cello masks",
+    "codec roundtrip including d0, cross-bar durations, missing-off rejection and q19 guard",
+    "strict state_dict/embedding/config shapes; no weights_only=False or additional globals allowlisting",
+    "input <=1024 tokens; output cap512 tokens; explicit cpu recorded; no undeclared calls",
+    "generated events valid in time, pitch range/monophony and map; failures retained without note editing or resampling"
+  ],
+  "generation": {
+    "calls": 1,
+    "num_return_sequences": 1,
+    "num_beams": 1,
+    "do_sample": true,
+    "seed": 32701,
+    "temperature": 1.0,
+    "top_p": 0.85,
+    "max_new_tokens": 512,
+    "use_cache": false
+  },
+  "stop_conditions": [
+    "package/source/hash/license condition contradicts this private local experiment",
+    "new dependency, source build, changed version, transfer/disk budget exceeded, missing Windows runtime DLL",
+    "RAM thresholds, OOM, timeout, unsupported safe load, mismatched tokenizer/state_dict/codec",
+    "invalid/zero-negative output duration, wrong target, overflow, unmappable tail, T1 source changes",
+    "audio clipping under fixed gain or original-bed mismatch"
+  ],
+  "permissions_not_granted": [
+    "commercial clearance",
+    "publication/sale/redistribution",
+    "training",
+    "product integration",
+    "longer passage",
+    "Cs327 inference",
+    "second generation"
+  ],
+  "status": "APPROVED_ORIGINAL_BUNDLE_BUT_EXECUTION_PAUSED; revised memory limits awaiting confirmation",
+  "source_plan_sha256": "4e761d2c3645bec895fed138d39f3c3a70259ba5495fb8bacd0cb19a8f28c4ab",
+  "omissions": "Per-note musical input, local input-plan body, private process listings and original media intentionally remain local under existing repository policy.",
+  "current_report": "ca2-memory-diagnostic-20261104-01.md",
+  "original_plan_historical_resource_numbers": true
+}

@@ -1,0 +1,15 @@
+{
+  "head": "f2d489db20759af7d8912805df40dddebc8a8b81",
+  "files": {
+    "piano_assistant/climax.py": "cbf0189f9daa46b45aeb7a7767e08fc98c4d91fe94a2637f17885600f2409eb5",
+    "piano_assistant/symbolic_m1.py": "46f321cf2f3242a998ea115aae8e2cdd39e5bceff1033f2e35488dcc55047f3a",
+    "tests/test_symbolic_m1_ui.py": "5e2e3d957af481d829ad82d9766c61aaefd5f78d51d50d545d09be5f90760e2b",
+    "docs/ai-arrangement-plan/CURRENT_STATE.json": "f13d51c63e1d7319ae778388377a40de874198f0e7a9a8292b4e373c6a943877",
+    "docs/ai-arrangement-plan/T1_CONTRACT.md": "29d31cd0e8fab6c6b93d60da2771bb9acbbc6cbde9de8c9666102b3d81aa2b9d",
+    "MEMORY.md": "a846eb9cca1d327e906ea87d59190eb88b772c80f8c5d2b02a86f347468dcc85",
+    "HANDOFF.md": "28d3fc2d0227f138cf1f4b9fd269a5980086b30a931a264e4a7c0b812d17a796",
+    "docs/iterations/ai-arrangement-plan-T1.md": "f80e8c41b63f2119c244a031b226fb0b5dbb8680b12cd01d6e44bce99861215f",
+    "docs/ai-arrangement-plan/prompts/T2_NEXT_CHAT.txt": "8684a86e7c6bb45f632861f9273016674fdd16fb28315ee990784ed5901e37e4"
+  },
+  "archive_sha256": "62d8992182407bb7e13343f9d11c834859886815463ff26a3a2c39642f877c85"
+}

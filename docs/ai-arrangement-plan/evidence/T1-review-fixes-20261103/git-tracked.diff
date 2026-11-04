@@ -1,0 +1,431 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index bf18f80..f502b97 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -25,7 +25,7 @@ Piano Assistant is a local-first Windows desktop tool for turning piano recordin
+ - MIDI files can be registered by the home screen, but direct desktop project creation from MIDI is not yet available.
+ - The climax-arrangement path is a local rule-based prototype; it is not a validated general AI arranger.
+ - The older piano-candidate path can call a model when the user explicitly starts generation and authorizes that request.
+-- The new source-conditioned arrangement plan has completed **S0 documentation and interface review only**. Its first T1 data-roundtrip implementation has not started.
++- The source-conditioned arrangement plan has completed **T1 M1 engineering roundtrip tests**, awaiting user acceptance: structured context, one-track proposal validation, source-preserving MIDI output and readback. This is an isolated offline tool; real model trials and musical acceptance remain pending. See [T1 contract](docs/ai-arrangement-plan/T1_CONTRACT.md).
+ - MusicXML export is deliberately strict and does not provide publication-grade engraving, built-in staff viewing, or automatic fingering.
+ - Musical quality, cross-work generalization, and clean-Windows acceptance remain separate human validation tasks.
+ 
+diff --git a/HANDOFF.md b/HANDOFF.md
+index af51c1d..38d814c 100644
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,4 +1,18 @@
+-# 当前入口：S0独立验收文档收尾，T1尚未开始
++# 当前入口：T1独立验收修复完成，等待用户验收
++
++2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
++
++---
++
++# 历史入口：T1首次完成（2026-11-03）
++
++先读 `docs/ai-arrangement-plan/CURRENT_STATE.json`、`docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md`、`docs/ai-arrangement-plan/T1_CONTRACT.md` 和 `docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md`。T1工程门槛通过，总流程awaiting_user；T2未开始。全量1044通过、1个既有沙箱DPAPI项排除，70项新增T1测试，10项课程mock验证通过。分块GUI兼容已修且有实际Tk验证；没有真实音乐或模型听验。
++
++新增隔离上下文/单声部提案/保真回写，当前来源、草稿与过期保护；CLI关闭编辑器声明不是跨进程自动草稿检测，限制见契约。真实Git基线已是f2d489db20759af7d8912805df40dddebc8a8b81，开始时干净；本轮修改未提交/推送。按用户最新要求完成后停止等待验收，不自动创建/唤醒任务。下一完整提示 `docs/ai-arrangement-plan/prompts/T2_NEXT_CHAT.txt`，只有用户验收并明确开始T2后执行。
++
++---
++
++# 历史入口：S0独立验收文档收尾，T1尚未开始
+ 
+ 先读 `docs/ai-arrangement-plan/CURRENT_STATE.json`、`docs/ai-arrangement-plan/handoffs/S0-20261102-2315-closeout.md`、`docs/ai-arrangement-plan/S0_CLOSEOUT.md` 和更新后的 `docs/ai-arrangement-plan/prompts/T1_NEXT_CHAT.txt`。S0结论以acceptance_review及closeout-verification为准；T1首轮仅M1，编辑状态/MIDI不一致或过期必须拒绝，原轨修改延期。blockers仅指S0验收问题，T1未实现项单列。本轮只补文档后停止，不创建或唤醒任务。
+ 
+diff --git a/MEMORY.md b/MEMORY.md
+index 9fc7c26..44ad333 100644
+--- a/MEMORY.md
++++ b/MEMORY.md
+@@ -17,6 +17,13 @@
+ 
+ ## 最新进展
+ 
++- 2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
++
++- 2026-11-03 T1独立验收资料已打包：`review_packages/T1-independent-review-20261103-205524.zip`，462684字节（约0.46MB），136文件，SHA256 `62d8992182407bb7e13343f9d11c834859886815463ff26a3a2c39642f877c85`；旁有`.zip.sha256.txt`。整理目录`tmp/T1-independent-review-20261103-205524/T1-review`，入口README_REVIEW.md。包含具体T1/S0交接勘误、完整1044结果脱敏副本、3项Tk原结果提取（非新运行）、10项课程实际记录、当前源码和未跟踪diff、必要fixture/config、合成MIDI/上下文/提案及文件清单。样例嵌入manifest路径也脱敏并同步hash，源轨/新增音乐事件不变；历史证据hash不冒充衍生样例hash。无真实录音/工程库/凭据/权重/环境；未修改业务代码、重跑产品测试/模型、安装、提交或推送。包支持70项T1及10项课程复现；完整1044复跑仍需对应完整项目，说明已写。仅打包校验通过，不代表新验收；T1继续等用户验收，不推进T2、不创建任务。
++
++- 2026-11-03 v2 T1 M1工程完成，等待用户验收，不自动进入T2或创建接手任务。新增`symbolic_source.py/symbolic_m1.py`：当前有效工程或独立MIDI→版本化上下文→单指定新声部提案→原MIDI保真添轨／可编辑JSON／回读／整包发布。绑定source hash、head/revision/piece，检测不一致、草稿和过期；CLI无法看见另一进程草稿，需明确关闭编辑器和已保存版本声明，库提供实时ReviewWindow probe。原轨冻结，不走固定120BPM重导出、不写旋律或调用模型。输入路由歧义和过时tempo source_map会拒绝，不自动修原工程。
++- T1按用户新授权修复`ClimaxPanel.open_midi`的单块/分块识别（共享`has_arrangement_manifest`），真实Tk＋mock文件对话框/播放器验证导入、编辑、导出和坏块不变。最终1044测试通过，1个既有沙箱DPAPI项显式排除；新增70项，`scripts/verify_symbolic_m1.py`十项课程mock检查10/10，首轮fixture列名错误留证后修复。没有真实歌曲、模型、音频渲染/播放或听验；工程通过不代表音乐通过。契约`docs/ai-arrangement-plan/T1_CONTRACT.md`，证据`evidence/T1-20261103/TEST_REPORT.md`，交接`handoffs/T1-20261103-2030.md`（均相对计划目录），T2提示`prompts/T2_NEXT_CHAT.txt`。基线f2d489db20759af7d8912805df40dddebc8a8b81、开始工作树干净；本轮修改本地未提交/推送。最新停止要求覆盖旧自动交接动作。
++
+ - 2026-11-03 GitHub同步完成：新增英文首页`README_EN.md`与简洁功能清单`FEATURES.md`，中文`README.md`和英文`USER_GUIDE.md`增加双语互链并明确v2仅完成S0、T1未开始。当前源码、测试、计划、实验和交接文档已同步到`origin/codex/p1b`并快进到默认`main`；本项目测试`tests/`为974通过、1个沙箱DPAPI失败，该DPAPI用普通Windows用户权限单项复测通过。40份docs JSON可解析、`git diff --check`无空白错误。`release/`、`review_packages/`、`tmp/`是生成发布清单、评审压缩包和临时渲染物，已加入Git忽略；凭据、作品、模型环境和缓存仍不入库。
+ 
+ - S0文档收尾复核于2026-11-02 23:29通过，acceptance_review=passed，blockers=[]仅指S0条件已关闭；T1=pending、未开始，六项t1_gaps及GUI分块问题open保留。242个受保护文件、5份登记实验JSON和旧固定快照hash一致；未重跑产品测试，未修改业务代码。证据`docs/ai-arrangement-plan/evidence/s0-closeout-verification.json`；下一聊天显式启动时按新版T1_NEXT_CHAT.txt执行M1。
+diff --git a/README_EN.md b/README_EN.md
+index f090553..a037539 100644
+--- a/README_EN.md
++++ b/README_EN.md
+@@ -9,7 +9,7 @@ Current package: **0.6.0rc1 (release candidate)**
+ - [Concise feature list](FEATURES.md)
+ - [English user guide](USER_GUIDE.md)
+ - [Current v0.6 status](docs/v0.6/STATUS.md)
+-- [AI arrangement v2 plan and S0 status](docs/ai-arrangement-plan/START_HERE.txt)
++- [AI arrangement v2 T1 contract and status](docs/ai-arrangement-plan/T1_CONTRACT.md)
+ 
+ ## Quick start on Windows
+ 
+@@ -39,4 +39,4 @@ The main package is `piano_assistant`. Developer and troubleshooting commands ar
+ .\.venv\Scripts\python.exe -m pytest -q
+ ```
+ 
+-The source-conditioned arrangement v2 effort is intentionally staged. S0 is complete as a documentation and interface audit; T1 and later music-quality stages remain pending until explicitly started.
++The source-conditioned arrangement v2 effort is staged. T1 now provides an isolated, tested M1 context/proposal/MIDI roundtrip with source protection and is awaiting user acceptance. Its evidence is mock engineering data; T2 model trials and later music-quality stages have not started.
+diff --git a/USER_GUIDE.md b/USER_GUIDE.md
+index 780b231..a693dce 100644
+--- a/USER_GUIDE.md
++++ b/USER_GUIDE.md
+@@ -8,7 +8,7 @@ This guide is for the Windows desktop 0.6 release candidate. The normal workflow
+ 
+ > The assistant is still under development. A candidate that passes validation and plays correctly is not automatically a better arrangement. Always compare it with the original and keep the original when the result is not musically convincing.
+ 
+-The current source-conditioned arrangement v2 work has completed its S0 documentation and interface audit. T1 data roundtrip work has not started, so this guide describes the existing 0.6 desktop workflow rather than a finished v2 arranger.
++The source-conditioned arrangement v2 work has completed T1 M1 engineering tests and is awaiting user acceptance. Its isolated offline context/proposal/MIDI tools are documented in [the T1 contract](docs/ai-arrangement-plan/T1_CONTRACT.md); real model trials and musical acceptance remain pending. This guide describes the existing 0.6 desktop workflow.
+ 
+ ## 1. Start the application
+ 
+diff --git a/docs/ai-arrangement-plan/CURRENT_STATE.json b/docs/ai-arrangement-plan/CURRENT_STATE.json
+index 85c78d1..6e5de97 100644
+--- a/docs/ai-arrangement-plan/CURRENT_STATE.json
++++ b/docs/ai-arrangement-plan/CURRENT_STATE.json
+@@ -1,9 +1,9 @@
+ {
+   "plan_version": "2.0",
+-  "updated_at": "2026-11-02T23:29:10+08:00",
+-  "current_stage": "S0",
++  "updated_at": "2026-11-03T21:18:48+08:00",
++  "current_stage": "T1",
+   "status": "awaiting_user",
+-  "latest_handoff": "docs/ai-arrangement-plan/handoffs/S0-20261102-2315-closeout.md",
++  "latest_handoff": "docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md",
+   "baseline_review": {
+     "kind": "uploaded_source_static_review",
+     "python_syntax_files": 220,
+@@ -38,8 +38,8 @@
+     "publish_or_sell": "not_granted",
+     "note": "记录只帮助核对，不替代当前用户指令或必要确认。",
+     "app_cloud_api_integration": "not_granted_in_this_plan",
+-    "application_code_changes": "not_granted_in_S0",
+-    "next_stage": "awaiting_explicit_user_confirmation",
++    "application_code_changes": "T1_M1_and_safe_GUI_chunk_compatibility_explicitly_granted_2026-11-03",
++    "next_stage": "T2_requires_user_acceptance_and_explicit_start",
+     "install_optional_skills": "not_granted"
+   },
+   "stages": {
+@@ -90,9 +90,20 @@
+       "user_acceptance": null
+     },
+     "T1": {
+-      "status": "pending",
+-      "evidence": [],
+-      "user_acceptance": null
++      "status": "passed",
++      "user_acceptance": null,
++      "completion_scope": "M1 engineering plus independent-review fixes; no model or musical acceptance",
++      "evidence": [
++        "docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md",
++        "docs/ai-arrangement-plan/T1_CONTRACT.md",
++        "docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md",
++        "docs/ai-arrangement-plan/evidence/T1-20261103/full-tests.xml",
++        "docs/ai-arrangement-plan/evidence/T1-20261103/mock-course-final/test-records.json",
++        "docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md",
++        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
++        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml",
++        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/mock-course/test-records.json"
++      ]
+     },
+     "T2": {
+       "status": "pending",
+@@ -105,7 +116,7 @@
+       "user_acceptance": null
+     }
+   },
+-  "next_action": "Finish S0 docs and stop. After verification passes, wait for user to explicitly start T1 M1 using updated T1_NEXT_CHAT.txt. Do not auto-create or wake tasks.",
++  "next_action": "Stop and await user T1 acceptance. Provide T2_NEXT_CHAT.txt; do not create/wake a task or start T2.",
+   "blockers": [],
+   "do_not_assume": [
+     "旧上传包等于当前源码",
+@@ -124,7 +135,7 @@
+     "model_selection": "pending",
+     "source_transcription": "user_reports_mostly_accurate_reuse_existing_midi",
+     "allowed_change_scope": "add_new_track_by_default_other_edits_require_explicit_scope",
+-    "next_stage": "T1",
++    "next_stage": "T2",
+     "next_stage_started": false
+   },
+   "course_deadline": {
+@@ -157,17 +168,10 @@
+       "docs/ai-arrangement-plan/evidence/s0-final-verification.json"
+     ]
+   },
+-  "t1_gaps": [
+-    "raw MIDI absolute tick/track/channel to piece note identity mapping",
+-    "versioned readable source-context and add-one-track proposal contract",
+-    "strict target range/instrument/count and ambiguous tempo validation",
+-    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
+-    "current effective project state/MIDI consistency and stale-source rejection",
+-    "single/chunked metadata roundtrip and malformed chunk tests; existing GUI recognition limitation remains"
+-  ],
++  "t1_gaps": [],
+   "pending_user_inputs": [
+-    "Confirm start of T1",
+-    "Before T2: exact source MIDI/project version, excerpt, A/B role, emotion and climax",
++    "T1 acceptance and explicit T2 start",
++    "Before T2: current source/project, excerpt, A/B role, emotion and climax",
+     "Course rubric and demonstration requirements"
+   ],
+   "plan_import": {
+@@ -184,20 +188,21 @@
+     "scope": "receive_and_wait_for_T1_confirmation",
+     "created": true
+   },
+-  "blockers_scope": "Only unresolved issues preventing current S0 documentation acceptance; not T1 implementation gaps or startup authorization",
++  "blockers_scope": "Current T1 engineering completion only; user acceptance and T2 source/model choices remain pending",
+   "acceptance_review": {
+     "status": "passed",
+     "previous_conclusion": "conditional_pass",
+     "scope": "S0 documentation acceptance only",
+     "verification": "docs/ai-arrangement-plan/evidence/s0-closeout-verification.json",
+-    "note": "Independent-review documentation conditions closed after actual verification; GUI issue remains open for T1 tests, not fixed. No musical acceptance.",
++    "note": "Historical S0 documentation acceptance only; GUI chunk issue subsequently fixed in T1. See current known_issues and latest T1 review evidence.",
+     "conclusion": "passed",
+-    "verified_at": "2026-11-02T23:29:10+08:00"
++    "verified_at": "2026-11-02T23:29:10+08:00",
++    "note_at_S0_closeout": "Independent-review documentation conditions closed after actual verification; GUI issue remains open for T1 tests, not fixed. No musical acceptance."
+   },
+   "t1_entry_conditions": [
+-    "User explicitly starts T1 in next chat; current turn is S0 docs only",
+-    "Read latest_handoff, S0_CLOSEOUT.md and updated T1_NEXT_CHAT.txt",
+-    "Validate current effective source identity and state; reject inconsistent or stale MIDI"
++    "Explicit user T1 authorization received 2026-11-03",
++    "Latest S0 closeout read; current baseline verified",
++    "Current-source consistency enforced at capture/import/publication"
+   ],
+   "t1_first_scope": {
+     "operation": "M1",
+@@ -205,18 +210,19 @@
+     "source": "current_effective_version_original_midi",
+     "source_tracks": "frozen_all_events",
+     "source_modification": "deferred_M2_M3",
+-    "implementation_status": "pending",
+-    "gui_changes": "out_of_scope",
++    "implementation_status": "passed_engineering_awaiting_user_acceptance",
++    "gui_changes": "minimal_existing_open_midi_manifest_recognition_fix_explicitly_authorized",
+     "acceptance": "data_roundtrip_and_source_protection_only; music_quality_T2_T3"
+   },
+   "known_issues": [
+     {
+       "id": "S0-GUI-CHUNK-01",
+-      "status": "open",
++      "status": "resolved",
+       "code": "piano_assistant/climax_ui.py:ClimaxPanel.open_midi",
+-      "description": "Only PREFIX recognized while exporter supports PART_PREFIX; core importer supports chunks",
+-      "verification": "Prior independent review: in-memory 2-part output not recognized by GUI predicate; not full GUI run",
+-      "next_stage": "T1 isolated compatibility and regression tests; no claim of GUI fix"
++      "description": "GUI now recognizes both PREFIX and PART_PREFIX and uses strict core importer; malformed chunks rejected without changing current document",
++      "verification": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml; actual Tk import/edit/export handlers, dialogs/player mocked",
++      "next_stage": "none_for_this_issue",
++      "historical_description": "Only PREFIX recognized while exporter supports PART_PREFIX; core importer supports chunks"
+     }
+   ],
+   "safety_evidence_scope": {
+@@ -228,5 +234,80 @@
+       "temporary changes reverted between snapshots"
+     ],
+     "original_attachment": "temporary source unavailable; archived manifest comparison only"
++  },
++  "t1_resolved_gaps": [
++    "raw MIDI absolute tick/track/channel to piece note identity mapping",
++    "versioned readable source-context and add-one-track proposal contract",
++    "strict target range/instrument/count and ambiguous tempo validation",
++    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
++    "current effective project state/MIDI consistency and stale-source rejection",
++    "Single/chunked GUI import recognition fixed; actual Tk import/edit/export handlers covered in T1 review fixes"
++  ],
++  "t1_entry_conditions_at_start": [
++    "User explicitly starts T1 in next chat; current turn is S0 docs only",
++    "Read latest_handoff, S0_CLOSEOUT.md and updated T1_NEXT_CHAT.txt",
++    "Validate current effective source identity and state; reject inconsistent or stale MIDI"
++  ],
++  "t1_validation": {
++    "baseline_head": "f2d489db20759af7d8912805df40dddebc8a8b81",
++    "initial_worktree_clean": false,
++    "full_tests_passed": 1103,
++    "full_tests_deselected": 1,
++    "deselected_reason": "Existing sandbox DPAPI test excluded; not claimed passed",
++    "new_T1_tests": 129,
++    "course_mock_cases_passed": 10,
++    "gui_entry_tested": true,
++    "real_audio_playback": false,
++    "model_inference": false,
++    "musical_acceptance": null,
++    "provenance": "mock",
++    "uncommitted": true,
++    "pushed": false,
++    "current_review_added_tests": 59,
++    "evidence": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
++    "gui_export_handler_tested": true,
++    "sqlite_competing_save_tested": "DELETE/WAL x export/import; two connections and real save API thread"
++  },
++  "t1_limitations": [
++    "CLI editor state is an explicit closed-editor declaration, not cross-process observation; live ReviewWindow probe is available",
++    "Ambiguous routes/notes, type2/SMPTE, nonzero port, percussion and changing programs rejected",
++    "Existing stale piece source_map versus saved MIDI rejected, not silently repaired",
++    "Windows file locking retains earlier evidence; SQLite competing save tested for local DELETE/WAL with two connections/threads during export/import publication. Cross-process crash, network filesystems, other platforms and power loss unverified.",
++    "No real music/model/render/listening validation"
++  ],
++  "t1_validation_history": [
++    {
++      "baseline_head": "f2d489db20759af7d8912805df40dddebc8a8b81",
++      "initial_worktree_clean": true,
++      "full_tests_passed": 1044,
++      "full_tests_deselected": 1,
++      "deselected_reason": "Existing sandbox DPAPI test excluded; not claimed passed",
++      "new_T1_tests": 70,
++      "course_mock_cases_passed": 10,
++      "gui_entry_tested": true,
++      "real_audio_playback": false,
++      "model_inference": false,
++      "musical_acceptance": null,
++      "provenance": "mock",
++      "uncommitted": true,
++      "pushed": false
++    }
++  ],
++  "t1_resolved_gaps_at_first_T1": [
++    "raw MIDI absolute tick/track/channel to piece note identity mapping",
++    "versioned readable source-context and add-one-track proposal contract",
++    "strict target range/instrument/count and ambiguous tempo validation",
++    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
++    "current effective project state/MIDI consistency and stale-source rejection",
++    "single/chunked metadata roundtrip and malformed chunk tests; existing GUI recognition limitation remains"
++  ],
++  "review_fixes": {
++    "status": "passed_engineering_awaiting_user",
++    "report": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
++    "diff": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/T1-review-fixes.diff",
++    "old_archive_unchanged": true,
++    "new_evidence_in_old_archive": false,
++    "no_T2": true,
++    "user_acceptance": null
+   }
+ }
+diff --git a/docs/ai-arrangement-plan/DECISIONS.md b/docs/ai-arrangement-plan/DECISIONS.md
+index 7586f23..506f271 100644
+--- a/docs/ai-arrangement-plan/DECISIONS.md
++++ b/docs/ai-arrangement-plan/DECISIONS.md
+@@ -64,3 +64,13 @@ export_bytes的PART_PREFIX分块与ClimaxPanel.open_midi仅识别PREFIX存在缺
+ 
+ ## D017 — 2026-11-02：验收与未实现状态分开
+ blockers仅表示S0文档验收未关闭问题；t1_gaps、t1_entry_conditions独立保留。补文档复核后才更新acceptance_review为passed，不代用户填写user_acceptance。T1仍pending、next_stage_started=false，本轮不新建或唤醒接手任务，不推进功能。下一聊天用户明确启动时按更新T1_NEXT_CHAT.txt执行。
++
++## D018 — 2026-11-03：明确实施T1与兼容修复，完成后停止
++用户明确“请在现有piano项目中执行v2计划的T1阶段”，仅M1，当前有效来源一致性、保真添轨、无误发布、回读和课程证据。用户允许安全修复S0分块GUI问题，覆盖D015中该识别修复需另报告的限制；本轮只修改现有导入识别条件，没有新UI或模型接入。用户明确完成后等验收、提供T2启动提示，本轮不按旧规则自动创建任务。
++
++## D019 — 2026-11-03：T1工程结论与草稿观测边界
++T1全量1044通过、1个既有沙箱DPAPI测试排除，新增70项，十项mock课程验证10/10；标工程passed、总流程awaiting_user，不代用户验收。实时ReviewWindow probe可检测未保存草稿；独立CLI无法观察另一进程，要求明确关闭编辑器及保存head/revision/piece canonical hash声明，记录声明来源，不伪称自动检测。歧义路由、矛盾source_map等拒绝，不绕过或自动改原工程。Windows文件锁与SQLite保留锁保护发布；跨平台和断电持久性未验证。无真实歌曲／模型／听验，T2/T3继续pending。
++
++## D020 — 2026-11-03：T1独立验收修复与证据更正
++
++2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
+diff --git a/piano_assistant/climax.py b/piano_assistant/climax.py
+index 76a7462..f8ca552 100644
+--- a/piano_assistant/climax.py
++++ b/piano_assistant/climax.py
+@@ -6,7 +6,7 @@ import base64
+ import copy
+ import math
+ import io
+-from pathlib import Path
++from pathlib import Path, PureWindowsPath
+ from statistics import median
+ import uuid
+ 
+@@ -55,6 +55,14 @@ def bind_source(piece, midi_bytes, project=None):
+ def validate_document(doc):
+     if not isinstance(doc, dict) or doc.get('schema') != SCHEMA:
+         raise ValueError('Invalid climax document')
++    # Imported manifests are untrusted, and these values become a filename.
++    ident = doc.get('id')
++    if (not isinstance(ident, str) or not ident or ident in ('.', '..')
++            or ident.endswith((' ', '.')) or PureWindowsPath(ident).is_reserved()
++            or any(ord(c) < 32 or c in '/\\:<>"|?*' for c in ident)):
++        raise ValueError('Unsafe document ID; use a plain filename component')
++    if type(doc.get('revision')) is not int or doc['revision'] < 0:
++        raise ValueError('Invalid document revision; expected a non-negative integer')
+     source = doc['source']
+     if digest(canonical(source['piece'])) != source['piece_sha256']:
+         raise ValueError('Original piano analysis changed')
+@@ -66,6 +74,16 @@ def validate_document(doc):
+         raise ValueError('Invalid climax selection')
+     if not 0 <= scope['context_start'] <= scope['start'] < scope['end'] <= scope['context_end'] <= duration+.001:
+         raise ValueError('Climax selection outside source')
++    target_ticks = None
++    if 'm1' in doc or doc.get('generator', '').startswith('symbolic_m1_import_'):
++        # Older M1 documents stored the exact tick-converted selection in seconds.
++        # Recover those ticks for compatibility; new documents also persist them.
++        target_ticks = dict(start_tick=clock.to_tick(scope['start']), end_tick=clock.to_tick(scope['end']))
++        stored = doc.get('m1', {}).get('target_range', target_ticks)
++        if (not isinstance(stored, dict) or set(stored) != set(target_ticks)
++                or any(type(v) is not int for v in stored.values()) or stored != target_ticks
++                or not 0 <= target_ticks['start_tick'] < target_ticks['end_tick'] <= clock.end_tick):
++            raise ValueError('Invalid M1 target tick range')
+     ids, channels, note_ids = set(), set(clock.used_channels), set()
+     for track in doc['tracks']:
+         if not isinstance(track['id'], str) or not track['id'] or track['id'] in ids:
+@@ -105,6 +123,8 @@ def validate_document(doc):
+             if not all(number(t) for t in (a, b)) or not scope['context_start']-.000001 <= a < b <= scope['context_end']+.001:
+                 raise ValueError('Added note outside context range')
+             ta, tb = clock.to_tick(a), clock.to_tick(b)
++            if target_ticks is not None and not target_ticks['start_tick'] <= ta < tb <= target_ticks['end_tick']:
++                raise ValueError('Added note outside M1 target tick range')
+             if tb <= ta or ta < ends.get(note['pitch'], -1):
+                 raise ValueError('Unsafe overlapping/zero-length MIDI note')
+             ends[note['pitch']] = tb
+@@ -416,7 +436,10 @@ def edit_document(doc, track_id, *, note_id=None, changes=None, delete=False, ad
+ 
+ def save_revision(doc, folder):
+     validate_document(doc)
+-    path=Path(folder)/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
++    folder = Path(folder).resolve()
++    path = folder/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
++    if path.resolve().parent != folder:
++        raise ValueError('Unsafe document save path outside versions directory')
+     atomic_create(path,canonical(doc))
+     return path
+ 
+diff --git a/piano_assistant/climax_midi.py b/piano_assistant/climax_midi.py
+index 67d5031..d4554d5 100644
+--- a/piano_assistant/climax_midi.py
++++ b/piano_assistant/climax_midi.py
+@@ -20,6 +20,12 @@ MANIFEST_LIMIT = 32*1024*1024
+ MANIFEST_CHUNK = 400000  # below mido's per-event 1MB input safety limit
+ 
+ 
++def has_arrangement_manifest(midi):
++    """Recognize both encodings, including damaged chunks for strict rejection."""
++    return any(m.type == 'text' and m.text.startswith((PREFIX, PART_PREFIX))
++               for track in midi.tracks for m in track)
++
++
+ def digest(data):
+     return hashlib.sha256(data).hexdigest()
+ 
+diff --git a/piano_assistant/climax_ui.py b/piano_assistant/climax_ui.py
+index 1496c5a..a662549 100644
+--- a/piano_assistant/climax_ui.py
++++ b/piano_assistant/climax_ui.py
+@@ -299,10 +299,10 @@ class ClimaxPanel(ttk.Frame):
+         path=filedialog.askopenfilename(parent=self,filetypes=[('MIDI','*.mid *.midi')])
+         if not path:
+             return
+-        from .climax_midi import PREFIX,read_midi
++        from .climax_midi import has_arrangement_manifest,read_midi
+         raw=Path(path).read_bytes()
+         midi,_=read_midi(raw)
+-        ours=any(m.type=='text' and m.text.startswith(PREFIX) for t in midi.tracks for m in t)
++        ours=has_arrangement_manifest(midi)
+         if ours:
+             doc=import_arranged_midi(path)
+             self.commit(doc)

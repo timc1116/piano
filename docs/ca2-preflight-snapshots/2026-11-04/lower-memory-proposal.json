@@ -1,0 +1,68 @@
+{
+  "status": "PROPOSAL_ONLY_AWAITING_USER_CONFIRMATION",
+  "parent_plan": "C:/Users/29227/Desktop/piano/work/ca2-tokenizer-trial-plan-20261104-01/single-decision-plan.json",
+  "parent_approval_preserved_but_execution_paused": true,
+  "official_minimum": false,
+  "initial_gate": {
+    "available_RAM_GiB": 3.25,
+    "stable_seconds": 30,
+    "sample_interval_seconds": 5,
+    "free_commit_GiB": 4,
+    "free_disk_GiB": 8
+  },
+  "own_child_tree": {
+    "job_commit_hard_limit_GiB": 2,
+    "soft_total_working_set_GiB": 1.75,
+    "soft_total_private_commit_GiB": 1.75,
+    "deny_breakaway": true,
+    "suspended_creation_bind_before_import": true,
+    "supervisor_outside_job": true,
+    "guard_not_implemented_or_tested": true,
+    "preflight_guard_synthetic_test_max_MiB": 64,
+    "no_existing_process_control": true
+  },
+  "watchdog": {
+    "sample_seconds": 0.5,
+    "stop_system_available_RAM_below_GiB": 1.5,
+    "stop_system_commit_headroom_below_GiB": 2,
+    "action": "terminate only newly created experiment child tree; retain logs/partial outputs; do not retry generation",
+    "guarantees_system_reserve": false
+  },
+  "after_load_gate": {
+    "available_RAM_GiB": 2,
+    "commit_headroom_GiB": 3,
+    "max_child_working_set_GiB": 1.25,
+    "max_child_private_commit_GiB": 1.25,
+    "else": "stop before generate"
+  },
+  "loading": {
+    "original_direct_CPU_weights_only_true": true,
+    "strict_state_dict": true,
+    "optimizer": false,
+    "unsafe_globals": false,
+    "no_mmap_meta_switch": true,
+    "discard_state_dict_after_loading": true,
+    "eval": true,
+    "inference_mode": true,
+    "output_attentions": false,
+    "output_hidden_states": false,
+    "output_scores": false
+  },
+  "cpu_threads": 2,
+  "interop_threads": 1,
+  "timeout_seconds": 600,
+  "generate_call_limit": 1,
+  "new_dependencies": 0,
+  "total_download_budget_bytes": 314572800,
+  "existing_24_wheel_lock_unchanged": true,
+  "no_paging_settings_change": true,
+  "no_cloud_upload_or_purchase": true,
+  "no_changes_applied": true,
+  "risks": [
+    "Limits are not hard physical RAM isolation",
+    "Sampling may be delayed; other apps may allocate abruptly",
+    "Allocation failure can crash the experimental worker",
+    "Paging/compression/CPU/I-O may cause desktop stalls",
+    "Safe completion and zero impact on other apps cannot be guaranteed"
+  ]
+}

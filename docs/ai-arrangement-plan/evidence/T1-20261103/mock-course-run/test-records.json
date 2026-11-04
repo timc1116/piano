@@ -1,0 +1,176 @@
+{
+  "kind": "mock_engineering_not_music",
+  "passed": 10,
+  "failed": 0,
+  "tests": [
+    {
+      "id": "T1-F01",
+      "purpose": "Variable tempo/meter and pickup timing",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Map ticks 0..2400 to seconds and back",
+      "expected": "2401 exact roundtrips",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "exact_tick_roundtrips": 2401,
+        "tempo_changes": 3,
+        "meter_changes": 2,
+        "tick_960_seconds": 1.08
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F02",
+      "purpose": "Readable context and uncertainty",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Export and inspect request",
+      "expected": "Exact source and event IDs; unknown roles not invented",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "schema": "piano-m1-context-1",
+        "request_id": "2d5e445c185121e812be4804a126972a04adc5fc57f0531792a2e19e27874c11",
+        "bar_inference": false,
+        "artifact": "request/context.json"
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F03",
+      "purpose": "Source preservation and one added track",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Compile, export, read back; compare every source event",
+      "expected": "One music track plus metadata; source unchanged",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "status": "passed",
+        "source_sha256": "a43709626520ae4e7f07f55d42cf9de32f6564a02e2e733bf552de0aef91ac1b",
+        "output_sha256": "b56deeccc0a2d542b03bab3016f5ad13eead599acf48930b354af9cff8fdf4f2",
+        "source_events": 16,
+        "source_tracks": 2,
+        "added_music_tracks": 1,
+        "metadata_tracks": 1,
+        "added_notes": 2,
+        "source_event_comparison": "all_messages_order_delta_and_absolute_ticks",
+        "note_comparison": "id_pitch_velocity_exact_ticks",
+        "musical_acceptance": null,
+        "provenance": "mock",
+        "request_id": "2d5e445c185121e812be4804a126972a04adc5fc57f0531792a2e19e27874c11",
+        "comparison": {
+          "time_tolerance_seconds": 0.000625001,
+          "notes": "unique_event_mapping",
+          "pedals": "matched",
+          "tempo": "matched",
+          "meter": "matched",
+          "unrepresented_events": "preserved_in_raw_midi",
+          "musical_grid": "separate_from_midi_encoding"
+        },
+        "artifact": "result/verification.json"
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F04",
+      "purpose": "Independent note editing",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Edit new-note velocity; re-export/read",
+      "expected": "Original source unchanged; edit retained",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "status": "passed",
+        "source_sha256": "a43709626520ae4e7f07f55d42cf9de32f6564a02e2e733bf552de0aef91ac1b",
+        "output_sha256": "46ef436aa5b61d6cfaaecd0ff887ec93f411d3ba1895e94cb44e0125a8b39078",
+        "source_events": 16,
+        "source_tracks": 2,
+        "added_music_tracks": 1,
+        "metadata_tracks": 1,
+        "added_notes": 2,
+        "source_event_comparison": "all_messages_order_delta_and_absolute_ticks",
+        "note_comparison": "id_pitch_velocity_exact_ticks",
+        "musical_acceptance": null,
+        "artifact": "edited.mid"
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F05",
+      "purpose": "Invalid pitch, time range and velocity",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Import three invalid proposals",
+      "expected": "All rejected, no published directory",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "pitch": "SourceError: invalid_value: pitch must be an integer in 55..96",
+        "end_tick": "SourceError: invalid_value: end_tick must be an integer in 0..1920",
+        "velocity": "SourceError: invalid_value: velocity must be an integer in 1..127"
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F06",
+      "purpose": "Wrong source binding",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Import proposal with altered source hash",
+      "expected": "source_mismatch and no output",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": "SourceError: source_mismatch: Proposal does not belong to this request/source version",
+      "status": "passed"
+    },
+    {
+      "id": "T1-F07",
+      "purpose": "Current saved project version",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Correct mock project after request; import old proposal",
+      "expected": "Old head/revision rejected",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "error": "SourceError: stale_source: Source hash/head/revision changed; export a new request for the current saved version",
+        "current_revision": 1,
+        "requested_revision": 0
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F08",
+      "purpose": "Unknown and unsaved editor state",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Try no state probe and dirty probe",
+      "expected": "Both rejected without saving/discarding",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "unknown": "SourceError: draft_state_unknown: Provide a live editor-state probe or explicitly confirm the editor is closed and the saved head/revision",
+        "dirty": "SourceError: unsaved_draft: Save or discard drafts yourself, then retry; unknown state is not clean"
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F09",
+      "purpose": "Failure/cancellation atomicity",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Inject disk error and cancel",
+      "expected": "No apparent successful output or pending directories",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "write_error": "OSError: mock disk full",
+        "cancellation": "Cancelled: 编配已取消；已有版本保持可用",
+        "partial_publication": false
+      },
+      "status": "passed"
+    },
+    {
+      "id": "T1-F10",
+      "purpose": "Chunk metadata compatibility",
+      "input": "mock-source.mid / mock-proposal.json; synthetic only",
+      "operation": "Actual 400000-character chunk threshold, reverse, remove chunk",
+      "expected": "Valid chunks roundtrip; missing chunk rejected",
+      "evidence_path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-20261103\\mock-course-run\\test-records.json",
+      "actual": {
+        "chunks": 2,
+        "ordered_and_reversed": "passed",
+        "missing_chunk": "ValueError: Missing or duplicate climax manifest chunk",
+        "gui": "see test_symbolic_m1_ui.py and full-tests.xml; no audio played"
+      },
+      "status": "passed"
+    }
+  ],
+  "source_sha256": "a43709626520ae4e7f07f55d42cf9de32f6564a02e2e733bf552de0aef91ac1b",
+  "musical_acceptance": null
+}

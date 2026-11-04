@@ -20,6 +20,12 @@ MANIFEST_LIMIT = 32*1024*1024
 MANIFEST_CHUNK = 400000  # below mido's per-event 1MB input safety limit
 
 
+def has_arrangement_manifest(midi):
+    """Recognize both encodings, including damaged chunks for strict rejection."""
+    return any(m.type == 'text' and m.text.startswith((PREFIX, PART_PREFIX))
+               for track in midi.tracks for m in track)
+
+
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 

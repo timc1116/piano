@@ -1,9 +1,9 @@
 {
   "plan_version": "2.0",
-  "updated_at": "2026-11-02T23:29:10+08:00",
-  "current_stage": "S0",
+  "updated_at": "2026-11-03T21:18:48+08:00",
+  "current_stage": "T1",
   "status": "awaiting_user",
-  "latest_handoff": "docs/ai-arrangement-plan/handoffs/S0-20261102-2315-closeout.md",
+  "latest_handoff": "docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md",
   "baseline_review": {
     "kind": "uploaded_source_static_review",
     "python_syntax_files": 220,
@@ -38,8 +38,8 @@
     "publish_or_sell": "not_granted",
     "note": "记录只帮助核对，不替代当前用户指令或必要确认。",
     "app_cloud_api_integration": "not_granted_in_this_plan",
-    "application_code_changes": "not_granted_in_S0",
-    "next_stage": "awaiting_explicit_user_confirmation",
+    "application_code_changes": "T1_M1_and_safe_GUI_chunk_compatibility_explicitly_granted_2026-11-03",
+    "next_stage": "T2_requires_user_acceptance_and_explicit_start",
     "install_optional_skills": "not_granted"
   },
   "stages": {
@@ -90,9 +90,20 @@
       "user_acceptance": null
     },
     "T1": {
-      "status": "pending",
-      "evidence": [],
-      "user_acceptance": null
+      "status": "passed",
+      "user_acceptance": null,
+      "completion_scope": "M1 engineering plus independent-review fixes; no model or musical acceptance",
+      "evidence": [
+        "docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md",
+        "docs/ai-arrangement-plan/T1_CONTRACT.md",
+        "docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md",
+        "docs/ai-arrangement-plan/evidence/T1-20261103/full-tests.xml",
+        "docs/ai-arrangement-plan/evidence/T1-20261103/mock-course-final/test-records.json",
+        "docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md",
+        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
+        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml",
+        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/mock-course/test-records.json"
+      ]
     },
     "T2": {
       "status": "pending",
@@ -105,7 +116,7 @@
       "user_acceptance": null
     }
   },
-  "next_action": "Finish S0 docs and stop. After verification passes, wait for user to explicitly start T1 M1 using updated T1_NEXT_CHAT.txt. Do not auto-create or wake tasks.",
+  "next_action": "Stop and await user T1 acceptance. Provide T2_NEXT_CHAT.txt; do not create/wake a task or start T2.",
   "blockers": [],
   "do_not_assume": [
     "旧上传包等于当前源码",
@@ -124,7 +135,7 @@
     "model_selection": "pending",
     "source_transcription": "user_reports_mostly_accurate_reuse_existing_midi",
     "allowed_change_scope": "add_new_track_by_default_other_edits_require_explicit_scope",
-    "next_stage": "T1",
+    "next_stage": "T2",
     "next_stage_started": false
   },
   "course_deadline": {
@@ -157,17 +168,10 @@
       "docs/ai-arrangement-plan/evidence/s0-final-verification.json"
     ]
   },
-  "t1_gaps": [
-    "raw MIDI absolute tick/track/channel to piece note identity mapping",
-    "versioned readable source-context and add-one-track proposal contract",
-    "strict target range/instrument/count and ambiguous tempo validation",
-    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
-    "current effective project state/MIDI consistency and stale-source rejection",
-    "single/chunked metadata roundtrip and malformed chunk tests; existing GUI recognition limitation remains"
-  ],
+  "t1_gaps": [],
   "pending_user_inputs": [
-    "Confirm start of T1",
-    "Before T2: exact source MIDI/project version, excerpt, A/B role, emotion and climax",
+    "T1 acceptance and explicit T2 start",
+    "Before T2: current source/project, excerpt, A/B role, emotion and climax",
     "Course rubric and demonstration requirements"
   ],
   "plan_import": {
@@ -184,20 +188,21 @@
     "scope": "receive_and_wait_for_T1_confirmation",
     "created": true
   },
-  "blockers_scope": "Only unresolved issues preventing current S0 documentation acceptance; not T1 implementation gaps or startup authorization",
+  "blockers_scope": "Current T1 engineering completion only; user acceptance and T2 source/model choices remain pending",
   "acceptance_review": {
     "status": "passed",
     "previous_conclusion": "conditional_pass",
     "scope": "S0 documentation acceptance only",
     "verification": "docs/ai-arrangement-plan/evidence/s0-closeout-verification.json",
-    "note": "Independent-review documentation conditions closed after actual verification; GUI issue remains open for T1 tests, not fixed. No musical acceptance.",
+    "note": "Historical S0 documentation acceptance only; GUI chunk issue subsequently fixed in T1. See current known_issues and latest T1 review evidence.",
     "conclusion": "passed",
-    "verified_at": "2026-11-02T23:29:10+08:00"
+    "verified_at": "2026-11-02T23:29:10+08:00",
+    "note_at_S0_closeout": "Independent-review documentation conditions closed after actual verification; GUI issue remains open for T1 tests, not fixed. No musical acceptance."
   },
   "t1_entry_conditions": [
-    "User explicitly starts T1 in next chat; current turn is S0 docs only",
-    "Read latest_handoff, S0_CLOSEOUT.md and updated T1_NEXT_CHAT.txt",
-    "Validate current effective source identity and state; reject inconsistent or stale MIDI"
+    "Explicit user T1 authorization received 2026-11-03",
+    "Latest S0 closeout read; current baseline verified",
+    "Current-source consistency enforced at capture/import/publication"
   ],
   "t1_first_scope": {
     "operation": "M1",
@@ -205,18 +210,19 @@
     "source": "current_effective_version_original_midi",
     "source_tracks": "frozen_all_events",
     "source_modification": "deferred_M2_M3",
-    "implementation_status": "pending",
-    "gui_changes": "out_of_scope",
+    "implementation_status": "passed_engineering_awaiting_user_acceptance",
+    "gui_changes": "minimal_existing_open_midi_manifest_recognition_fix_explicitly_authorized",
     "acceptance": "data_roundtrip_and_source_protection_only; music_quality_T2_T3"
   },
   "known_issues": [
     {
       "id": "S0-GUI-CHUNK-01",
-      "status": "open",
+      "status": "resolved",
       "code": "piano_assistant/climax_ui.py:ClimaxPanel.open_midi",
-      "description": "Only PREFIX recognized while exporter supports PART_PREFIX; core importer supports chunks",
-      "verification": "Prior independent review: in-memory 2-part output not recognized by GUI predicate; not full GUI run",
-      "next_stage": "T1 isolated compatibility and regression tests; no claim of GUI fix"
+      "description": "GUI now recognizes both PREFIX and PART_PREFIX and uses strict core importer; malformed chunks rejected without changing current document",
+      "verification": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml; actual Tk import/edit/export handlers, dialogs/player mocked",
+      "next_stage": "none_for_this_issue",
+      "historical_description": "Only PREFIX recognized while exporter supports PART_PREFIX; core importer supports chunks"
     }
   ],
   "safety_evidence_scope": {
@@ -228,5 +234,80 @@
       "temporary changes reverted between snapshots"
     ],
     "original_attachment": "temporary source unavailable; archived manifest comparison only"
+  },
+  "t1_resolved_gaps": [
+    "raw MIDI absolute tick/track/channel to piece note identity mapping",
+    "versioned readable source-context and add-one-track proposal contract",
+    "strict target range/instrument/count and ambiguous tempo validation",
+    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
+    "current effective project state/MIDI consistency and stale-source rejection",
+    "Single/chunked GUI import recognition fixed; actual Tk import/edit/export handlers covered in T1 review fixes"
+  ],
+  "t1_entry_conditions_at_start": [
+    "User explicitly starts T1 in next chat; current turn is S0 docs only",
+    "Read latest_handoff, S0_CLOSEOUT.md and updated T1_NEXT_CHAT.txt",
+    "Validate current effective source identity and state; reject inconsistent or stale MIDI"
+  ],
+  "t1_validation": {
+    "baseline_head": "f2d489db20759af7d8912805df40dddebc8a8b81",
+    "initial_worktree_clean": false,
+    "full_tests_passed": 1103,
+    "full_tests_deselected": 1,
+    "deselected_reason": "Existing sandbox DPAPI test excluded; not claimed passed",
+    "new_T1_tests": 129,
+    "course_mock_cases_passed": 10,
+    "gui_entry_tested": true,
+    "real_audio_playback": false,
+    "model_inference": false,
+    "musical_acceptance": null,
+    "provenance": "mock",
+    "uncommitted": true,
+    "pushed": false,
+    "current_review_added_tests": 59,
+    "evidence": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
+    "gui_export_handler_tested": true,
+    "sqlite_competing_save_tested": "DELETE/WAL x export/import; two connections and real save API thread"
+  },
+  "t1_limitations": [
+    "CLI editor state is an explicit closed-editor declaration, not cross-process observation; live ReviewWindow probe is available",
+    "Ambiguous routes/notes, type2/SMPTE, nonzero port, percussion and changing programs rejected",
+    "Existing stale piece source_map versus saved MIDI rejected, not silently repaired",
+    "Windows file locking retains earlier evidence; SQLite competing save tested for local DELETE/WAL with two connections/threads during export/import publication. Cross-process crash, network filesystems, other platforms and power loss unverified.",
+    "No real music/model/render/listening validation"
+  ],
+  "t1_validation_history": [
+    {
+      "baseline_head": "f2d489db20759af7d8912805df40dddebc8a8b81",
+      "initial_worktree_clean": true,
+      "full_tests_passed": 1044,
+      "full_tests_deselected": 1,
+      "deselected_reason": "Existing sandbox DPAPI test excluded; not claimed passed",
+      "new_T1_tests": 70,
+      "course_mock_cases_passed": 10,
+      "gui_entry_tested": true,
+      "real_audio_playback": false,
+      "model_inference": false,
+      "musical_acceptance": null,
+      "provenance": "mock",
+      "uncommitted": true,
+      "pushed": false
+    }
+  ],
+  "t1_resolved_gaps_at_first_T1": [
+    "raw MIDI absolute tick/track/channel to piece note identity mapping",
+    "versioned readable source-context and add-one-track proposal contract",
+    "strict target range/instrument/count and ambiguous tempo validation",
+    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
+    "current effective project state/MIDI consistency and stale-source rejection",
+    "single/chunked metadata roundtrip and malformed chunk tests; existing GUI recognition limitation remains"
+  ],
+  "review_fixes": {
+    "status": "passed_engineering_awaiting_user",
+    "report": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
+    "diff": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/T1-review-fixes.diff",
+    "old_archive_unchanged": true,
+    "new_evidence_in_old_archive": false,
+    "no_T2": true,
+    "user_acceptance": null
   }
 }

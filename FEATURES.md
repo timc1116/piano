@@ -25,7 +25,7 @@ Piano Assistant is a local-first Windows desktop tool for turning piano recordin
 - MIDI files can be registered by the home screen, but direct desktop project creation from MIDI is not yet available.
 - The climax-arrangement path is a local rule-based prototype; it is not a validated general AI arranger.
 - The older piano-candidate path can call a model when the user explicitly starts generation and authorizes that request.
-- The new source-conditioned arrangement plan has completed **S0 documentation and interface review only**. Its first T1 data-roundtrip implementation has not started.
+- The source-conditioned arrangement plan has completed **T1 M1 engineering roundtrip tests**, awaiting user acceptance: structured context, one-track proposal validation, source-preserving MIDI output and readback. This is an isolated offline tool; real model trials and musical acceptance remain pending. See [T1 contract](docs/ai-arrangement-plan/T1_CONTRACT.md).
 - MusicXML export is deliberately strict and does not provide publication-grade engraving, built-in staff viewing, or automatic fingering.
 - Musical quality, cross-work generalization, and clean-Windows acceptance remain separate human validation tasks.
 

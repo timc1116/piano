@@ -64,3 +64,13 @@ export_bytes的PART_PREFIX分块与ClimaxPanel.open_midi仅识别PREFIX存在缺
 
 ## D017 — 2026-11-02：验收与未实现状态分开
 blockers仅表示S0文档验收未关闭问题；t1_gaps、t1_entry_conditions独立保留。补文档复核后才更新acceptance_review为passed，不代用户填写user_acceptance。T1仍pending、next_stage_started=false，本轮不新建或唤醒接手任务，不推进功能。下一聊天用户明确启动时按更新T1_NEXT_CHAT.txt执行。
+
+## D018 — 2026-11-03：明确实施T1与兼容修复，完成后停止
+用户明确“请在现有piano项目中执行v2计划的T1阶段”，仅M1，当前有效来源一致性、保真添轨、无误发布、回读和课程证据。用户允许安全修复S0分块GUI问题，覆盖D015中该识别修复需另报告的限制；本轮只修改现有导入识别条件，没有新UI或模型接入。用户明确完成后等验收、提供T2启动提示，本轮不按旧规则自动创建任务。
+
+## D019 — 2026-11-03：T1工程结论与草稿观测边界
+T1全量1044通过、1个既有沙箱DPAPI测试排除，新增70项，十项mock课程验证10/10；标工程passed、总流程awaiting_user，不代用户验收。实时ReviewWindow probe可检测未保存草稿；独立CLI无法观察另一进程，要求明确关闭编辑器及保存head/revision/piece canonical hash声明，记录声明来源，不伪称自动检测。歧义路由、矛盾source_map等拒绝，不绕过或自动改原工程。Windows文件锁与SQLite保留锁保护发布；跨平台和断电持久性未验证。无真实歌曲／模型／听验，T2/T3继续pending。
+
+## D020 — 2026-11-03：T1独立验收修复与证据更正
+
+2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。

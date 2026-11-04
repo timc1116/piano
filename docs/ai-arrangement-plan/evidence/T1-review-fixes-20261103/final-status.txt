@@ -1,0 +1,25 @@
+ M FEATURES.md
+ M HANDOFF.md
+ M MEMORY.md
+ M README_EN.md
+ M USER_GUIDE.md
+ M docs/ai-arrangement-plan/CURRENT_STATE.json
+ M docs/ai-arrangement-plan/DECISIONS.md
+ M piano_assistant/climax.py
+ M piano_assistant/climax_midi.py
+ M piano_assistant/climax_ui.py
+?? docs/ai-arrangement-plan/T1_CONTRACT.md
+?? docs/ai-arrangement-plan/evidence/T1-20261103/
+?? docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/
+?? docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md
+?? docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md
+?? docs/ai-arrangement-plan/prompts/T2_NEXT_CHAT.txt
+?? docs/handoffs/2026-11-03-T1-review-fixes.md
+?? docs/handoffs/2026-11-03-ai-arrangement-plan-T1.md
+?? docs/iterations/ai-arrangement-plan-T1.md
+?? piano_assistant/symbolic_m1.py
+?? piano_assistant/symbolic_source.py
+?? scripts/verify_symbolic_m1.py
+?? tests/test_symbolic_m1.py
+?? tests/test_symbolic_m1_ui.py
+?? tests/test_t1_review_fixes.py

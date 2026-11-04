@@ -1,0 +1,735 @@
+--- a/HANDOFF.md
++++ b/HANDOFF.md
+@@ -1,4 +1,10 @@
+-# 当前入口：T1 M1工程完成，等待用户验收（2026-11-03）
++# 当前入口：T1独立验收修复完成，等待用户验收
++
++2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
++
++---
++
++# 历史入口：T1首次完成（2026-11-03）
+ 
+ 先读 `docs/ai-arrangement-plan/CURRENT_STATE.json`、`docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md`、`docs/ai-arrangement-plan/T1_CONTRACT.md` 和 `docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md`。T1工程门槛通过，总流程awaiting_user；T2未开始。全量1044通过、1个既有沙箱DPAPI项排除，70项新增T1测试，10项课程mock验证通过。分块GUI兼容已修且有实际Tk验证；没有真实音乐或模型听验。
+ 
+--- a/MEMORY.md
++++ b/MEMORY.md
+@@ -16,6 +16,8 @@
+ - 用户要求在任务完成时维护项目记忆，并让本项目的新对话能读取最新进展与关键信息。
+ 
+ ## 最新进展
++
++- 2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
+ 
+ - 2026-11-03 T1独立验收资料已打包：`review_packages/T1-independent-review-20261103-205524.zip`，462684字节（约0.46MB），136文件，SHA256 `62d8992182407bb7e13343f9d11c834859886815463ff26a3a2c39642f877c85`；旁有`.zip.sha256.txt`。整理目录`tmp/T1-independent-review-20261103-205524/T1-review`，入口README_REVIEW.md。包含具体T1/S0交接勘误、完整1044结果脱敏副本、3项Tk原结果提取（非新运行）、10项课程实际记录、当前源码和未跟踪diff、必要fixture/config、合成MIDI/上下文/提案及文件清单。样例嵌入manifest路径也脱敏并同步hash，源轨/新增音乐事件不变；历史证据hash不冒充衍生样例hash。无真实录音/工程库/凭据/权重/环境；未修改业务代码、重跑产品测试/模型、安装、提交或推送。包支持70项T1及10项课程复现；完整1044复跑仍需对应完整项目，说明已写。仅打包校验通过，不代表新验收；T1继续等用户验收，不推进T2、不创建任务。
+ 
+--- a/docs/ai-arrangement-plan/CURRENT_STATE.json
++++ b/docs/ai-arrangement-plan/CURRENT_STATE.json
+@@ -1,9 +1,9 @@
+ {
+   "plan_version": "2.0",
+-  "updated_at": "2026-11-03T20:36:04+08:00",
++  "updated_at": "2026-11-03T21:18:48+08:00",
+   "current_stage": "T1",
+   "status": "awaiting_user",
+-  "latest_handoff": "docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md",
++  "latest_handoff": "docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md",
+   "baseline_review": {
+     "kind": "uploaded_source_static_review",
+     "python_syntax_files": 220,
+@@ -92,13 +92,17 @@
+     "T1": {
+       "status": "passed",
+       "user_acceptance": null,
+-      "completion_scope": "M1 engineering only; no model or musical acceptance",
++      "completion_scope": "M1 engineering plus independent-review fixes; no model or musical acceptance",
+       "evidence": [
+         "docs/ai-arrangement-plan/handoffs/T1-20261103-2030.md",
+         "docs/ai-arrangement-plan/T1_CONTRACT.md",
+         "docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md",
+         "docs/ai-arrangement-plan/evidence/T1-20261103/full-tests.xml",
+-        "docs/ai-arrangement-plan/evidence/T1-20261103/mock-course-final/test-records.json"
++        "docs/ai-arrangement-plan/evidence/T1-20261103/mock-course-final/test-records.json",
++        "docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md",
++        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
++        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml",
++        "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/mock-course/test-records.json"
+       ]
+     },
+     "T2": {
+@@ -190,9 +194,10 @@
+     "previous_conclusion": "conditional_pass",
+     "scope": "S0 documentation acceptance only",
+     "verification": "docs/ai-arrangement-plan/evidence/s0-closeout-verification.json",
+-    "note": "Independent-review documentation conditions closed after actual verification; GUI issue remains open for T1 tests, not fixed. No musical acceptance.",
++    "note": "Historical S0 documentation acceptance only; GUI chunk issue subsequently fixed in T1. See current known_issues and latest T1 review evidence.",
+     "conclusion": "passed",
+-    "verified_at": "2026-11-02T23:29:10+08:00"
++    "verified_at": "2026-11-02T23:29:10+08:00",
++    "note_at_S0_closeout": "Independent-review documentation conditions closed after actual verification; GUI issue remains open for T1 tests, not fixed. No musical acceptance."
+   },
+   "t1_entry_conditions": [
+     "Explicit user T1 authorization received 2026-11-03",
+@@ -214,9 +219,10 @@
+       "id": "S0-GUI-CHUNK-01",
+       "status": "resolved",
+       "code": "piano_assistant/climax_ui.py:ClimaxPanel.open_midi",
+-      "description": "Only PREFIX recognized while exporter supports PART_PREFIX; core importer supports chunks",
+-      "verification": "Actual Tk single/chunked import, edit/export and bad-chunk state preservation; tests/test_symbolic_m1_ui.py; full-tests.xml",
+-      "next_stage": "none_for_this_issue"
++      "description": "GUI now recognizes both PREFIX and PART_PREFIX and uses strict core importer; malformed chunks rejected without changing current document",
++      "verification": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml; actual Tk import/edit/export handlers, dialogs/player mocked",
++      "next_stage": "none_for_this_issue",
++      "historical_description": "Only PREFIX recognized while exporter supports PART_PREFIX; core importer supports chunks"
+     }
+   ],
+   "safety_evidence_scope": {
+@@ -235,7 +241,7 @@
+     "strict target range/instrument/count and ambiguous tempo validation",
+     "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
+     "current effective project state/MIDI consistency and stale-source rejection",
+-    "single/chunked metadata roundtrip and malformed chunk tests; existing GUI recognition limitation remains"
++    "Single/chunked GUI import recognition fixed; actual Tk import/edit/export handlers covered in T1 review fixes"
+   ],
+   "t1_entry_conditions_at_start": [
+     "User explicitly starts T1 in next chat; current turn is S0 docs only",
+@@ -244,11 +250,11 @@
+   ],
+   "t1_validation": {
+     "baseline_head": "f2d489db20759af7d8912805df40dddebc8a8b81",
+-    "initial_worktree_clean": true,
+-    "full_tests_passed": 1044,
++    "initial_worktree_clean": false,
++    "full_tests_passed": 1103,
+     "full_tests_deselected": 1,
+     "deselected_reason": "Existing sandbox DPAPI test excluded; not claimed passed",
+-    "new_T1_tests": 70,
++    "new_T1_tests": 129,
+     "course_mock_cases_passed": 10,
+     "gui_entry_tested": true,
+     "real_audio_playback": false,
+@@ -256,13 +262,52 @@
+     "musical_acceptance": null,
+     "provenance": "mock",
+     "uncommitted": true,
+-    "pushed": false
++    "pushed": false,
++    "current_review_added_tests": 59,
++    "evidence": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
++    "gui_export_handler_tested": true,
++    "sqlite_competing_save_tested": "DELETE/WAL x export/import; two connections and real save API thread"
+   },
+   "t1_limitations": [
+     "CLI editor state is an explicit closed-editor declaration, not cross-process observation; live ReviewWindow probe is available",
+     "Ambiguous routes/notes, type2/SMPTE, nonzero port, percussion and changing programs rejected",
+     "Existing stale piece source_map versus saved MIDI rejected, not silently repaired",
+-    "Windows file/SQLite publication locking tested; other platforms and power-loss persistence unverified",
++    "Windows file locking retains earlier evidence; SQLite competing save tested for local DELETE/WAL with two connections/threads during export/import publication. Cross-process crash, network filesystems, other platforms and power loss unverified.",
+     "No real music/model/render/listening validation"
+-  ]
++  ],
++  "t1_validation_history": [
++    {
++      "baseline_head": "f2d489db20759af7d8912805df40dddebc8a8b81",
++      "initial_worktree_clean": true,
++      "full_tests_passed": 1044,
++      "full_tests_deselected": 1,
++      "deselected_reason": "Existing sandbox DPAPI test excluded; not claimed passed",
++      "new_T1_tests": 70,
++      "course_mock_cases_passed": 10,
++      "gui_entry_tested": true,
++      "real_audio_playback": false,
++      "model_inference": false,
++      "musical_acceptance": null,
++      "provenance": "mock",
++      "uncommitted": true,
++      "pushed": false
++    }
++  ],
++  "t1_resolved_gaps_at_first_T1": [
++    "raw MIDI absolute tick/track/channel to piece note identity mapping",
++    "versioned readable source-context and add-one-track proposal contract",
++    "strict target range/instrument/count and ambiguous tempo validation",
++    "atomic proposal-to-editable-document/MIDI adapter and no-model tests",
++    "current effective project state/MIDI consistency and stale-source rejection",
++    "single/chunked metadata roundtrip and malformed chunk tests; existing GUI recognition limitation remains"
++  ],
++  "review_fixes": {
++    "status": "passed_engineering_awaiting_user",
++    "report": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md",
++    "diff": "docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/T1-review-fixes.diff",
++    "old_archive_unchanged": true,
++    "new_evidence_in_old_archive": false,
++    "no_T2": true,
++    "user_acceptance": null
++  }
+ }
+--- a/docs/ai-arrangement-plan/DECISIONS.md
++++ b/docs/ai-arrangement-plan/DECISIONS.md
+@@ -70,3 +70,7 @@
+ 
+ ## D019 — 2026-11-03：T1工程结论与草稿观测边界
+ T1全量1044通过、1个既有沙箱DPAPI测试排除，新增70项，十项mock课程验证10/10；标工程passed、总流程awaiting_user，不代用户验收。实时ReviewWindow probe可检测未保存草稿；独立CLI无法观察另一进程，要求明确关闭编辑器及保存head/revision/piece canonical hash声明，记录声明来源，不伪称自动检测。歧义路由、矛盾source_map等拒绝，不绕过或自动改原工程。Windows文件锁与SQLite保留锁保护发布；跨平台和断电持久性未验证。无真实歌曲／模型／听验，T2/T3继续pending。
++
++## D020 — 2026-11-03：T1独立验收修复与证据更正
++
++2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
+--- a/docs/ai-arrangement-plan/T1_CONTRACT.md
++++ b/docs/ai-arrangement-plan/T1_CONTRACT.md
+@@ -1,6 +1,16 @@
+ # T1 M1：结构化上下文与独立新增轨
+ 
+ 2026-11-03。只完成工程数据链路。没有调用模型、生成真正的旋律、渲染音频或进行音乐听验。T2 尚未开始，用户验收待定。
++
++## 2026-11-03 独立验收修复补充（当前有效）
++
++文档ID必须是安全的单个文件名组成部分，拒绝路径、Windows保留名／非法字符和尾点尾空格；revision必须是非负整数（不接受bool或字符串）。保存前检查解析后的父目录仍为预期版本目录。旧合法ID（含中文、内部空格、点、下划线）兼容，不静默重命名恶意输入。
++
++M1新增文档保存 `m1.target_range.start_tick/end_tick`，必须与选区对应；编辑／导出／回读都用原MIDI的速度图映射为tick，严格限制音符起止，允许恰好结束，拒绝超出1 tick。旧M1文档缺少该字段时，从已有原tick转换的选区恢复tick；此规则仅用于M1，非M1旧规则行为保持。来源piece/MIDI一致性的浮点比较容差与此编辑边界是不同检查。
++
++真实SQLite竞争保存现在由DELETE／WAL两种journal模式、export／import两条发布路径共4项验证：第二连接写入受阻，生产保存API等待，解锁后成功且已发布输出仍绑定旧版本。测试只覆盖本机两连接／线程，不泛化到网络文件系统、进程崩溃或断电。GUI实际导出handler已通过（单块／分块、取消、已有目标拒绝），对话框和播放器被隔离，不代表人工点击或听验。旧1044测试中的GUI导出部分仅为底层导出回读；竞争保存也只有本轮才直接验证。
++
++本轮全量1103通过、1项既有DPAPI排除；214项相关回归、10项课程mock通过。当前报告 `evidence/T1-review-fixes-20261103/TEST_REPORT.md`；旧报告和ZIP记录属于修复前快照，不能用于声称本轮新增覆盖。没有开始T2。
+ 
+ ## 入口与复用
+ 
+--- a/docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md
++++ b/docs/ai-arrangement-plan/evidence/T1-20261103/TEST_REPORT.md
+@@ -1,3 +1,5 @@
++> 2026-11-03 独立验收勘误：下列正文与1044项结果保留为历史记录。原“GUI导出回读”实际为GUI导入／编辑后直接调用底层export_bytes，未测试export handler；原SQLite发布锁说明不等于已验证竞争保存。本轮已补实际handler和真实SQLite竞争测试，结果与边界见 [新修复报告](../T1-review-fixes-20261103/TEST_REPORT.md)。新证据在旧ZIP之外，旧包未重做。此文件修改前原件保存在新证据目录before中。
++
+ # T1 实际测试与课程证据（2026-11-03）
+ 
+ 环境：Windows，项目现有 `.venv`，基线 Git `f2d489db20759af7d8912805df40dddebc8a8b81`。开始时工作树干净；没有安装或升级依赖。所有音乐输入、提案和工程均为明确 mock，未调用模型、使用真实歌曲、渲染或播放音乐。
+--- /dev/null
++++ b/docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/TEST_REPORT.md
+@@ -0,0 +1,48 @@
++# T1 独立验收修复与复核（2026-11-03）
++
++本轮仅修复、复核 T1。既有未提交工作树为起点，Git HEAD 为 `f2d489db20759af7d8912805df40dddebc8a8b81`，不是干净基线。未重做 S0，未开始 T2，未安装依赖、下载模型、运行推理、上传音乐、提交或推送。所有输入都是程序合成测试数据；测试通过不代表音乐听感通过。
++
++## 核实与最小修复
++
++| 验收项 | 实际问题与改动 | 验证及证据 |
++| --- | --- | --- |
++| ID／revision 保存路径 | 确认 `save_revision` 原先直接拼接未校验值。`validate_document` 现在拒绝路径分隔符、父目录／绝对路径、Windows 盘符／流、保留设备名、非法字符、尾点／尾空格和无效 revision。revision 必须为非负整数；保存前解析路径并检查父目录等于预期版本目录。 | `test_unsafe_document_path_rejected_before_any_write` 35种恶意值；5种合法旧名称／revision；真实 GUI 导入 JSON／MIDI 的4项拒绝测试。合法中文、内部空格、点、下划线保持兼容。 |
++| GUI 编辑范围 | 确认通用编辑器的 1ms 容差能让快速段越界 1 tick。新 M1 文档保存原始 `target_range`，每次编辑／导出／回读都按原 MIDI tempo map 映射到 tick 检查。旧 M1 文档从原有精确转换的选区恢复 tick。旧非 M1 规则文档不套用新增限制。 | 三个不同速度区间，选区首 tick、恰好结束、前移／后移1 tick，旧／新元数据共6项；5项范围元数据矛盾拒绝；实际 GUI edit handler 拒绝1921 tick并保留原文档及版本列表。 |
++| SQLite 发布竞争 | 原实现已有 `BEGIN IMMEDIATE` 保留写锁，未发现需要改业务代码的缺陷；旧证据未直接验证竞争保存。 | 新增4项真实连接测试：DELETE／WAL × 上下文导出／提案发布。第二连接 UPDATE 因 `database is locked` 拒绝；另线程通过真实 `correct_project` 开始保存，trace确认已尝试 BEGIN，发布锁内仍未完成且 revision=0。发布完成解锁后保存为revision1；已发布上下文仍绑定revision0，MIDI嵌入原bytes及原hash。未mock锁／数据库／保存API，仅在发布调用处安排并发时序。 |
++| 实际 GUI 导出 | 旧 `test_real_gui_import_edit_export_m1` 导入／编辑用实际GUI方法，但导出直接调用 `export_bytes`，未覆盖 `ClimaxPanel.export`。 | 现在单块／分块两种情况均调用真实 handler，只替换文件对话框与播放器。检查导出回读、成功状态、取消、已有文件拒绝及不误报成功；无人工点击或真实播放。 |
++| 状态和证据冲突 | CURRENT_STATE 中 resolved 与“GUI限制仍在”冲突，旧报告措辞宽于实际覆盖。 | 更新当前描述；旧状态完整保存在before，旧报告正文和数值保留，增加勘误入口。本报告和本轮日志属于旧压缩包之外的新增证据。 |
++
++`tests/test_t1_review_fixes.py` 新增55项；`test_symbolic_m1_ui.py` 增加4项并加强原2项。没有新模型或音乐生成代码。
++
++## 实际结果
++
++最终数值、每个命令的退出码和原始日志索引见同目录 `verification.json`、`commands.ps1`；JUnit XML逐项列出测试名称和结果。
++
++- 修复前安全复现：39 failed、2 passed、9 deselected（`before-safe-tests.xml/.txt`）。35种未校验值到达写入边界；测试拦截写入，不真的使用恶意绝对路径。4项速度边界未拒绝1 tick越界；2项因旧秒数限制已经拒绝。
++- 更早的探索运行被主动中断，没有完整pytest结果，不计通过或失败；`before-tests.txt`为空。其两次相对路径逃逸产物仅在合成fixture根内，见 `pre-fix-path-observation.json` 和 `work/T1-review-before/`。随后改用写入边界拦截完成上述安全复现，未继续向绝对／网络路径尝试写入。
++- 首轮修复专项：53 passed（`focused-1.xml/.txt`）。随后增加导入 handler 和范围元数据测试。
++- 最终相关回归：214 passed，22.32秒（`related-tests.xml/.txt`）。
++- 全量回归：1103 passed、1 deselected，96.09秒（`full-tests.xml/.txt`）；排除既有 `test_dpapi_and_vault`，没有把排除项计为通过。
++- 课程 mock：10 passed、0 failed，重新实际运行；目的、输入、操作、预期、实际、结论和证据路径见 `mock-course/test-records.json`。
++
++## 复现
++
++环境为现有 `.venv`：Python3.9.7、pytest8.3.5、SQLite3.35.5、Tk8.6、mido1.3.3、pretty_midi0.2.10；Windows，详情 `environment.json`。工作目录项目根。设置 `PYTHONDONTWRITEBYTECODE=1`、`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`，使用现有 `pytest.ini` 的 sys capture，不安装依赖。
++
++`commands.ps1` 保存实际命令。重跑时为 basetemp、JUnit和课程输出选新的路径，避免覆盖历史。修复前失败结果需使用 `before/` 中的旧源码（仅在隔离副本复现，不能覆盖当前项目）；不能用修复后代码声称重现旧失败。
++
++## 压缩包内外与历史更正
++
++旧 `review_packages/T1-independent-review-20261103-205524.zip` 保持原样，SHA256 `62d8992182407bb7e13343f9d11c834859886815463ff26a3a2c39642f877c85`。包内是修复前源码、1044项结果、3项Tk结果、当时10项课程记录；不含本轮修复或新测试结果。原包不提供完整1044项测试源码，因此全量复跑仍需要完整项目。
++
++本目录、最新交接及当前源码属于包外补充；本轮不重打包。`T1-review-fixes.diff` 以开始本轮时的实际文件为基线，包括此前未跟踪源码和本轮新增测试；不是单凭 git diff。`git-tracked.diff` 是当前整个工作树相对HEAD的已跟踪差异，包含前轮改动，不可误认为本轮差异。`changed-files.json` 记录本轮修改／新增文件及hash；`before/` 保留旧文件快照，历史结果没有被冒充为本轮复测。
++
++旧报告中“GUI导出回读通过”的准确旧含义是GUI导入／编辑后调用底层导出回读；只有本轮直接测试导出handler。旧SQLite锁说明属于实现事实，1044项结果没有直接证明竞争保存；本轮4项新增测试才提供此证据。旧1044数值本身不变。
++
++## 尚存限制与未运行项
++
++- `tests/test_chatgpt_auth.py::test_dpapi_and_vault`：沿用既有沙箱DPAPI限制，明确排除，本轮不读取真实凭据、不验证该功能；没有新的失败或通过结论。
++- 并发验证针对本机SQLite的两个连接／线程、两种journal模式与发布窗口；未验证跨机器网络文件系统、独立进程崩溃、强制断电或其他平台。保留原实现的故障边界，不扩大保证。
++- GUI是真实Tk组件／handler自动调用，文件选择框和播放器隔离；没有人工点击、音频设备、音源、渲染或听验。分块通过不表示任意第三方编辑器均兼容。
++- CLI编辑器关闭声明仍非跨进程草稿自动观察；歧义来源及陈旧source_map仍按原契约拒绝。没有修改原工程或迁移旧音乐。
++- 本地文件均已写盘；存在未提交和未跟踪的代码／文档，详见状态文件。无法据此判断外部编辑器未保存的内存缓冲。没有提交、推送或生成新压缩包。用户验收仍待定，T2未开始。
+--- /dev/null
++++ b/docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/commands.ps1
+@@ -0,0 +1,30 @@
++# Historical commands executed from C:/Users/29227/Desktop/piano.
++# DO NOT replay unchanged: choose NEW basetemp, XML, log and course paths.
++# Existing logs/fixtures are evidence and must not be overwritten.
++$env:PYTHONDONTWRITEBYTECODE='1'
++$env:PYTEST_DISABLE_PLUGIN_AUTOLOAD='1'
++
++# Exploration on pre-fix code: manually interrupted, no complete result.
++# Reproduction below was then made safe by intercepting all unsafe writes.
++.\.venv\Scripts\python.exe -m pytest tests/test_t1_review_fixes.py -q -p no:cacheprovider -k 'unsafe_document or exact_tick' --basetemp=work/T1-review-before --junitxml=docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/before-tests.xml *> docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/before-tests.txt
++
++# Pre-fix source, safe instrumented regression tests: 39 failed, 2 passed, 9 deselected.
++.\.venv\Scripts\python.exe -m pytest tests/test_t1_review_fixes.py -q -p no:cacheprovider -k 'unsafe_document or exact_tick' --basetemp=work/T1-review-before-safe --junitxml=docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/before-safe-tests.xml *> docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/before-safe-tests.txt
++
++# First fixed tests: 53 passed (before additional import/range cases).
++.\.venv\Scripts\python.exe -m pytest tests/test_t1_review_fixes.py tests/test_symbolic_m1_ui.py -q -p no:cacheprovider --basetemp=work/T1-review-focused-1 --junitxml=docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/focused-1.xml *> docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/focused-1.txt
++
++# Final related regression: 214 passed.
++.\.venv\Scripts\python.exe -m pytest tests/test_t1_review_fixes.py tests/test_symbolic_m1.py tests/test_symbolic_m1_ui.py tests/test_climax.py tests/test_climax_ui.py tests/test_time_grid.py tests/test_project_store.py -q -p no:cacheprovider --basetemp=work/T1-review-related --junitxml=docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/related-tests.xml *> docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/related-tests.txt
++
++# Ten synthetic course cases: 10 passed.
++.\.venv\Scripts\python.exe scripts/verify_symbolic_m1.py --out docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/mock-course > docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/mock-course.txt
++
++# Full final regression: 1103 passed, 1 deselected (existing sandbox DPAPI test).
++.\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider -k 'not test_dpapi_and_vault' --basetemp=work/T1-review-full --junitxml=docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.xml *> docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/full-tests.txt
++
++git diff --check
++
++# Note: initial shell invocations printed log tails after pytest, so the shell
++# success code does not preserve a separate pytest exit code. Results above
++# are from pytest raw logs and JUnit, not inferred from outer-shell exit=0.
+--- /dev/null
++++ b/docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md
+@@ -0,0 +1,48 @@
++# T1 独立验收修复交接
++
++## 阶段与结果
++
++- 范围：T1/M1独立验收意见1–6；工程复核通过，状态 awaiting_user。用户验收未知，T2未开始。
++- Git HEAD：`f2d489db20759af7d8912805df40dddebc8a8b81`。开始已存在前轮T1未提交／未跟踪文件，保留并基于实际文件修复；未commit/push。
++- 完成：确认并修复文档保存路径注入、M1秒数容差导致1 tick越界；补真实SQLite发布并发与GUI导出handler验证；纠正状态和证据范围。
++
++## 文件变更
++
++- 修改 `piano_assistant/climax.py`：校验安全ID／整数revision、保存路径包含关系；M1按原MIDI tick约束新轨编辑。
++- 修改 `piano_assistant/symbolic_m1.py`：输出明确 `m1.target_range`，旧M1选区可兼容恢复tick。
++- 新增 `tests/test_t1_review_fixes.py` 55项；修改 `tests/test_symbolic_m1_ui.py`，增加4项并改为实际export handler。
++- 当前状态、契约、根交接、记忆、决策、阶段记录和下一提示更新；旧报告增加勘误入口，旧结果正文及数值保留。
++- 本轮实际变化清单／hash：`../evidence/T1-review-fixes-20261103/changed-files.json`；增量patch `T1-review-fixes.diff`，基于本轮前快照，包含未跟踪文件。
++- 未重写项目／MIDI导出／SQLite锁；未改变旧非M1规则的范围策略，原音乐保持冻结。之前的业务改动没有reset或还原。before快照可追溯。
++
++## 验证与证据
++
++- 工作目录：`C:/Users/29227/Desktop/piano`。现有Python3.9.7/Windows/Tk8.6/SQLite3.35.5；完整环境、命令见新证据目录 `environment.json`、`commands.ps1`。
++- 修复前安全复现39失败、2通过（预期暴露旧问题），首个探索运行中断，无完整结果；均保留并明确标注，不混入最终通过。
++- 首轮专项53通过；最终相关回归214通过；全量1103通过、1 deselected（96.09秒）；10项课程mock实际重跑10/10。
++- 未运行：DPAPI测试（既有沙箱限制）、真实歌曲／模型／音频渲染／设备播放／听验。音乐验收和用户试听run ID：不适用，未试听。
++- SQLite竞争测试：真实第二连接UPDATE被拒绝，真实保存API在线程中等待发布锁，解锁后保存；DELETE/WAL及export/import共4项。输出始终绑定发布前revision0。没有验证跨机器／断电／独立进程崩溃。
++- Tk自动调用实际open_midi/open_version/edit/export；只隔离文件对话框和播放器，非人工操作。原旧测试导出部分仅调用底层函数的事实已勘误。
++- 详情与限制：`../evidence/T1-review-fixes-20261103/TEST_REPORT.md`。
++
++## 符号创作试验
++
++仅合成工程fixture及mock提案；原PPQ、三段速度、两拍号及绝对tick回读。没有模型新增音符或真实创作；无人工音乐修订、音源、A/B或评分。当前范围只验证接口和保护机制。
++
++## 真实模型试验
++
++未运行。
++
++## 授权与限制
++
++- 用户2026-11-03明确授权“修复并复核T1”，要求先核实、最小修改、补测、交接及diff，禁止启动T2。本轮遵守。
++- 未下载、安装、调用模型／付费API或上传音乐；不重做S0、不重打整个项目包、不提交推送。
++- 旧验收ZIP保持原hash与原1044证据；本轮修复、1103结果、真实handler／并发证据全部在包外。不能拿旧ZIP声明已含修复。
++- CLI跨进程草稿、歧义来源、断电及跨平台等原有限制仍在；详见契约。文件已落盘，工作树未提交，不能证明外部编辑器无内存草稿。
++
++## 下一对话
++
++- 仍为T1等待验收；先读MEMORY、CURRENT_STATE、此交接、新TEST_REPORT及T1_CONTRACT。
++- 唯一优先任务：用户审阅本轮修复和证据。需新问题时继续T1；只有用户验收并明确启动才进入T2。
++- 下一提示：`../prompts/T2_NEXT_CHAT.txt`，已补最新证据入口，不代表授权执行。
++- 不重复S0、打包、安装或旧失败尝试；复测使用新输出路径。停止，不创建新任务。
+--- a/docs/ai-arrangement-plan/prompts/T2_NEXT_CHAT.txt
++++ b/docs/ai-arrangement-plan/prompts/T2_NEXT_CHAT.txt
+@@ -1,8 +1,8 @@
+ 项目：C:/Users/29227/Desktop/piano。接收v2计划T1工程交接；先读文件并报告实际状态。仅转交或阅读此提示不授权T2实施，必须已有我明确验收T1并说开始T2；否则只确认接收并等待，不递归创建任务。
+ 
+-先读项目MEMORY.md、AGENTS.md、HANDOFF.md；docs/ai-arrangement-plan/CURRENT_STATE.json及latest_handoff（T1-20261103-2030.md）、T1_CONTRACT.md、evidence/T1-20261103/TEST_REPORT.md、GOALS_AND_BASELINE.md、ROADMAP.md、SCORE_FIRST_PILOT.md、COURSE_DEADLINE.md、DECISIONS.md、prompts/T2.txt。以当前文件和实际源码为准，缺失或冲突先报告。实际有Git；本轮T1修改尚未提交，不覆盖、不reset、不推送。
++先读项目MEMORY.md、AGENTS.md、HANDOFF.md；docs/ai-arrangement-plan/CURRENT_STATE.json及latest_handoff（T1-20261103-2118-review-fixes.md）、T1_CONTRACT.md、evidence/T1-review-fixes-20261103/TEST_REPORT.md（最新）和evidence/T1-20261103/TEST_REPORT.md（历史含勘误）、GOALS_AND_BASELINE.md、ROADMAP.md、SCORE_FIRST_PILOT.md、COURSE_DEADLINE.md、DECISIONS.md、prompts/T2.txt。以当前文件和实际源码为准，缺失或冲突先报告。实际有Git；本轮T1修改尚未提交，不覆盖、不reset、不推送。
+ 
+-T1完成M1工程链路：symbolic_source.py/symbolic_m1.py离线导出和提案导入，原MIDI保真添一音乐轨＋元数据轨，可编辑JSON与严格回读；修复GUI单块/分块识别。全量1044通过、既有沙箱DPAPI项1项排除；70项新增T1测试、10项mock课程检查通过。这些不是真实模型或音乐听验。详细输入限制与草稿声明见T1_CONTRACT.md。
++T1完成M1工程链路：symbolic_source.py/symbolic_m1.py离线导出和提案导入，原MIDI保真添一音乐轨＋元数据轨，可编辑JSON与严格回读；修复GUI单块/分块识别。独立验收修复后全量1103通过、既有沙箱DPAPI项1项排除；累计129项T1测试、10项mock课程检查通过。ID/revision路径保护、精确tick边界、真实SQLite竞争保存和实际GUI导出handler已补测；旧ZIP仍是修复前1044快照，新证据全部在包外。这些不是真实模型或音乐听验。详细输入限制与草稿声明见T1_CONTRACT.md。
+ 
+ 我明确启动T2后，本轮只做T2：确定当前真实工程或MIDI、片段、A/B输入角色、情感与高潮目标，默认保留全部原钢琴，只增一个指定声部。复用既有准确转录，不重做转录、不改原轨。工程输入必须核对当前保存head/revision/piece/MIDI及草稿；CLI无法自动观察另一GUI进程，必须按契约明确关闭编辑器并确认保存版本，不能静默使用旧MIDI。若source_map与当前MIDI不一致，停下诊断，不删字段或偷偷重导出绕过。
+ 
+--- /dev/null
++++ b/docs/handoffs/2026-11-03-T1-review-fixes.md
+@@ -0,0 +1,48 @@
++# T1 独立验收修复交接
++
++## 阶段与结果
++
++- 范围：T1/M1独立验收意见1–6；工程复核通过，状态 awaiting_user。用户验收未知，T2未开始。
++- Git HEAD：`f2d489db20759af7d8912805df40dddebc8a8b81`。开始已存在前轮T1未提交／未跟踪文件，保留并基于实际文件修复；未commit/push。
++- 完成：确认并修复文档保存路径注入、M1秒数容差导致1 tick越界；补真实SQLite发布并发与GUI导出handler验证；纠正状态和证据范围。
++
++## 文件变更
++
++- 修改 `piano_assistant/climax.py`：校验安全ID／整数revision、保存路径包含关系；M1按原MIDI tick约束新轨编辑。
++- 修改 `piano_assistant/symbolic_m1.py`：输出明确 `m1.target_range`，旧M1选区可兼容恢复tick。
++- 新增 `tests/test_t1_review_fixes.py` 55项；修改 `tests/test_symbolic_m1_ui.py`，增加4项并改为实际export handler。
++- 当前状态、契约、根交接、记忆、决策、阶段记录和下一提示更新；旧报告增加勘误入口，旧结果正文及数值保留。
++- 本轮实际变化清单／hash：`../evidence/T1-review-fixes-20261103/changed-files.json`；增量patch `T1-review-fixes.diff`，基于本轮前快照，包含未跟踪文件。
++- 未重写项目／MIDI导出／SQLite锁；未改变旧非M1规则的范围策略，原音乐保持冻结。之前的业务改动没有reset或还原。before快照可追溯。
++
++## 验证与证据
++
++- 工作目录：`C:/Users/29227/Desktop/piano`。现有Python3.9.7/Windows/Tk8.6/SQLite3.35.5；完整环境、命令见新证据目录 `environment.json`、`commands.ps1`。
++- 修复前安全复现39失败、2通过（预期暴露旧问题），首个探索运行中断，无完整结果；均保留并明确标注，不混入最终通过。
++- 首轮专项53通过；最终相关回归214通过；全量1103通过、1 deselected（96.09秒）；10项课程mock实际重跑10/10。
++- 未运行：DPAPI测试（既有沙箱限制）、真实歌曲／模型／音频渲染／设备播放／听验。音乐验收和用户试听run ID：不适用，未试听。
++- SQLite竞争测试：真实第二连接UPDATE被拒绝，真实保存API在线程中等待发布锁，解锁后保存；DELETE/WAL及export/import共4项。输出始终绑定发布前revision0。没有验证跨机器／断电／独立进程崩溃。
++- Tk自动调用实际open_midi/open_version/edit/export；只隔离文件对话框和播放器，非人工操作。原旧测试导出部分仅调用底层函数的事实已勘误。
++- 详情与限制：`../evidence/T1-review-fixes-20261103/TEST_REPORT.md`。
++
++## 符号创作试验
++
++仅合成工程fixture及mock提案；原PPQ、三段速度、两拍号及绝对tick回读。没有模型新增音符或真实创作；无人工音乐修订、音源、A/B或评分。当前范围只验证接口和保护机制。
++
++## 真实模型试验
++
++未运行。
++
++## 授权与限制
++
++- 用户2026-11-03明确授权“修复并复核T1”，要求先核实、最小修改、补测、交接及diff，禁止启动T2。本轮遵守。
++- 未下载、安装、调用模型／付费API或上传音乐；不重做S0、不重打整个项目包、不提交推送。
++- 旧验收ZIP保持原hash与原1044证据；本轮修复、1103结果、真实handler／并发证据全部在包外。不能拿旧ZIP声明已含修复。
++- CLI跨进程草稿、歧义来源、断电及跨平台等原有限制仍在；详见契约。文件已落盘，工作树未提交，不能证明外部编辑器无内存草稿。
++
++## 下一对话
++
++- 仍为T1等待验收；先读MEMORY、CURRENT_STATE、此交接、新TEST_REPORT及T1_CONTRACT。
++- 唯一优先任务：用户审阅本轮修复和证据。需新问题时继续T1；只有用户验收并明确启动才进入T2。
++- 下一提示：`../prompts/T2_NEXT_CHAT.txt`，已补最新证据入口，不代表授权执行。
++- 不重复S0、打包、安装或旧失败尝试；复测使用新输出路径。停止，不创建新任务。
+--- a/docs/iterations/ai-arrangement-plan-T1.md
++++ b/docs/iterations/ai-arrangement-plan-T1.md
+@@ -1,3 +1,11 @@
++# T1独立验收修复追加记录
++
++2026-11-03 T1独立验收修复复核：文档ID/revision路径校验与保存目录约束、原MIDI tick边界修复；新增真实SQLite竞争保存和GUI export handler验证。全量1103通过、1项既有沙箱DPAPI排除；相关214通过、课程mock10/10。旧1044结果、旧交接与ZIP保留，旧报告GUI导出／SQLite覆盖措辞已勘误；新增证据全部在包外。所有音乐为合成fixture，无模型、安装、上传、真实听验。本轮本地未提交，T1继续等待验收，不开始T2或创建任务。最新交接 `docs/ai-arrangement-plan/handoffs/T1-20261103-2118-review-fixes.md`；报告／增量diff在 `docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/`。
++
++以下为首次T1记录；原GUI导出覆盖以最新报告勘误为准。
++
++---
++
+ # v2 T1：M1工程链路（2026-11-03）
+ 
+ 工程完成，等待用户验收；T2未开始。基线Git `f2d489db20759af7d8912805df40dddebc8a8b81`，开始时工作树干净，结束保留本地修改，不提交推送。
+--- a/piano_assistant/climax.py
++++ b/piano_assistant/climax.py
+@@ -6,7 +6,7 @@
+ import copy
+ import math
+ import io
+-from pathlib import Path
++from pathlib import Path, PureWindowsPath
+ from statistics import median
+ import uuid
+ 
+@@ -55,6 +55,14 @@
+ def validate_document(doc):
+     if not isinstance(doc, dict) or doc.get('schema') != SCHEMA:
+         raise ValueError('Invalid climax document')
++    # Imported manifests are untrusted, and these values become a filename.
++    ident = doc.get('id')
++    if (not isinstance(ident, str) or not ident or ident in ('.', '..')
++            or ident.endswith((' ', '.')) or PureWindowsPath(ident).is_reserved()
++            or any(ord(c) < 32 or c in '/\\:<>"|?*' for c in ident)):
++        raise ValueError('Unsafe document ID; use a plain filename component')
++    if type(doc.get('revision')) is not int or doc['revision'] < 0:
++        raise ValueError('Invalid document revision; expected a non-negative integer')
+     source = doc['source']
+     if digest(canonical(source['piece'])) != source['piece_sha256']:
+         raise ValueError('Original piano analysis changed')
+@@ -66,6 +74,16 @@
+         raise ValueError('Invalid climax selection')
+     if not 0 <= scope['context_start'] <= scope['start'] < scope['end'] <= scope['context_end'] <= duration+.001:
+         raise ValueError('Climax selection outside source')
++    target_ticks = None
++    if 'm1' in doc or doc.get('generator', '').startswith('symbolic_m1_import_'):
++        # Older M1 documents stored the exact tick-converted selection in seconds.
++        # Recover those ticks for compatibility; new documents also persist them.
++        target_ticks = dict(start_tick=clock.to_tick(scope['start']), end_tick=clock.to_tick(scope['end']))
++        stored = doc.get('m1', {}).get('target_range', target_ticks)
++        if (not isinstance(stored, dict) or set(stored) != set(target_ticks)
++                or any(type(v) is not int for v in stored.values()) or stored != target_ticks
++                or not 0 <= target_ticks['start_tick'] < target_ticks['end_tick'] <= clock.end_tick):
++            raise ValueError('Invalid M1 target tick range')
+     ids, channels, note_ids = set(), set(clock.used_channels), set()
+     for track in doc['tracks']:
+         if not isinstance(track['id'], str) or not track['id'] or track['id'] in ids:
+@@ -105,6 +123,8 @@
+             if not all(number(t) for t in (a, b)) or not scope['context_start']-.000001 <= a < b <= scope['context_end']+.001:
+                 raise ValueError('Added note outside context range')
+             ta, tb = clock.to_tick(a), clock.to_tick(b)
++            if target_ticks is not None and not target_ticks['start_tick'] <= ta < tb <= target_ticks['end_tick']:
++                raise ValueError('Added note outside M1 target tick range')
+             if tb <= ta or ta < ends.get(note['pitch'], -1):
+                 raise ValueError('Unsafe overlapping/zero-length MIDI note')
+             ends[note['pitch']] = tb
+@@ -416,7 +436,10 @@
+ 
+ def save_revision(doc, folder):
+     validate_document(doc)
+-    path=Path(folder)/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
++    folder = Path(folder).resolve()
++    path = folder/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
++    if path.resolve().parent != folder:
++        raise ValueError('Unsafe document save path outside versions directory')
+     atomic_create(path,canonical(doc))
+     return path
+ 
+--- a/piano_assistant/symbolic_m1.py
++++ b/piano_assistant/symbolic_m1.py
+@@ -167,6 +167,7 @@
+                mood=dict(requested='auto', effective='unknown', basis='M1 intent stored; no inferred emotion'),
+                analysis={}, plan=[], warnings=['Engineering proposal; not musical acceptance. Provenance: '+provenance],
+                m1=dict(schema=PROPOSAL, request_id=request['request_id'], source=request['source'],
++                       target_range=dict(start_tick=scope['start_tick'], end_tick=scope['end_tick']),
+                        provenance=provenance, intent=request['config']['intent'], proposal=copy.deepcopy(proposal)))
+     return validate_document(doc)
+ 
+--- a/tests/test_symbolic_m1_ui.py
++++ b/tests/test_symbolic_m1_ui.py
+@@ -1,5 +1,6 @@
+ """Actual Tk entry tests with mocked file dialog and player, no audio playback."""
+ import copy
++import base64
+ 
+ import mido
+ import pytest
+@@ -30,8 +31,27 @@
+         assert panel.current_track()['id'] == 'mock-violin'
+         panel.edit('mock-note-1', {'velocity':32}, 'mock edit')
+         edited = tmp_path/'gui-edited.mid'
+-        edited.write_bytes(cm.export_bytes(panel.document))
++        monkeypatch.setattr('piano_assistant.climax_ui.filedialog.asksaveasfilename', lambda **kw: str(edited))
++        panel.export()
+         assert cm.import_arranged_midi(edited)['tracks'][0]['notes'][0]['velocity'] == 32
++        assert str(edited) in panel.status.get()
++        # Exercise the real edit handler at exact source-tick boundaries.
++        _, clock = cm.read_midi(mock_midi.read_bytes())
++        panel.edit('mock-note-2', {'end':clock.to_seconds(1920)}, 'exact end')
++        saved_at_boundary = copy.deepcopy(panel.document)
++        versions_at_boundary = set((panel.folder/'versions').glob('*'))
++        with pytest.raises(ValueError, match='target tick'):
++            panel.edit('mock-note-2', {'end':clock.to_seconds(1921)}, 'one tick too far')
++        assert panel.document == saved_at_boundary
++        assert set((panel.folder/'versions').glob('*')) == versions_at_boundary
++        # Cancel and existing-output failures must not report a new success.
++        status = panel.status.get()
++        before_output = edited.read_bytes()
++        with pytest.raises(FileExistsError): panel.export()
++        assert edited.read_bytes() == before_output and panel.status.get() == status
++        monkeypatch.setattr('piano_assistant.climax_ui.filedialog.asksaveasfilename', lambda **kw: '')
++        panel.export()
++        assert panel.status.get() == status
+         assert cm.source_bytes(panel.document) == mock_midi.read_bytes()
+         assert project.read_bytes() == project_before
+         # A broken chunk must take the strict arrangement branch, not source import.
+@@ -64,3 +84,40 @@
+         window.draft_piece = copy.deepcopy(window.draft_base)
+     finally:
+         window.close()
++
++
++@pytest.mark.parametrize('file_kind', ['json', 'midi'])
++@pytest.mark.parametrize('field,value', [('id', '../escaped'), ('revision', '../escaped')])
++def test_gui_rejects_unsafe_import_without_saving(project, mock_midi, tmp_path, monkeypatch, file_kind, field, value):
++    req = m1.export_request('midi', mock_midi, config(), tmp_path/'request')
++    m1.import_proposal(req, cm.canonical(proposal(req)), tmp_path/'result', provenance='mock')
++    good = tmp_path/'result'/'arranged.mid'
++    doc = cm.import_arranged_midi(good)
++    doc[field] = value
++    if file_kind == 'json':
++        malicious = tmp_path/'untrusted.climax.json'
++        malicious.write_bytes(cm.canonical(doc))
++    else:
++        midi, _ = cm.read_midi(good.read_bytes())
++        midi.tracks[-1] = mido.MidiTrack([mido.MetaMessage('text',
++            text=cm.PREFIX+base64.b64encode(cm.canonical(doc)).decode('ascii'))])
++        malicious = tmp_path/'untrusted.mid'
++        malicious.write_bytes(encode(midi))
++    root = create_root()
++    root.withdraw()
++    window = ReviewWindow(root, project, player_factory=Player, language='zh')
++    panel = window.climax_panel
++    try:
++        monkeypatch.setattr('piano_assistant.climax_ui.filedialog.askopenfilename', lambda **kw: str(good))
++        panel.open_midi()
++        before = copy.deepcopy(panel.document)
++        files = {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
++        dirs = set(tmp_path.rglob('*'))
++        monkeypatch.setattr('piano_assistant.climax_ui.filedialog.askopenfilename', lambda **kw: str(malicious))
++        with pytest.raises(ValueError, match='document (ID|revision)'):
++            (panel.open_version if file_kind == 'json' else panel.open_midi)()
++        assert panel.document == before
++        assert set(tmp_path.rglob('*')) == dirs
++        assert {p: p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()} == files
++    finally:
++        window.close()
+--- /dev/null
++++ b/tests/test_t1_review_fixes.py
+@@ -0,0 +1,163 @@
++"""Independent T1 review regressions; all music/project fixtures are synthetic."""
++import copy
++import json
++import sqlite3
++from concurrent.futures import ThreadPoolExecutor
++from threading import Event
++
++import pytest
++
++from piano_assistant import climax_midi as cm, symbolic_m1 as m1, symbolic_source as src
++from piano_assistant import project_store as store
++from piano_assistant.climax import edit_document, save_revision, validate_document
++from tests.test_project_store import inputs, project, plan
++from tests.test_symbolic_m1 import mock_midi, config, proposal, probe
++
++
++@pytest.fixture
++def document(mock_midi, tmp_path):
++    request = m1.export_request('midi', mock_midi, config(), tmp_path/'request')
++    with src.capture('midi', mock_midi) as snapshot:
++        return m1.compile_proposal(snapshot, request, proposal(request), provenance='mock')
++
++
++@pytest.mark.parametrize('field,value', [
++    ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
++    ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
++    ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
++    ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
++    ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
++    ('id', 'bad<id'), ('id', 'bad>id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
++    ('id', 'bad\nid'), ('id', True), ('id', 7),
++    ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
++    ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
++    ('revision', 1.5), ('revision', True), ('revision', None),
++])
++def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
++    document[field] = value
++    before = set(tmp_path.rglob('*'))
++    def forbidden_write(*args):
++        raise AssertionError('Unsafe input reached filesystem writer')
++    monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
++    with pytest.raises(ValueError, match='document (ID|revision)'):
++        save_revision(document, tmp_path/'versions')
++    assert set(tmp_path.rglob('*')) == before
++
++
++@pytest.mark.parametrize('ident,revision', [
++    ('climax-0123456789abcdef', 0), ('m1-0123456789abcdef', 2),
++    ('legacy_version.1', 100), ('old legal name', 1), ('\u94a2\u7434\u7f16\u914d', 0),
++])
++def test_legal_document_names_remain_compatible(document, tmp_path, ident, revision):
++    document['id'], document['revision'] = ident, revision
++    folder = tmp_path/'versions'
++    path = save_revision(document, folder)
++    assert path.resolve().parent == folder.resolve()
++    assert json.loads(path.read_text('utf8')) == document
++
++
++@pytest.mark.parametrize('bounds', [None, {}, {'start_tick':0, 'end_tick':1921},
++    {'start_tick':False, 'end_tick':1920}, {'start_tick':0, 'end_tick':1920, 'extra':1}])
++def test_m1_persisted_range_must_match_selection(document, bounds):
++    document['m1']['target_range'] = bounds
++    with pytest.raises(ValueError, match='target tick range'):
++        validate_document(document)
++
++
++@pytest.mark.parametrize('legacy', [False, True])
++@pytest.mark.parametrize('start,end', [(120, 480), (480, 960), (960, 1920)])
++def test_m1_edit_exact_tick_bounds_across_tempos(mock_midi, tmp_path, legacy, start, end):
++    cfg = config(end)
++    cfg['selection']['start_tick'] = start
++    request = m1.export_request('midi', mock_midi, cfg, tmp_path/'request')
++    prop = proposal(request)
++    prop['notes'] = [dict(id='boundary', pitch=61, velocity=60, start_tick=start, end_tick=end)]
++    with src.capture('midi', mock_midi) as snapshot:
++        doc = m1.compile_proposal(snapshot, request, prop, provenance='mock')
++        clock = snapshot['info']['clock']
++    if legacy:
++        doc['m1'].pop('target_range', None)
++    exact = edit_document(doc, 'mock-violin', note_id='boundary', changes={'end':clock.to_seconds(end)})
++    path = tmp_path/'exact.mid'
++    path.write_bytes(cm.export_bytes(exact))
++    restored = cm.import_arranged_midi(path)
++    assert clock.to_tick(restored['tracks'][0]['notes'][0]['end']) == end
++    for change in ({'end':clock.to_seconds(end+1)}, {'start':clock.to_seconds(start-1)}):
++        with pytest.raises(ValueError, match='(target tick|context range)'):
++            edit_document(doc, 'mock-violin', note_id='boundary', changes=change)
++    assert doc['revision'] == 0
++
++
++@pytest.mark.parametrize('operation', ['export', 'import'])
++@pytest.mark.parametrize('journal', ['delete', 'wal'])
++def test_sqlite_competing_save_is_blocked_until_publication(project, tmp_path, monkeypatch, operation, journal):
++    # Real SQLite connections and production save API; no lock is mocked.
++    with sqlite3.connect(project) as db:
++        assert db.execute('PRAGMA journal_mode='+journal).fetchone()[0] == journal
++    observer = probe(project)
++    req = m1.export_request('project', project, config(3500, 4000), tmp_path/'initial', editor_state=observer)
++    original_piece = store.read_version(project)
++    with src.capture('project', project, editor_state=observer) as snapshot:
++        original_bytes = snapshot['raw']
++    correction = plan(original_piece)
++    real_publish = m1._publish
++    attempts, waiting, finished = [], Event(), Event()
++    writer_thread = [None]
++    real_connect = sqlite3.connect
++
++    def connect(*args, **kwargs):
++        connection = real_connect(*args, **kwargs)
++        # Observe the production writer actually attempting BEGIN IMMEDIATE.
++        from threading import current_thread
++        if current_thread().ident == writer_thread[0]:
++            connection.set_trace_callback(lambda sql: waiting.set() if sql == 'BEGIN IMMEDIATE' else None)
++        return connection
++
++    monkeypatch.setattr(store.sqlite3, 'connect', connect)
++
++    def save():
++        from threading import current_thread
++        writer_thread[0] = current_thread().ident
++        try:
++            return store.correct_project(project, correction, 0)
++        finally:
++            finished.set()
++
++    with ThreadPoolExecutor(max_workers=1) as executor:
++        futures = []
++
++        def during_publish(stage, output):
++            # A second actual connection cannot update even the revision field.
++            db = real_connect(project, timeout=.05)
++            try:
++                with pytest.raises(sqlite3.OperationalError, match='locked'):
++                    db.execute('UPDATE state SET revision=revision+1 WHERE singleton=1')
++                db.rollback()
++            finally:
++                db.close()
++            futures.append(executor.submit(save))
++            assert waiting.wait(2), 'Production writer did not reach BEGIN IMMEDIATE'
++            assert not finished.wait(.1), 'Writer saved while publication lock was held'
++            assert observer()['revision'] == 0
++            real_publish(stage, output)
++            assert json.loads((output/'context.json').read_text('utf8'))['source'] == req['source']
++            assert observer()['revision'] == 0
++            attempts.append('blocked_during_publication')
++
++        monkeypatch.setattr(m1, '_publish', during_publish)
++        out = tmp_path/'published'
++        if operation == 'export':
++            result = m1.export_request('project', project, config(3500, 4000), out, editor_state=observer)
++            assert result['source'] == req['source']
++        else:
++            result = m1.import_proposal(req, cm.canonical(proposal(req)), out,
++                                        provenance='mock', editor_state=observer)
++            restored = cm.import_arranged_midi(out/'arranged.mid')
++            assert cm.source_bytes(restored) == original_bytes
++            assert restored['m1']['source'] == req['source']
++            assert result['source_sha256'] == req['source']['midi_sha256']
++        assert futures[0].result(timeout=5)['revision'] == 1
++    assert attempts == ['blocked_during_publication']
++    assert observer()['revision'] == 1
++    assert store.read_version(project)['notes'][0]['pitch'] == 61
++    assert json.loads((out/'context.json').read_text('utf8'))['source']['revision'] == 0

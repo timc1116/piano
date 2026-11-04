@@ -1,0 +1,72 @@
+{
+  "schema_version": "1.0",
+  "piece_id": "78f82cd49af86901",
+  "version_id": "original",
+  "parent_version": null,
+  "source": {
+    "path": "C:\\Users\\29227\\Desktop\\piano\\docs\\ai-arrangement-plan\\evidence\\T1-review-fixes-20261103\\mock-course\\mock-silence.wav",
+    "sha256": "78f82cd49af869013e8ec414a15d71f5f4f2ec8d006b6a0c50527c91eaa7a85f"
+  },
+  "engine": {
+    "name": "mock-fixture"
+  },
+  "duration_seconds": 1.98,
+  "notes": [
+    {
+      "id": "t1-e2",
+      "pitch": 60,
+      "velocity": 70,
+      "start": 0.12,
+      "end": 1.1675,
+      "track": 0,
+      "program": 0,
+      "origin": "source_midi"
+    },
+    {
+      "id": "t1-e6",
+      "pitch": 64,
+      "velocity": 80,
+      "start": 1.3800000000000001,
+      "end": 1.53,
+      "track": 0,
+      "program": 0,
+      "origin": "source_midi"
+    }
+  ],
+  "pedals": [
+    {
+      "track": 0,
+      "value": 127,
+      "time": 0.0
+    },
+    {
+      "track": 0,
+      "value": 0,
+      "time": 1.6800000000000002
+    }
+  ],
+  "tempo": {
+    "status": "unknown",
+    "bpm": null
+  },
+  "meter": {
+    "status": "source_midi",
+    "value": [
+      {
+        "time": 0.0,
+        "numerator": 3,
+        "denominator": 4
+      },
+      {
+        "time": 1.08,
+        "numerator": 6,
+        "denominator": 8
+      }
+    ]
+  },
+  "warnings": [],
+  "preferences": {
+    "style": "neutral",
+    "preserve_original_idea": true
+  }
+}

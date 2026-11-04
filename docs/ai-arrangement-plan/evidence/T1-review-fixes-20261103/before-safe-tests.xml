@@ -1,0 +1,1437 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="0" failures="39" skipped="0" tests="41" time="2.303" timestamp="2026-11-03T21:10:41.913456+08:00" hostname="枪神6"><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-../escaped]" time="0.021"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '../escaped', 'm1': {'intent': {'climax_tick': None, 'e.....}, 'provenance': 'mock', 'request_id': '117661a77213e6486339076bc1169003bff5069551f8f7d26262dcae52cd356a', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63BD5790&gt;
+field = 'id', value = '../escaped'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje0/versions/../esca...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-..\\escaped]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '..\\escaped', 'm1': {'intent': {'climax_tick': None, '.....}, 'provenance': 'mock', 'request_id': 'bbc65d486adc055a36e57bbeebb7c5c9ec586ab214c8bc4f2ffcdac381563327', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E62E80&gt;
+field = 'id', value = '..\\escaped'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje1/versions/../esca...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-/absolute]" time="0.013"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '/absolute', 'm1': {'intent': {'climax_tick': None, 'em.....}, 'provenance': 'mock', 'request_id': '6fcbac21130dc8702b1150889ca2284d3486ce65bc02124a1d946e75292a9d49', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63DD74F0&gt;
+field = 'id', value = '/absolute'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/absolute-r0-fdb82895.climax.json'), b'{"analysis": {}, "generator": "symbolic_m1_import_mock", "id": ...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-C:\\absolute]" time="0.015"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'C:\\absolute', 'm1': {'intent': {'climax_tick': None, .....}, 'provenance': 'mock', 'request_id': '5806e48e1faafd078bc290b56722dcb6f530cca004d8a8bf8d533db8f02462b4', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63BF6DC0&gt;
+field = 'id', value = 'C:\\absolute'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/absolute-r0-204b77d3.climax.json'), b'{"analysis": {}, "generator": "symbolic_m1_import_mock", "id": ...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-C:relative]" time="0.015"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'C:relative', 'm1': {'intent': {'climax_tick': None, 'e.....}, 'provenance': 'mock', 'request_id': '25c30e1776d5d4b885216c1765cdb231c7f2fe633c4c954bcdea3a906de2cf0e', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje4')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CC9190&gt;
+field = 'id', value = 'C:relative'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje4/versions/relativ...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-\\\\server\\share]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '\\\\server\\share', 'm1': {'intent': {'climax_tick': N.....}, 'provenance': 'mock', 'request_id': '99407b9e29803f72a5bd2c8944fac2fbb66fd4bfabc5672d9d76e2b0aca2fcda', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje5')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63BB4A90&gt;
+field = 'id', value = '\\\\server\\share'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('//server/share-r0-bfa537c3.climax.json/'), b'{"analysis": {}, "generator": "symbolic_m1_import_mock", "i...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-.]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '.', 'm1': {'intent': {'climax_tick': None, 'emotion': .....}, 'provenance': 'mock', 'request_id': '55e3539379912b0685b3b6f3781355b505420bc2ca2ca65234d49c95521541a1', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje6')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63DD71C0&gt;
+field = 'id', value = '.'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje6/versions/.-r0-16...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-..]" time="0.012"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '..', 'm1': {'intent': {'climax_tick': None, 'emotion':.....}, 'provenance': 'mock', 'request_id': '04391f88d0950eb59cda118a4dcf45ed1c852b873f6264ef2ded14678073f18e', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje7')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63C1AB20&gt;
+field = 'id', value = '..'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje7/versions/..-r0-6...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-]" time="0.013"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': '', 'm1': {'intent': {'climax_tick': None, 'emotion': N.....}, 'provenance': 'mock', 'request_id': 'ef00b2a0bb719bcd2fe8bc885ea54e4139e4e71cef00fd744fb4fe306792caae', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje8')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E57520&gt;
+field = 'id', value = ''
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje8/versions/-r0-4e3...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-trailing.]" time="0.014"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'trailing.', 'm1': {'intent': {'climax_tick': None, 'em.....}, 'provenance': 'mock', 'request_id': 'a9589a2e2e3bb904e8db732c0b93d1b213d0c8689e300bc2c6084ddc1ef6c6c2', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje9')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E57E50&gt;
+field = 'id', value = 'trailing.'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje9/versions/trailin...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-trailing ]" time="0.012"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'trailing ', 'm1': {'intent': {'climax_tick': None, 'em.....}, 'provenance': 'mock', 'request_id': '5add49737db2cf0e00ec69284e14b854915e9c4928df3315a7687deacf1564b3', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje10')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CC9250&gt;
+field = 'id', value = 'trailing '
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje10/versions/traili...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-CON]" time="0.012"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'CON', 'm1': {'intent': {'climax_tick': None, 'emotion'.....}, 'provenance': 'mock', 'request_id': '35e27a8e406262c5919c438b6ab20f4f760f82d61fc5aa050cea88e16b71bebe', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje11')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CC9070&gt;
+field = 'id', value = 'CON'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje11/versions/CON-r0...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-nul.json]" time="0.015"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'nul.json', 'm1': {'intent': {'climax_tick': None, 'emo.....}, 'provenance': 'mock', 'request_id': '81015df53128b817a8268c55f0c48a665cadd2d013d95778d6fa4e9adf2acfb4', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje12')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CC9C70&gt;
+field = 'id', value = 'nul.json'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje12/versions/nul.js...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-COM1]" time="0.014"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'COM1', 'm1': {'intent': {'climax_tick': None, 'emotion.....}, 'provenance': 'mock', 'request_id': '5480b502e2fe5236a158b8777ae79fd047650694433cf69ffc441ed92f1e8cec', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje13')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63D91E20&gt;
+field = 'id', value = 'COM1'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje13/versions/COM1-r...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-LPT9.txt]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'LPT9.txt', 'm1': {'intent': {'climax_tick': None, 'emo.....}, 'provenance': 'mock', 'request_id': 'd35a5da74578ac042b876431ccd03ce4ad15f054f40689808af33f358f4cd3a1', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje14')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63BF68B0&gt;
+field = 'id', value = 'LPT9.txt'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje14/versions/LPT9.t...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad:stream]" time="0.014"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad:stream', 'm1': {'intent': {'climax_tick': None, 'e.....}, 'provenance': 'mock', 'request_id': 'f9348d7ca4a57632558ab98f2d15534068f92bb2514aa77db87b32071b4f8c5b', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje15')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63BF9B80&gt;
+field = 'id', value = 'bad:stream'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje15/versions/bad:st...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad*id]" time="0.013"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad*id', 'm1': {'intent': {'climax_tick': None, 'emoti.....}, 'provenance': 'mock', 'request_id': 'd21ffc8b3e47de86f67c2f76faee76e8adddba1212f495295447cb372b3bb91b', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje16')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8A5F10&gt;
+field = 'id', value = 'bad*id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje16/versions/bad*id...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad?id]" time="0.018"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad?id', 'm1': {'intent': {'climax_tick': None, 'emoti.....}, 'provenance': 'mock', 'request_id': 'ba647c6369d8f8a25b3a081f09356cf136f5dc81f41360ade86a0712995958e7', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje17')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8FA040&gt;
+field = 'id', value = 'bad?id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje17/versions/bad?id...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad|id]" time="0.013"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad|id', 'm1': {'intent': {'climax_tick': None, 'emoti.....}, 'provenance': 'mock', 'request_id': '4f9346dfdd49cb7e94d2aa410427b58c2a4943c43b59b53bd2df60271420232e', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje18')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8B34F0&gt;
+field = 'id', value = 'bad|id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje18/versions/bad|id...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad&lt;id]" time="0.013"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad&lt;id', 'm1': {'intent': {'climax_tick': None, 'emoti.....}, 'provenance': 'mock', 'request_id': 'b519b0c5c5846c0e134d539dcca3ae7b90dc17fa518f366bab5163c2896529da', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje19')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8E2B80&gt;
+field = 'id', value = 'bad&lt;id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje19/versions/bad&lt;id...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad&gt;id]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad&gt;id', 'm1': {'intent': {'climax_tick': None, 'emoti.....}, 'provenance': 'mock', 'request_id': '6c832a0999bc68dbcdd910923de463b9a67d47d51fabb203d5f3737b9ee205bc', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje20')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CE5250&gt;
+field = 'id', value = 'bad&gt;id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje20/versions/bad&gt;id...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad&quot;id]" time="0.017"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad"id', 'm1': {'intent': {'climax_tick': None, 'emoti.....}, 'provenance': 'mock', 'request_id': '7bc3fa46148bdf36299e33b437c6c4c1b4f54c73a93f4b2dbf5f835ca5b13340', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje21')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E57F70&gt;
+field = 'id', value = 'bad"id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje21/versions/bad"id...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad\x00id]" time="0.015"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad\x00id', 'm1': {'intent': {'climax_tick': None, 'em.....}, 'provenance': 'mock', 'request_id': 'aed6130bf1d3570b842c19de95f0534b4ff63e79d25dd748211a5988e33f29c4', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje22')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CC94F0&gt;
+field = 'id', value = 'bad\x00id'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje22/versions/bad\x0...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-bad\nid]" time="0.017"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'bad\nid', 'm1': {'intent': {'climax_tick': None, 'emot.....}, 'provenance': 'mock', 'request_id': '625175a2eb73b6702018893e5cbeb51eed92dea2fa2d974408b97c4049df3cfb', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje23')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63BB1820&gt;
+field = 'id', value = 'bad\nid'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje23/versions/bad\ni...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-True]" time="0.016"><failure message="TypeError: unsupported operand type(s) for +: 'bool' and 'str'">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': True, 'm1': {'intent': {'climax_tick': None, 'emotion':.....}, 'provenance': 'mock', 'request_id': '6d0b5fb48943c8f8a733ab25dee1602ce68241ae01e00b035c0ba42835e2505f', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje24')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E62A60&gt;
+field = 'id', value = True
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+doc = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': True, 'm1': {'intent': {'climax_tick': None, 'emotion':.....}, 'provenance': 'mock', 'request_id': '6d0b5fb48943c8f8a733ab25dee1602ce68241ae01e00b035c0ba42835e2505f', ...}, ...}
+folder = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje24/versions')
+
+    def save_revision(doc, folder):
+        validate_document(doc)
+&gt;       path=Path(folder)/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
+E       TypeError: unsupported operand type(s) for +: 'bool' and 'str'
+
+piano_assistant\climax.py:419: TypeError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[id-7]" time="0.014"><failure message="TypeError: unsupported operand type(s) for +: 'int' and 'str'">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 7, 'm1': {'intent': {'climax_tick': None, 'emotion': No.....}, 'provenance': 'mock', 'request_id': '83a634d9aa6a5ee3a796f73936fe4010fd0c4d208210e36e258402f705d28729', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje25')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63CC94F0&gt;
+field = 'id', value = 7
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+doc = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 7, 'm1': {'intent': {'climax_tick': None, 'emotion': No.....}, 'provenance': 'mock', 'request_id': '83a634d9aa6a5ee3a796f73936fe4010fd0c4d208210e36e258402f705d28729', ...}, ...}
+folder = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje25/versions')
+
+    def save_revision(doc, folder):
+        validate_document(doc)
+&gt;       path=Path(folder)/(doc['id']+'-r'+str(doc['revision'])+'-'+uuid.uuid4().hex[:8]+'.climax.json')
+E       TypeError: unsupported operand type(s) for +: 'int' and 'str'
+
+piano_assistant\climax.py:419: TypeError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-../escape]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-b33a10f8d1a5447284398c3ea2522009', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': 'f32ac06083582e1eeb4db811b4743cf92c7e2318eb8293d3a04c1404ae9ad4a3', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje26')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63C127F0&gt;
+field = 'revision', value = '../escape'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje26/versions/m1-b33...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-/absolute]" time="0.019"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-fc2baec1aef5417ebf7c74d33a0335c3', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': '05d85c486fb05eb41cb5ee24bbb287381579285eea82a6be2a7c6b271fbc273f', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje27')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E57880&gt;
+field = 'revision', value = '/absolute'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje27/versions/m1-fc2...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-C:\\escape]" time="0.015"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-57c9ea2f0132406bb255aa17e50dc394', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': '2f7a36a6929ef9760b4638b4f06a83a9ea24817bd2265ab77a7dbc2ff733fa5a', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje28')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63DF70D0&gt;
+field = 'revision', value = 'C:\\escape'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje28/versions/m1-57c...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-..\\escape]" time="0.018"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-6951f05d883b4c4ca217795b0517d995', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': '186830019302f1c8dd36ae20f691885a2044e8d07d6ad43cfff8978b6d398653', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje29')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63E42E80&gt;
+field = 'revision', value = '..\\escape'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje29/versions/m1-695...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-0]" time="0.017"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-2ee7cd96b4b4459cb9af2317a5fa7a59', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': '34ef73aaedba23b0dd2c58f3aab7b299d727d0fb35b5aadfb490415b69ff1449', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje30')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63C13E80&gt;
+field = 'revision', value = '0'
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje30/versions/m1-2ee...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision--1]" time="0.017"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-bccbbfc1a2574912bc3bc38d175328c9', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': '21ed44ac5931e96ad2c256e375ce516b4dd035e7b07dd266e5b0bf0661c1f6b3', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje31')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8FA070&gt;
+field = 'revision', value = -1
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje31/versions/m1-bcc...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-1.5]" time="0.018"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-2430391963274f1ead7482162939d515', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': 'ae806c95a5f3e26a1f5e26f28cc4c57d1814a6d909f5d53d586cb6ebd3d85694', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje32')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B63DC7610&gt;
+field = 'revision', value = 1.5
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje32/versions/m1-243...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-True]" time="0.015"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-2021b6ee2c7d41a1b07f9a19948523e3', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': '1f52a605d4bf4a5cca3b6e14d22a30646f7a781f3fc775c90c649255134dafde', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje33')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8E2D90&gt;
+field = 'revision', value = True
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje33/versions/m1-202...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_unsafe_document_path_rejected_before_any_write[revision-None]" time="0.016"><failure message="AssertionError: Unsafe input reached filesystem writer">document = {'analysis': {}, 'generator': 'symbolic_m1_import_mock', 'id': 'm1-0299e7fd0581442696aa002ace666be5', 'm1': {'intent':.....}, 'provenance': 'mock', 'request_id': 'eed99d27c7ef08a2efbe5bb8294558fb7476356a56caf5598e4efb2a7d15c032', ...}, ...}
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje34')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x0000019B3A8E2160&gt;
+field = 'revision', value = None
+
+    @pytest.mark.parametrize('field,value', [
+        ('id', '../escaped'), ('id', '..\\escaped'), ('id', '/absolute'),
+        ('id', 'C:\\absolute'), ('id', 'C:relative'), ('id', '\\\\server\\share'),
+        ('id', '.'), ('id', '..'), ('id', ''), ('id', 'trailing.'), ('id', 'trailing '),
+        ('id', 'CON'), ('id', 'nul.json'), ('id', 'COM1'), ('id', 'LPT9.txt'),
+        ('id', 'bad:stream'), ('id', 'bad*id'), ('id', 'bad?id'), ('id', 'bad|id'),
+        ('id', 'bad&lt;id'), ('id', 'bad&gt;id'), ('id', 'bad"id'), ('id', 'bad\x00id'),
+        ('id', 'bad\nid'), ('id', True), ('id', 7),
+        ('revision', '../escape'), ('revision', '/absolute'), ('revision', 'C:\\escape'),
+        ('revision', '..\\escape'), ('revision', '0'), ('revision', -1),
+        ('revision', 1.5), ('revision', True), ('revision', None),
+    ])
+    def test_unsafe_document_path_rejected_before_any_write(document, tmp_path, monkeypatch, field, value):
+        document[field] = value
+        before = set(tmp_path.rglob('*'))
+        def forbidden_write(*args):
+            raise AssertionError('Unsafe input reached filesystem writer')
+        monkeypatch.setattr('piano_assistant.climax.atomic_create', forbidden_write)
+        with pytest.raises(ValueError, match='document (ID|revision)'):
+&gt;           save_revision(document, tmp_path/'versions')
+
+tests\test_t1_review_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+piano_assistant\climax.py:420: in save_revision
+    atomic_create(path,canonical(doc))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+args = (WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_unsafe_document_path_reje34/versions/m1-029...6], "role": "complementary_melody"}], "warnings": ["Engineering proposal; not musical acceptance. Provenance: mock"]}')
+
+    def forbidden_write(*args):
+&gt;       raise AssertionError('Unsafe input reached filesystem writer')
+E       AssertionError: Unsafe input reached filesystem writer
+
+tests\test_t1_review_fixes.py:40: AssertionError</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_m1_edit_exact_tick_bounds_across_tempos[120-480-False]" time="0.017" /><testcase classname="tests.test_t1_review_fixes" name="test_m1_edit_exact_tick_bounds_across_tempos[120-480-True]" time="0.019" /><testcase classname="tests.test_t1_review_fixes" name="test_m1_edit_exact_tick_bounds_across_tempos[480-960-False]" time="0.018"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">mock_midi = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds2/mock-source.mid')
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds2')
+legacy = False, start = 480, end = 960
+
+    @pytest.mark.parametrize('legacy', [False, True])
+    @pytest.mark.parametrize('start,end', [(120, 480), (480, 960), (960, 1920)])
+    def test_m1_edit_exact_tick_bounds_across_tempos(mock_midi, tmp_path, legacy, start, end):
+        cfg = config(end)
+        cfg['selection']['start_tick'] = start
+        request = m1.export_request('midi', mock_midi, cfg, tmp_path/'request')
+        prop = proposal(request)
+        prop['notes'] = [dict(id='boundary', pitch=61, velocity=60, start_tick=start, end_tick=end)]
+        with src.capture('midi', mock_midi) as snapshot:
+            doc = m1.compile_proposal(snapshot, request, prop, provenance='mock')
+            clock = snapshot['info']['clock']
+        if legacy:
+            doc['m1'].pop('target_range', None)
+        exact = edit_document(doc, 'mock-violin', note_id='boundary', changes={'end':clock.to_seconds(end)})
+        path = tmp_path/'exact.mid'
+        path.write_bytes(cm.export_bytes(exact))
+        restored = cm.import_arranged_midi(path)
+        assert clock.to_tick(restored['tracks'][0]['notes'][0]['end']) == end
+        for change in ({'end':clock.to_seconds(end+1)}, {'start':clock.to_seconds(start-1)}):
+            with pytest.raises(ValueError, match='(target tick|context range)'):
+&gt;               edit_document(doc, 'mock-violin', note_id='boundary', changes=change)
+E               Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+tests\test_t1_review_fixes.py:79: Failed</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_m1_edit_exact_tick_bounds_across_tempos[480-960-True]" time="0.016"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">mock_midi = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds3/mock-source.mid')
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds3')
+legacy = True, start = 480, end = 960
+
+    @pytest.mark.parametrize('legacy', [False, True])
+    @pytest.mark.parametrize('start,end', [(120, 480), (480, 960), (960, 1920)])
+    def test_m1_edit_exact_tick_bounds_across_tempos(mock_midi, tmp_path, legacy, start, end):
+        cfg = config(end)
+        cfg['selection']['start_tick'] = start
+        request = m1.export_request('midi', mock_midi, cfg, tmp_path/'request')
+        prop = proposal(request)
+        prop['notes'] = [dict(id='boundary', pitch=61, velocity=60, start_tick=start, end_tick=end)]
+        with src.capture('midi', mock_midi) as snapshot:
+            doc = m1.compile_proposal(snapshot, request, prop, provenance='mock')
+            clock = snapshot['info']['clock']
+        if legacy:
+            doc['m1'].pop('target_range', None)
+        exact = edit_document(doc, 'mock-violin', note_id='boundary', changes={'end':clock.to_seconds(end)})
+        path = tmp_path/'exact.mid'
+        path.write_bytes(cm.export_bytes(exact))
+        restored = cm.import_arranged_midi(path)
+        assert clock.to_tick(restored['tracks'][0]['notes'][0]['end']) == end
+        for change in ({'end':clock.to_seconds(end+1)}, {'start':clock.to_seconds(start-1)}):
+            with pytest.raises(ValueError, match='(target tick|context range)'):
+&gt;               edit_document(doc, 'mock-violin', note_id='boundary', changes=change)
+E               Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+tests\test_t1_review_fixes.py:79: Failed</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_m1_edit_exact_tick_bounds_across_tempos[960-1920-False]" time="0.018"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">mock_midi = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds4/mock-source.mid')
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds4')
+legacy = False, start = 960, end = 1920
+
+    @pytest.mark.parametrize('legacy', [False, True])
+    @pytest.mark.parametrize('start,end', [(120, 480), (480, 960), (960, 1920)])
+    def test_m1_edit_exact_tick_bounds_across_tempos(mock_midi, tmp_path, legacy, start, end):
+        cfg = config(end)
+        cfg['selection']['start_tick'] = start
+        request = m1.export_request('midi', mock_midi, cfg, tmp_path/'request')
+        prop = proposal(request)
+        prop['notes'] = [dict(id='boundary', pitch=61, velocity=60, start_tick=start, end_tick=end)]
+        with src.capture('midi', mock_midi) as snapshot:
+            doc = m1.compile_proposal(snapshot, request, prop, provenance='mock')
+            clock = snapshot['info']['clock']
+        if legacy:
+            doc['m1'].pop('target_range', None)
+        exact = edit_document(doc, 'mock-violin', note_id='boundary', changes={'end':clock.to_seconds(end)})
+        path = tmp_path/'exact.mid'
+        path.write_bytes(cm.export_bytes(exact))
+        restored = cm.import_arranged_midi(path)
+        assert clock.to_tick(restored['tracks'][0]['notes'][0]['end']) == end
+        for change in ({'end':clock.to_seconds(end+1)}, {'start':clock.to_seconds(start-1)}):
+            with pytest.raises(ValueError, match='(target tick|context range)'):
+&gt;               edit_document(doc, 'mock-violin', note_id='boundary', changes=change)
+E               Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+tests\test_t1_review_fixes.py:79: Failed</failure></testcase><testcase classname="tests.test_t1_review_fixes" name="test_m1_edit_exact_tick_bounds_across_tempos[960-1920-True]" time="0.019"><failure message="Failed: DID NOT RAISE &lt;class 'ValueError'&gt;">mock_midi = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds5/mock-source.mid')
+tmp_path = WindowsPath('C:/Users/29227/Desktop/piano/work/T1-review-before-safe/test_m1_edit_exact_tick_bounds5')
+legacy = True, start = 960, end = 1920
+
+    @pytest.mark.parametrize('legacy', [False, True])
+    @pytest.mark.parametrize('start,end', [(120, 480), (480, 960), (960, 1920)])
+    def test_m1_edit_exact_tick_bounds_across_tempos(mock_midi, tmp_path, legacy, start, end):
+        cfg = config(end)
+        cfg['selection']['start_tick'] = start
+        request = m1.export_request('midi', mock_midi, cfg, tmp_path/'request')
+        prop = proposal(request)
+        prop['notes'] = [dict(id='boundary', pitch=61, velocity=60, start_tick=start, end_tick=end)]
+        with src.capture('midi', mock_midi) as snapshot:
+            doc = m1.compile_proposal(snapshot, request, prop, provenance='mock')
+            clock = snapshot['info']['clock']
+        if legacy:
+            doc['m1'].pop('target_range', None)
+        exact = edit_document(doc, 'mock-violin', note_id='boundary', changes={'end':clock.to_seconds(end)})
+        path = tmp_path/'exact.mid'
+        path.write_bytes(cm.export_bytes(exact))
+        restored = cm.import_arranged_midi(path)
+        assert clock.to_tick(restored['tracks'][0]['notes'][0]['end']) == end
+        for change in ({'end':clock.to_seconds(end+1)}, {'start':clock.to_seconds(start-1)}):
+            with pytest.raises(ValueError, match='(target tick|context range)'):
+&gt;               edit_document(doc, 'mock-violin', note_id='boundary', changes=change)
+E               Failed: DID NOT RAISE &lt;class 'ValueError'&gt;
+
+tests\test_t1_review_fixes.py:79: Failed</failure></testcase></testsuite></testsuites>

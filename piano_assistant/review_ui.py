@@ -756,6 +756,7 @@ class ReviewWindow:
                   wraplength=1050).pack(anchor='w', padx=6)
         meter_top = ttk.Frame(meter)
         meter_top.pack(fill='x', padx=6, pady=4)
+        self.button(meter_top, '逐拍候选 / 人工确认（试验）', self.open_beat_review)
         self.grid_button = ttk.Button(meter_top, text='识别节拍与拍号',
                                       command=self.action(self.start_grid_estimation))
         self.grid_button.pack(side='left', padx=(0, 6))
@@ -1054,6 +1055,26 @@ class ReviewWindow:
             self.roll_selected(valid, interval)
         self.message.set('已保存 %d 个音符的角色为“%s”；音符、编辑范围和锁均未改变。' %
                          (len(ids), self.t(label)))
+
+    def open_beat_review(self):
+        from . import beat_review as br
+        from .beat_review_ui import BeatReviewWindow
+        from .symbolic_source import editor_probe
+        self.require_idle()
+        if self.has_draft():
+            raise ValueError('请先明确保存或放弃音符草稿，再核对当前保存版拍点')
+        self.session._current()
+        self.stop()
+        start, end = self.interval()
+        spec = dict(kind='project', path=str(Path(self.session.path).resolve()))
+        probe = editor_probe(self)
+        key = br.digest(br.canonical(dict(path=spec['path'], interval=[start, end])))[:20]
+        archive = Path(__file__).resolve().parents[1] / 'work' / 'beat-reviews' / (key+'.sqlite')
+        document = br.History(archive).read() or br.new_candidate(spec, start, end, probe)
+        panel = BeatReviewWindow(self.root, document, archive, editor_state=probe)
+        panel.window.transient(self.root)
+        panel.window.grab_set()
+        self.beat_review_window = panel
 
     def start_grid_estimation(self):
         from .beat_grid_job import BeatGridJob

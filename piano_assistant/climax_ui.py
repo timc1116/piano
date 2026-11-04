@@ -299,10 +299,10 @@ class ClimaxPanel(ttk.Frame):
         path=filedialog.askopenfilename(parent=self,filetypes=[('MIDI','*.mid *.midi')])
         if not path:
             return
-        from .climax_midi import PREFIX,read_midi
+        from .climax_midi import has_arrangement_manifest,read_midi
         raw=Path(path).read_bytes()
         midi,_=read_midi(raw)
-        ours=any(m.type=='text' and m.text.startswith(PREFIX) for t in midi.tracks for m in t)
+        ours=has_arrangement_manifest(midi)
         if ours:
             doc=import_arranged_midi(path)
             self.commit(doc)

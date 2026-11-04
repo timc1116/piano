@@ -8,7 +8,7 @@ This guide is for the Windows desktop 0.6 release candidate. The normal workflow
 
 > The assistant is still under development. A candidate that passes validation and plays correctly is not automatically a better arrangement. Always compare it with the original and keep the original when the result is not musically convincing.
 
-The current source-conditioned arrangement v2 work has completed its S0 documentation and interface audit. T1 data roundtrip work has not started, so this guide describes the existing 0.6 desktop workflow rather than a finished v2 arranger.
+The source-conditioned arrangement v2 work has completed T1 M1 engineering tests and is awaiting user acceptance. Its isolated offline context/proposal/MIDI tools are documented in [the T1 contract](docs/ai-arrangement-plan/T1_CONTRACT.md); real model trials and musical acceptance remain pending. This guide describes the existing 0.6 desktop workflow.
 
 ## 1. Start the application
 

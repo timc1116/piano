@@ -1,0 +1,82 @@
+{
+  "results": {
+    "before-safe-tests": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "39",
+      "skipped": "0",
+      "tests": "41",
+      "time": "2.303",
+      "timestamp": "2026-11-03T21:10:41.913456+08:00",
+      "hostname": "\u67aa\u795e6",
+      "testcase_count": 41
+    },
+    "focused-1": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "53",
+      "time": "3.712",
+      "timestamp": "2026-11-03T21:11:32.542080+08:00",
+      "hostname": "\u67aa\u795e6",
+      "testcase_count": 53
+    },
+    "related-tests": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "214",
+      "time": "22.315",
+      "timestamp": "2026-11-03T21:13:03.839155+08:00",
+      "hostname": "\u67aa\u795e6",
+      "testcase_count": 214
+    },
+    "full-tests": {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "1103",
+      "time": "95.977",
+      "timestamp": "2026-11-03T21:13:51.025081+08:00",
+      "hostname": "\u67aa\u795e6",
+      "testcase_count": 1103
+    }
+  },
+  "full_deselected": 1,
+  "full_elapsed_seconds_reported": 96.09,
+  "pytest_exit_codes": "not separately retained by original shell; see JUnit and raw logs",
+  "course_result": {
+    "passed": 10,
+    "failed": 0,
+    "records": "mock-course/test-records.json"
+  },
+  "archive_unchanged": true,
+  "archive_sha256": "62d8992182407bb7e13343f9d11c834859886815463ff26a3a2c39642f877c85",
+  "diff_baseline": "actual pre-review files including untracked files; before/",
+  "scope": "synthetic only; no models, installs, uploads, real audio or T2",
+  "git_diff_check_exit_code": 0,
+  "verified_sqlite_cases": [
+    "test_sqlite_competing_save_is_blocked_until_publication[delete-export]",
+    "test_sqlite_competing_save_is_blocked_until_publication[delete-import]",
+    "test_sqlite_competing_save_is_blocked_until_publication[wal-export]",
+    "test_sqlite_competing_save_is_blocked_until_publication[wal-import]"
+  ],
+  "verified_tk_cases": [
+    "test_real_gui_import_edit_export_m1[False]",
+    "test_real_gui_import_edit_export_m1[True]",
+    "test_live_editor_probe_rejects_unsaved_draft",
+    "test_gui_rejects_unsafe_import_without_saving[id-../escaped-json]",
+    "test_gui_rejects_unsafe_import_without_saving[id-../escaped-midi]",
+    "test_gui_rejects_unsafe_import_without_saving[revision-../escaped-json]",
+    "test_gui_rejects_unsafe_import_without_saving[revision-../escaped-midi]"
+  ],
+  "patch_validation": {
+    "code_reverse_check_exit": 0,
+    "all_changes_reverse_check_exit": 0,
+    "method": "git apply --reverse --check; read-only, no patch applied",
+    "initial_packaging_check": "First patch check failed due Windows text-mode CRLF in diff; converted diff artifacts to LF and both checks passed. Source/test files unchanged."
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "stage": "BR1",
+  "date": "2026-11-03",
+  "engineering": "implemented_tested_minimal_slice",
+  "music_review": "awaiting_user",
+  "confirmed_grid": false,
+  "source": "previously_authorized_unnamed_transcription_midi",
+  "selection_seconds": [
+    22.269791666666666,
+    40.08020833333333
+  ],
+  "candidate_count": 70,
+  "candidate_confidence": "low_uncalibrated",
+  "meter": "unknown",
+  "downbeat": "unknown",
+  "audio_alignment": "declared_zero_offset_not_acoustically_verified",
+  "archive": "work/beat-review-unnamed-20261103-01/review.sqlite",
+  "audition": "work/beat-review-unnamed-20261103-01/LISTEN.html",
+  "tests": {
+    "preflight_passed": 140,
+    "related_passed": 203,
+    "new_flow_passed": 27,
+    "full_suite_run": false
+  },
+  "handoff": "docs/handoffs/2026-11-03-beat-review-BR1.md",
+  "old_T1_T2_records": "preserved",
+  "latest_phase": "BR3_approximate_listening_reference_ready_generation_not_authorized",
+  "rest_followup": {
+    "delivery_date": "2026-11-04",
+    "user_declared_normal_rest_player_range": [
+      1.37,
+      2.17
+    ],
+    "prior_three_points_feedback": "heard_suitable_at_original_positions_only",
+    "whole_grid_confirmed": false,
+    "new_variants": {
+      "B": {
+        "added": 3,
+        "total": 76
+      },
+      "C": {
+        "added": 2,
+        "total": 75
+      }
+    },
+    "audition": "work/beat-rest-review-20261104-01/LISTEN.html",
+    "tests_passed": 45,
+    "protected_files_unchanged": 32,
+    "handoff": "docs/handoffs/2026-11-04-beat-rest-BR1-2.md",
+    "next": "Wait for review of B/C; do not infer acceptance of either new option"
+  },
+  "gap_followup": {
+    "delivery_date": "2026-11-04",
+    "original_candidate_preserved": true,
+    "render_missing_clicks_found": false,
+    "device_playback_verified": false,
+    "added_seconds": [
+      25.32128736861256,
+      30.119731202279688,
+      32.291218690544596
+    ],
+    "total_candidate_count": 73,
+    "confirmed": false,
+    "archive": "work/beat-gap-review-20261103-01/suggested-review.sqlite",
+    "audition": "work/beat-gap-review-20261103-01/LISTEN.html",
+    "tests_passed": 90,
+    "synthetic_results": "work/beat-gap-synthetic-20261103-01/results.json",
+    "handoff": "docs/handoffs/2026-11-03-beat-gap-BR1-1.md"
+  },
+  "next": "Stop; user decides next arrangement experiment separately. No automatic generation, repair, confirmation, or new task.",
+  "main_pulse_followup": {
+    "date": "2026-11-04",
+    "B_preference": "preferred_over_C_not_whole_grid_confirmed",
+    "dense_count": 76,
+    "main_candidates": [
+      38,
+      38
+    ],
+    "status": "candidate",
+    "audition": "work/main-pulse-review-20261104-01/LISTEN.html",
+    "report": "docs/MAIN_PULSE_CANDIDATES.md",
+    "handoff": "docs/handoffs/2026-11-04-main-pulse-BR2.md",
+    "tests_passed": 237,
+    "protected_files_unchanged": 220,
+    "real_accuracy": null,
+    "sparse_numbered_anchors": true,
+    "meter": "unknown",
+    "downbeat": "unknown",
+    "quarter_note_unit": "unknown",
+    "next": "Stop; wait for main-pulse choice or sparse anchors. Do not generate music or open new task."
+  },
+  "main_reconnection_followup": {
+    "date": "2026-11-04",
+    "user_feedback": "M2 first approximately 9 seconds matches; pulse continues near 9.2; later phase wrong",
+    "file_diagnosis": "dense gap plus fixed index parity; no missing rendered clicks found",
+    "device_playback_verified": false,
+    "preserved_prefix_points": 21,
+    "preserved_dense_points": 76,
+    "preserved_unknown_suffix_points": 9,
+    "repair_original_player_range": [
+      9.369791666666636,
+      12.900520833333303
+    ],
+    "new_main_total": 39,
+    "status": "candidate",
+    "focus_original_player_range": [
+      7,
+      14
+    ],
+    "audition": "work/main-reconnection-review-20261104-01/LISTEN.html",
+    "report": "docs/MAIN_PULSE_RECONNECTION.md",
+    "handoff": "docs/handoffs/2026-11-04-main-reconnection-BR2-1.md",
+    "tests_passed": 68,
+    "protected_files_unchanged": 243,
+    "real_accuracy": null,
+    "next": "Stop and wait for local reconnection listening; do not repair remaining tail, confirm, generate, or create task."
+  },
+  "full_excerpt_followup": {
+    "date": "2026-11-04",
+    "status": "awaiting_user_full_excerpt_listening",
+    "user_feedback": "Prefix and local reconnection broadly suitable, not precise point confirmation; tail after 12.9 unreviewed",
+    "candidate_revision": 1,
+    "candidate_status": "candidate",
+    "point_count": 39,
+    "segments": [
+      21,
+      9,
+      9
+    ],
+    "point_changes": 0,
+    "selection_source_seconds": [
+      22.2697916666667,
+      40.0802083333333
+    ],
+    "old_local_player_to_full_offset": 7,
+    "audition": "work/full-main-audition-20261104-01/LISTEN.html",
+    "report": "docs/FULL_MAIN_AUDITION.md",
+    "handoff": "docs/handoffs/2026-11-04-full-main-audition-BR2-2.md",
+    "validation": "Artifact decode/render, byte copies, archive reread, timing and links passed; no pytest rerun",
+    "protected_files_unchanged": 265,
+    "browser_playback_verified": false,
+    "browser_attempt": "file URL blocked by browser security policy; no workaround",
+    "physical_device_verified": false,
+    "real_accuracy": null,
+    "next": "Stop; await full-excerpt listening, especially after 12.9 seconds. No edits, confirmation, generation or new task."
+  },
+  "tail_reconnection_followup": {
+    "date": "2026-11-04",
+    "status": "candidate_awaiting_user",
+    "user_feedback": "Pulse should continue at full audition 13.33-13.91; no intended prolongation or free pause",
+    "full_player_zero_source_seconds": 22.2697916666667,
+    "preserved_prefix": 31,
+    "preserved_suffix": 1,
+    "dense_unchanged_count": 76,
+    "removed_main": 7,
+    "new_main": 8,
+    "total_main": 40,
+    "candidate_revision": 1,
+    "new_full_player_seconds": [
+      13.734375,
+      14.1536458333333,
+      14.6083333333333,
+      15.0395833333333,
+      15.4921875,
+      15.9546875,
+      16.375,
+      16.8239583333333
+    ],
+    "unrepaired_tail_interval_seconds": 0.327604166666667,
+    "audition": "work/tail-main-review-20261104-02/LISTEN.html",
+    "report": "docs/TAIL_MAIN_REVIEW.md",
+    "handoff": "docs/handoffs/2026-11-04-tail-main-BR2-3.md",
+    "tests_passed": 69,
+    "protected_files_unchanged": 283,
+    "real_accuracy": null,
+    "whole_grid_confirmed": false,
+    "device_playback_verified": false,
+    "earlier_feedback_not_expanded": true,
+    "next": "Stop; await R listening after 13.33 and 16.82 seconds. No automatic further edits, confirmation, generation or new task."
+  },
+  "listening_reference_followup": {
+    "date": "2026-11-04",
+    "reference": "work/rhythm-reference-20261104-01/reference.json",
+    "model_context": "work/rhythm-reference-20261104-01/model-context.json",
+    "schema": "piano-rhythm-listening-reference-1",
+    "reference_revision": 1,
+    "candidate_revision": 1,
+    "status": "user_heard_approximately_suitable_candidate",
+    "main_points": 40,
+    "optional_subdivisions": 76,
+    "heard_segments_point_counts": [
+      21,
+      9,
+      10
+    ],
+    "precise_point_confirmation": false,
+    "whole_grid_confirmed": false,
+    "meter": "unknown",
+    "downbeat": "unknown",
+    "notation_durations": "unknown",
+    "remaining_short_interval_seconds": 0.327604166666667,
+    "tests_passed": 188,
+    "new_tests": 15,
+    "protected_files_unchanged": 303,
+    "original_midi_events": 603,
+    "real_accuracy": null,
+    "generation_authorized": false,
+    "t1_protocol_unchanged": true,
+    "report": "docs/RHYTHM_LISTENING_REFERENCE.md",
+    "handoff": "docs/handoffs/2026-11-04-rhythm-reference-BR3.md",
+    "next_prompt": "work/rhythm-reference-20261104-01/NEXT_PROMPT.md"
+  }
+}
