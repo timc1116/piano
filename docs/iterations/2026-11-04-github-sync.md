@@ -1,6 +1,6 @@
 # 2026-11-04 GitHub synchronization
 
-Status: validated locally; commit and remote push pending.
+Status: primary commit c23d732119ec9b6e3230a224a24a783d07c1ee24 successfully pushed atomically to origin/codex/p1b and origin/main. This completion record is a documentation follow-up.
 
 Scope: all current Git-tracked and nonignored project source, tests, documentation and existing
 synthetic fixtures, following the established repository policy. No blanket force-add of work/.
@@ -32,3 +32,6 @@ Validation:
 CA2 remains paused. The 3.25GiB proposal is unapproved; no install, model, process cleanup,
 system change, cloud music upload or paid call was performed in this synchronization.
 The new source/report snapshot files do not authorize resuming musical work.
+
+Primary commit changes: 243 files, 20,224 insertions and 41 deletions. No force push.
+Final pre-commit scan (including evidence files): no common credential-pattern matches, 90 docs JSON parsed, no file over 50MiB.
