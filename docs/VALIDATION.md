@@ -1,6 +1,6 @@
 # 0.1 基线验证记录
 
-后续 0.2-C 已完成两后端统一评测（2026-09-24）：22 项成功、32 项测试通过，见 [完整对比报告](research/backend-comparison/report.md) 和 [阶段验收](iterations/0.2-C.md)。以下保留 0.1 原始验证记录。
+后续 0.2-C 已完成两后端统一评测（2026-09-24）：22 项成功、32 项测试通过，见 [完整对比报告](research/backend-comparison/report.md) 和 [阶段验收](https://github.com/timc1116/piano/blob/8890f6e9e1b561d9e8c633517fa3838fd00edfda/docs/iterations/0.2-C.md)。以下保留 0.1 原始验证记录。
 
 日期：2026-09-23。环境：Windows / Python 3.9.7 / Basic Pitch 0.4.0 / ONNX Runtime 1.19.2 CPU / music21 8.3.0。完整依赖快照见根目录 lock 文件。
 

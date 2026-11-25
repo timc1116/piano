@@ -29,13 +29,13 @@
 
 环境为现有 `.venv`：Python3.9.7、pytest8.3.5、SQLite3.35.5、Tk8.6、mido1.3.3、pretty_midi0.2.10；Windows，详情 `environment.json`。工作目录项目根。设置 `PYTHONDONTWRITEBYTECODE=1`、`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1`，使用现有 `pytest.ini` 的 sys capture，不安装依赖。
 
-`commands.ps1` 保存实际命令。重跑时为 basetemp、JUnit和课程输出选新的路径，避免覆盖历史。修复前失败结果需使用 `before/` 中的旧源码（仅在隔离副本复现，不能覆盖当前项目）；不能用修复后代码声称重现旧失败。
+`commands.ps1` 保存实际命令。重跑时为 basetemp、JUnit和课程输出选新的路径，避免覆盖历史。修复前失败结果需使用 [历史修复前快照](https://github.com/timc1116/piano/tree/8890f6e9e1b561d9e8c633517fa3838fd00edfda/docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/before) 中的旧源码（仅在隔离副本复现，不能覆盖当前项目）；不能用修复后代码声称重现旧失败。
 
 ## 压缩包内外与历史更正
 
 旧 `review_packages/T1-independent-review-20261103-205524.zip` 保持原样，SHA256 `62d8992182407bb7e13343f9d11c834859886815463ff26a3a2c39642f877c85`。包内是修复前源码、1044项结果、3项Tk结果、当时10项课程记录；不含本轮修复或新测试结果。原包不提供完整1044项测试源码，因此全量复跑仍需要完整项目。
 
-本目录、最新交接及当前源码属于包外补充；本轮不重打包。`T1-review-fixes.diff` 以开始本轮时的实际文件为基线，包括此前未跟踪源码和本轮新增测试；不是单凭 git diff。`git-tracked.diff` 是当前整个工作树相对HEAD的已跟踪差异，包含前轮改动，不可误认为本轮差异。`changed-files.json` 记录本轮修改／新增文件及hash；`before/` 保留旧文件快照，历史结果没有被冒充为本轮复测。
+本目录、最新交接及当前源码属于包外补充；本轮不重打包。`T1-review-fixes.diff` 以开始本轮时的实际文件为基线，包括此前未跟踪源码和本轮新增测试；不是单凭 git diff。`git-tracked.diff` 是当前整个工作树相对HEAD的已跟踪差异，包含前轮改动，不可误认为本轮差异。`changed-files.json` 记录本轮修改／新增文件及hash；[历史修复前快照](https://github.com/timc1116/piano/tree/8890f6e9e1b561d9e8c633517fa3838fd00edfda/docs/ai-arrangement-plan/evidence/T1-review-fixes-20261103/before) 保留旧文件快照，历史结果没有被冒充为本轮复测。
 
 旧报告中“GUI导出回读通过”的准确旧含义是GUI导入／编辑后调用底层导出回读；只有本轮直接测试导出handler。旧SQLite锁说明属于实现事实，1044项结果没有直接证明竞争保存；本轮4项新增测试才提供此证据。旧1044数值本身不变。
 
