@@ -1,5 +1,7 @@
 # Piano Assistant
 
+After installation, open **Piano 钢琴工作区.vbs** in the project folder. [Windows setup, offline DuET and score export](docs/WINDOWS_WORKSPACE.md)
+
 **English** | [中文](README.md)
 
 Piano Assistant is a local-first Windows desktop application for transcribing, reviewing, editing, comparing, and exporting piano ideas. It preserves source material, uncertainty, edit permissions, and project history so that generated changes remain inspectable and reversible.
@@ -13,7 +15,7 @@ Current package: **0.6.0rc1 (release candidate)**
 
 ## Quick start on Windows
 
-1. Double-click **`启动钢琴创作助手.vbs`**.
+1. For the legacy workflow below, open **启动钢琴创作助手.vbs**.
 2. Open an existing `.piano` project, or import one M4A, MP3, or WAV recording.
 3. Choose an available transcription backend and create the project.
 4. Review the transcription, save the allowed edit range, and correct notes before generating or adopting candidates.

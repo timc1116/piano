@@ -184,3 +184,15 @@ def test_exploratory_candidates_follow_rubato_pulses_instead_of_forcing_constant
                                    triple['grid_draft'])
     assert all(np.max(np.abs(preview[int(t*SAMPLE_RATE):int((t+.05)*SAMPLE_RATE)])) > 0
                for t in pulses_at[:-1])
+def test_6_4_supported_but_equal_pulses_stay_ambiguous():
+    from piano_assistant.beat_candidates import _metric_rows
+    samples=np.zeros(22050*16//256)
+    beats=np.arange(1,13,.5)
+    for i,t in enumerate(beats):samples[round(t*SAMPLE_RATE/HOP_LENGTH)]=1
+    r=_metric_rows(samples,beats,120,SAMPLE_RATE)
+    assert r['status']=='ambiguous'
+    assert {(x['meter']['numerator'],x['meter']['denominator']) for x in r['hypotheses']} >= {(6,4),(6,8),(3,4)}
+    for i,t in enumerate(beats):samples[round(t*SAMPLE_RATE/HOP_LENGTH)]=3 if i%6==0 else 1
+    r=_metric_rows(samples,beats,120,SAMPLE_RATE)
+    assert r['hypotheses'][0]['meter']==dict(numerator=6,denominator=4)
+    assert r['hypotheses'][0]['grid_draft']['status']=='candidate'

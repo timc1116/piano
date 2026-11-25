@@ -1,5 +1,7 @@
 # AI Piano Composition Assistant — User Guide
 
+After installation, open **Piano 钢琴工作区.vbs** in the project folder. [Windows setup, offline DuET and score export](docs/WINDOWS_WORKSPACE.md)
+
 Last updated: November 3, 2026
 
 [English README](README_EN.md) | [Concise Feature List](FEATURES.md) | [中文说明](README.md)
@@ -13,7 +15,7 @@ The source-conditioned arrangement v2 work has completed T1 M1 engineering tests
 ## 1. Start the application
 
 1. Open the project folder.
-2. Double-click **`启动钢琴创作助手.vbs`**.
+2. For the legacy workflow below, open **启动钢琴创作助手.vbs**.
 3. On the home screen, either:
    - click **Open existing .piano project…**, or
    - drag one M4A, MP3, or WAV recording into **Import new material**.

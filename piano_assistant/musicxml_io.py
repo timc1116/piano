@@ -30,10 +30,14 @@ class MusicXMLExportError(ValueError):
     """The piece cannot be notated without inventing or losing information."""
 
 
+class NotationGridError(MusicXMLExportError):
+    """The exact performance timing cannot be written on this notation grid."""
+
+
 def _quantized(value, label):
     ticks = round(value * DIVISIONS)
     if abs(value - ticks / DIVISIONS) > BEAT_TOLERANCE:
-        raise MusicXMLExportError(label + " is not on the supported notation grid")
+        raise NotationGridError(label + " is not on the supported notation grid")
     return ticks
 
 
@@ -45,7 +49,7 @@ def _notation_value(duration, label):
             visual = base * (2 - 1 / (2 ** dots)) if dots else base
             if visual == duration:
                 return note_type, dots
-    raise MusicXMLExportError(
+    raise NotationGridError(
         label + " duration cannot be expressed by a supported note type and up to three dots")
 
 
@@ -177,21 +181,21 @@ def _pitch(parent, midi):
     ET.SubElement(pitch, "octave").text = str(midi // 12 - 1)
 
 
-def _note_element(parent, row, segment, duration, voice_number, chord=False):
-    note = ET.SubElement(parent, "note", {"id": "pa-" + hashlib.sha256(
-        row["note"]["id"].encode("utf-8")).hexdigest()[:24]})
+def _note_element(parent, row, segment, duration, voice_number, chord=False, *, staff=None, contract=CONTRACT):
+    segment_index = row["segments"].index(segment)
+    ident = hashlib.sha256(row["note"]["id"].encode("utf-8")).hexdigest()[:24]
+    note = ET.SubElement(parent, "note", {"id": f"pa-{ident}-{segment_index}"})
     if chord:
         ET.SubElement(note, "chord")
     _pitch(note, row["note"]["pitch"])
     ET.SubElement(note, "duration").text = str(duration)
-    _write_visual_duration(note, duration, row["note"]["id"] + " segment")
-    segment_index = row["segments"].index(segment)
     if segment_index:
         ET.SubElement(note, "tie", {"type": "stop"})
     if segment_index < len(row["segments"]) - 1:
         ET.SubElement(note, "tie", {"type": "start"})
     ET.SubElement(note, "voice").text = str(voice_number)
-    ET.SubElement(note, "staff").text = "1" if row["hand"] == "right" else "2"
+    _write_visual_duration(note, duration, row["note"]["id"] + " segment")
+    ET.SubElement(note, "staff").text = staff or ("1" if row["hand"] == "right" else "2")
     notations = ET.SubElement(note, "notations")
     if segment_index:
         ET.SubElement(notations, "tied", {"type": "stop"})
@@ -200,23 +204,23 @@ def _note_element(parent, row, segment, duration, voice_number, chord=False):
     role = row["annotation"].get("role", {}) if row["annotation"] else {}
     role_text = role.get("value") if role.get("status") == "user_confirmed" else "unknown"
     ET.SubElement(notations, "other-notation", {"type": "single"}).text = json.dumps(
-        {"contract": CONTRACT, "note_id": row["note"]["id"], "velocity": row["note"]["velocity"],
+        {"contract": contract, "note_id": row["note"]["id"], "velocity": row["note"]["velocity"],
          "role": role_text, "voice_id": row["voice_id"]}, ensure_ascii=False,
         sort_keys=True, separators=(",", ":"))
 
 
-def _rest(parent, duration, hand, voice_number):
+def _rest(parent, duration, hand, voice_number, *, staff=None):
     if duration <= 0:
         return
     note = ET.SubElement(parent, "note")
     ET.SubElement(note, "rest")
     ET.SubElement(note, "duration").text = str(duration)
-    _write_visual_duration(note, duration, "rest")
     ET.SubElement(note, "voice").text = str(voice_number)
-    ET.SubElement(note, "staff").text = "1" if hand == "right" else "2"
+    _write_visual_duration(note, duration, "rest")
+    ET.SubElement(note, "staff").text = staff or ("1" if hand == "right" else "2")
 
 
-def _attributes(measure, meter, initial):
+def _attributes(measure, meter, initial, staves=2):
     attributes = ET.SubElement(measure, "attributes")
     if initial:
         ET.SubElement(attributes, "divisions").text = str(DIVISIONS)
@@ -224,8 +228,8 @@ def _attributes(measure, meter, initial):
     ET.SubElement(time, "beats").text = str(meter["numerator"])
     ET.SubElement(time, "beat-type").text = str(meter["denominator"])
     if initial:
-        ET.SubElement(attributes, "staves").text = "2"
-        for staff, sign, line in (("1", "G", "2"), ("2", "F", "4")):
+        ET.SubElement(attributes, "staves").text = str(staves)
+        for staff, sign, line in (("1", "G", "2"), ("2", "F", "4"))[:staves]:
             clef = ET.SubElement(attributes, "clef", {"number": staff})
             ET.SubElement(clef, "sign").text = sign
             ET.SubElement(clef, "line").text = line
@@ -236,14 +240,18 @@ def _tempo_direction(measure, bpm, offset):
     dtype = ET.SubElement(direction, "direction-type")
     metronome = ET.SubElement(dtype, "metronome")
     ET.SubElement(metronome, "beat-unit").text = "quarter"
-    ET.SubElement(metronome, "per-minute").text = str(bpm)
+    ET.SubElement(metronome, "per-minute").text = (str(int(bpm)) if float(bpm).is_integer() else str(bpm))
     if offset:
         ET.SubElement(direction, "offset").text = str(offset)
     ET.SubElement(direction, "sound", {"tempo": str(bpm)})
 
 
 def musicxml_tree(piece):
-    clock, measures, rows, voices, voice_hands, voice_numbers, explicit = _prepared(piece)
+    return _score_tree(piece, *_prepared(piece))
+
+
+def _score_tree(piece, clock, measures, rows, voices, voice_hands, voice_numbers, explicit,
+                rest_lengths=None, rest_spelling=None):
     root = ET.Element("score-partwise", {"version": MUSICXML_VERSION})
     work = ET.SubElement(root, "work")
     ET.SubElement(work, "work-title").text = piece.get(
@@ -285,14 +293,16 @@ def musicxml_tree(piece):
             for row, segment in by_segment[(index, voice)]:
                 groups[(segment["start"], segment["end"])].append((row, segment))
             for (start, end), group in sorted(groups.items()):
-                _rest(measure, start - cursor, voice_hands[voice], voice_numbers[voice])
+                for length in (rest_spelling(cursor,start,layout) if rest_spelling else rest_lengths(start-cursor) if rest_lengths else [start-cursor]):
+                    _rest(measure, length, voice_hands[voice], voice_numbers[voice])
                 for chord_index, (row, segment) in enumerate(sorted(
                         group, key=lambda item: item[0]["note"]["pitch"])):
                     _note_element(measure, row, segment, end - start,
                                   voice_numbers[voice], chord=bool(chord_index))
                 cursor = end
-            _rest(measure, layout["start_tick"] + layout["duration"] - cursor,
-                  voice_hands[voice], voice_numbers[voice])
+            remaining = layout["start_tick"] + layout["duration"] - cursor
+            for length in (rest_spelling(cursor,cursor+remaining,layout) if rest_spelling else rest_lengths(remaining) if rest_lengths else [remaining]):
+                _rest(measure, length, voice_hands[voice], voice_numbers[voice])
     return ET.ElementTree(root)
 
 
@@ -374,7 +384,8 @@ def read_musicxml_structure(path):
                     staff = child.findtext("staff") or "1"
                     segments.append(dict(id=meta.get("note_id", child.get("id")),
                         pitch=(octave + 1) * 12 + pc, start=(absolute + start) / divisions,
-                        duration=duration / divisions, hand="right" if staff == "1" else "left",
+                        duration=duration / divisions, hand=None if meta.get("contract") == "qt-local-staff-1"
+                        else ("right" if staff == "1" else "left"),
                         velocity=meta.get("velocity"), voice_id=meta.get("voice_id"),
                         tie_start=child.find("tie[@type='start']") is not None,
                         tie_stop=child.find("tie[@type='stop']") is not None))

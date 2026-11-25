@@ -23,7 +23,9 @@ class ClimaxPanel(ttk.Frame):
         super().__init__(parent)
         self.host=host
         self.document=None
+        self.score_window=None
         self.history=[]
+        self.future=[]
         self.job=None
         self.job_kind=None
         self.rendered=None
@@ -57,13 +59,15 @@ class ClimaxPanel(ttk.Frame):
         ttk.Label(controls,text='音量 dB').pack(side='left')
         ttk.Entry(controls,textvariable=self.gain,width=5).pack(side='left')
         self.button(controls,'应用',self.mix)
-        self.button(controls,'撤销',self.undo)
-        self.button(controls,'删音',self.delete)
-        self.button(controls,'加音',self.add)
+        editing=ttk.Frame(self)
+        editing.pack(fill='x')
+        self.button(editing,'撤销',self.undo)
+        self.button(editing,'重做',self.redo)
+        self.button(editing,'删音',self.delete)
+        self.button(editing,'加音',self.add)
         self.roll=PianoRoll(self,self.select,
             lambda ident,changes,reason:self.guard(lambda:self.edit(ident,changes,reason))(),
             lambda ident:self.guard(lambda:self.edit_dialog(ident))())
-        self.roll.pack(fill='both',expand=True)
         playback=ttk.Frame(self)
         playback.pack(fill='x')
         self.button(playback,'制作 A/B 试听',self.render)
@@ -77,11 +81,23 @@ class ClimaxPanel(ttk.Frame):
         planning=ttk.Frame(self)
         planning.pack(fill='x')
         self.button(planning,'载入弦乐乐句计划',self.open_phrase_plan)
+        self.button(planning,'软件内总谱',self.show_score)
+        self.button(planning,'原钢琴组件验证 / 建谱',self.piano_score)
+        self.button(planning,'导出所选轨 MIDI',self.export_part)
+        if type(self) is ClimaxPanel:
+            self.button(planning,'模型成品工作区',self.open_finished)
+        self.source_status=tk.StringVar(self)
+        ttk.Label(self,textvariable=self.source_status,foreground='#9c3500',wraplength=900).pack(fill='x')
         ttk.Label(self,textvariable=self.plan,wraplength=800).pack(anchor='w')
         ttk.Label(self,textvariable=self.status,wraplength=800).pack(anchor='w')
+        self.roll.pack(fill='both',expand=True)
 
     def button(self,parent,text,call):
         ttk.Button(parent,text=text,command=self.guard(call)).pack(side='left',padx=2,pady=2)
+
+    def open_finished(self):
+        from .finished_ui import open_workspace
+        open_workspace(self,self.host)
 
     def guard(self,call):
         def run():
@@ -151,12 +167,15 @@ class ClimaxPanel(ttk.Frame):
             backend_name=RuleClimaxGenerator.name
         self.status.set('正在后台编配：'+backend_name+'；原版本保留。')
 
-    def commit(self,doc):
+    def commit(self,doc, history_mode=True):
         validate_document(doc)
         path=save_revision(doc,self.folder/'versions')
-        if self.document is not None:
-            self.history.append(copy.deepcopy(self.document))
+        if history_mode:
+            if self.document is not None:
+                self.history.append(copy.deepcopy(self.document))
+            self.future.clear()
         self.document=doc
+        self.refresh_score()
         self.loaded_phrase_plan=None
         self.start.set(str(doc['selection']['start']))
         self.end.set(str(doc['selection']['end']))
@@ -168,7 +187,25 @@ class ClimaxPanel(ttk.Frame):
         if doc['tracks']:
             self.track_box.current(0)
             self.show_track()
-        self.status.set('已保存 '+doc['generator']+'：'+str(path)+'；试听尚待评价。')
+        else:
+            self.track_choice.set('')
+            self.roll.set_piece(doc['source']['piece'])
+        self.status.set('已保存编配版本 '+str(doc['revision'])+' · '+doc['generator']+'；试听尚待评价。')
+
+    def refresh_score(self):
+        self.check_source()
+        if self.score_window is not None and self.score_window.winfo_exists():
+            self.score_window.set_document(self.document)
+
+    def show_score(self):
+        if self.document is None:
+            raise ValueError('先生成或打开编配版本（可仅包含钢琴）')
+        if self.score_window is not None and self.score_window.winfo_exists():
+            self.score_window.lift()
+        else:
+            from .score_view import ScoreWindow
+            self.score_window=ScoreWindow(self,self.document,self.folder/'scores')
+        self.check_source()
 
     def current_track(self):
         if self.document is None or not self.document['tracks']:
@@ -235,30 +272,73 @@ class ClimaxPanel(ttk.Frame):
             note.update(changes)
             self.commit(edit_document(self.document,track['id'],add=note))
 
-    def undo(self):
+    def restore_history(self, source, destination):
         self.idle()
-        if not self.history:
-            raise ValueError('本次会话没有可撤销的编配改动；已存版本可通过“打开编配版本”恢复')
-        restored=copy.deepcopy(self.history[-1])
-        restored['revision']=max(restored['revision'],self.document['revision'])+1
-        restored['parent_revision']=self.document['revision']
-        path=save_revision(restored,self.folder/'versions')
-        self.history.pop()
-        self.document=restored
-        self.start.set(str(restored['selection']['start']))
-        self.end.set(str(restored['selection']['end']))
-        self.mood.set(next((label for label,value in MOOD_LABELS.items() if value==restored['mood']['requested']),
-                          next(label for label,value in MOOD_LABELS.items() if value=='auto')))
-        self.rendered=None
-        self.host.stop()
-        self.track_box['values']=[t['name']+' · '+t['role'] for t in restored['tracks']]
-        self.track_box.current(0)
-        self.show_track()
-        self.status.set('已恢复并另存：'+str(path))
+        if not source:
+            raise ValueError('当前会话没有可恢复的编配步骤；历史文件可通过打开编配版本恢复')
+        current=copy.deepcopy(self.document)
+        restored=copy.deepcopy(source[-1])
+        restored['revision']=max(restored['revision'],current['revision'])+1
+        restored['parent_revision']=current['revision']
+        self.commit(restored, history_mode=False)
+        if self.imported_source is not None:
+            self.imported_source=copy.deepcopy(restored['source'])
+        source.pop()
+        destination.append(current)
+
+    def undo(self):
+        self.restore_history(self.history, self.future)
+
+    def redo(self):
+        self.restore_history(self.future, self.history)
+
+    def check_source(self):
+        if self.document is None: return
+        source=self.document['source']
+        project=source.get('project')
+        current=self.host.session.piece
+        if not project:
+            notice='独立导入来源；未绑定当前钢琴工程。'
+        elif (Path(project['path']).resolve()!=Path(self.host.session.path).resolve()
+              or source['piece_sha256']!=digest(canonical(current))):
+            notice='钢琴来源已变化或属于其他工程；当前谱与播放仍使用编配保存的旧来源。原钢琴组件验证可另建纯琴版本；新源编配请先使用主时间轴选区再生成。'
+        else:
+            notice='编配来源与当前已保存钢琴版本一致。'
+        if getattr(self.host,'draft_piece',current)!=current:
+            notice+=' 主编辑器有未保存修改，尚未进入编配。'
+        self.source_status.set(notice)
+        if self.score_window is not None and self.score_window.winfo_exists():
+            self.score_window.source_notice.set(notice)
+
+    def piano_score(self):
+        self.idle()
+        self.imported_source=None
+        source=self.capture_source()
+        if source is None: return
+        duration=source['piece']['duration_seconds']
+        doc=dict(schema='piano-climax-1',id='piano-'+uuid.uuid4().hex,revision=0,parent_revision=None,
+            source=source, selection=dict(start=0,end=duration,context_start=0,context_end=duration),
+            generator='saved-piano-score',mood=dict(requested='auto',effective='warm'),
+            analysis={},plan=[],warnings=[],tracks=[])
+        self.commit(doc)
+        self.show_score()
+
+    def export_part(self):
+        self.idle()
+        if self.document is None: raise ValueError('请先打开编配或当前钢琴谱')
+        part_id=self.score_window.part_id if self.score_window is not None and self.score_window.winfo_exists() else None
+        if part_id is None:
+            raise ValueError('请先在软件内总谱窗口选择一个乐器分谱')
+        raw=export_bytes(self.document,metadata=False,base_only=True) if part_id=='source-piano' else export_bytes(
+            self.document,metadata=False,only_track=part_id,audible=False)
+        path=filedialog.asksaveasfilename(parent=self,defaultextension='.mid',filetypes=[('分轨 MIDI','*.mid')])
+        if path:
+            atomic_create(path,raw)
+            self.status.set('已导出所选乐器演奏 MIDI（独立文件不含编配编辑清单）：'+path)
 
     def render(self):
         self.idle()
-        self.current_track()
+        if self.document is None: raise ValueError('请先打开编配或当前钢琴谱')
         doc=copy.deepcopy(self.document)
         output=self.folder/'previews'/uuid.uuid4().hex
         recording=doc['source'].get('recording')
@@ -280,7 +360,7 @@ class ClimaxPanel(ttk.Frame):
 
     def export(self):
         self.idle()
-        self.current_track()
+        if self.document is None: raise ValueError('请先打开编配或当前钢琴谱')
         path=filedialog.asksaveasfilename(parent=self,defaultextension='.mid',filetypes=[('多轨 MIDI','*.mid')])
         if path:
             atomic_create(path,export_bytes(self.document))
@@ -347,6 +427,7 @@ class ClimaxPanel(ttk.Frame):
 
     def poll(self):
         try:
+            self.check_source()
             self._poll_result()
         except Exception as error:
             self.job=None

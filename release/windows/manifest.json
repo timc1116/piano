@@ -1,0 +1,23 @@
+{
+  "schema": "piano_assistant_windows_release_1",
+  "app_version": "0.6.0rc1",
+  "channel": "release_candidate",
+  "platform": "Windows x64",
+  "validated_python": "3.9",
+  "validated_python_architecture": "CPython x86-64",
+  "launch_entry": "Piano 钢琴工作区.vbs",
+  "legacy_launch_entry": "启动钢琴创作助手.vbs",
+  "diagnostic_entry": "诊断钢琴创作助手.vbs",
+  "install_entry": "安装或修复钢琴创作助手.vbs",
+  "maintenance_entry": "卸载或清理钢琴创作助手.vbs",
+  "update_policy": "manual_release_only",
+  "data_root": "%LOCALAPPDATA%\\PianoAssistant",
+  "legacy_data_migration": "copy_verify_keep_source",
+  "uninstall_user_data_policy": "preserve_by_default",
+  "runtime_lock": "requirements-windows-py39.lock.txt",
+  "workspace_runtime_lock": "requirements-ui.txt",
+  "development_dependencies_included": false,
+  "diagnostics_import_probe": "isolated_subprocess",
+  "network_policy": "Launch and diagnostics are offline. Installation downloads only after explicit confirmation. Application updates are manual release replacement only.",
+  "bundle_kind": "source bootstrap; Python environment, models, credentials and user work are excluded"
+}

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from scripts.audit_windows_release import audit, REQUIRED_ROOT_FILES
+from scripts.audit_windows_release import audit, REQUIRED_ROOT_FILES, WORKSPACE_ENTRY, LEGACY_ENTRY, WORKSPACE_LOCK, WORKSPACE_PINS
 
 
 def make_root(tmp_path):
@@ -13,11 +13,14 @@ def make_root(tmp_path):
         path.write_text('fixture', encoding='utf-8')
     package = root / 'piano_assistant'
     package.mkdir(exist_ok=True)
+    (root / WORKSPACE_LOCK).write_text('\n'.join(sorted(WORKSPACE_PINS)) + '\n', encoding='utf-8')
     (package / '__init__.py').write_text('__version__ = "0.6.0rc1"\n', encoding='utf-8')
     (root / 'release/windows/manifest.json').write_text(json.dumps({
         'app_version': '0.6.0rc1',
         'channel': 'release_candidate',
-        'launch_entry': '启动钢琴创作助手.vbs',
+        'launch_entry': WORKSPACE_ENTRY,
+        'legacy_launch_entry': LEGACY_ENTRY,
+        'workspace_runtime_lock': WORKSPACE_LOCK,
         'diagnostic_entry': '诊断钢琴创作助手.vbs',
         'install_entry': '安装或修复钢琴创作助手.vbs',
         'maintenance_entry': '卸载或清理钢琴创作助手.vbs',
@@ -96,3 +99,25 @@ def test_development_channel_and_pytest_runtime_dependency_fail(tmp_path):
     assert any('channel' in failure for failure in result['failures'])
     assert any('requirements include pytest' in failure for failure in result['failures'])
     assert any('lock includes pytest' in failure for failure in result['failures'])
+
+
+def test_old_default_or_missing_workspace_entry_fails(tmp_path):
+    root = make_root(tmp_path)
+    manifest = root / 'release/windows/manifest.json'
+    value = json.loads(manifest.read_text('utf-8'))
+    value['launch_entry'] = LEGACY_ENTRY
+    manifest.write_text(json.dumps(value), encoding='utf-8')
+    archive = make_archive(root, tmp_path / 'missing-workspace.zip', skip={WORKSPACE_ENTRY})
+    failures = audit(root, archive)['failures']
+    assert any(WORKSPACE_ENTRY in text for text in failures)
+    assert 'manifest entry mismatch: launch_entry' in failures
+
+
+def test_unpinned_qt_or_embedded_runtime_fails(tmp_path):
+    root = make_root(tmp_path)
+    (root / WORKSPACE_LOCK).write_text('PySide6-Essentials\n', encoding='utf-8')
+    archive = make_archive(root, tmp_path / 'unlocked-workspace.zip',
+                           extra=('.ui-runtime/site-packages/fake.dll', b'fixture'))
+    failures = audit(root, archive)['failures']
+    assert 'workspace runtime lock does not match the supported Qt pins' in failures
+    assert any(text.startswith('forbidden release content: .ui-runtime/') for text in failures)

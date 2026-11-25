@@ -746,12 +746,18 @@ class ReviewWindow:
         self.button(protection, '清除此层片段锁', lambda: self.save_protection('clear_fragments'))
         self.scope_label = ttk.Label(protecting, wraplength=1100)
         self.scope_label.pack(anchor='w')
+        self.button(protecting, '钢琴和声改善 · 乐句与动机保护', self.open_harmony_scope)
         role_box = ttk.LabelFrame(roles, text='所选音符的角色 · 由你听辨确认，不自动猜最高音', padding=6)
         role_box.pack(fill='x', pady=5)
         self.button(role_box, '确认为旋律', lambda: self.confirm_role('melody'))
         self.button(role_box, '确认为低音', lambda: self.confirm_role('bass'))
         self.button(role_box, '确认为内声部', lambda: self.confirm_role('inner'))
         self.button(role_box, '清除角色确认', lambda: self.confirm_role(None))
+        hands = ttk.LabelFrame(roles, text='所选钢琴音符的左右手（谱面必需）', padding=6)
+        hands.pack(fill='x')
+        self.button(hands, '确认为左手', lambda: self.confirm_hand('left'))
+        self.button(hands, '确认为右手', lambda: self.confirm_hand('right'))
+        self.button(hands, '清除手别确认', lambda: self.confirm_hand(None))
         ttk.Label(roles, text='先在音符图点选单音或拖框选择一组音符。确认只保存角色标签，不改音高、时值、力度、范围或锁；之后若改动这些音符，角色会降为待复核。',
                   wraplength=1050).pack(anchor='w', padx=6)
         meter_top = ttk.Frame(meter)
@@ -796,6 +802,10 @@ class ReviewWindow:
         if not all(math.isfinite(x) for x in (start, end)) or not 0 <= start < end <= self.session.piece['duration_seconds']:
             raise ValueError('请选择作品时长内的有效秒数范围')
         return start, end
+
+    def open_harmony_scope(self):
+        from .harmony_scope_ui import open_scope
+        open_scope(self)
 
     def _refresh_candidate(self):
         s = self.session
@@ -1055,6 +1065,17 @@ class ReviewWindow:
             self.roll_selected(valid, interval)
         self.message.set('已保存 %d 个音符的角色为“%s”；音符、编辑范围和锁均未改变。' %
                          (len(ids), self.t(label)))
+
+    def confirm_hand(self, hand):
+        self.require_idle()
+        if not self.resolve_draft('确认钢琴手别'): return
+        ids=list(self.selected_note_ids)
+        if not ids: raise ValueError('先在音符图选择需要确认左右手的音符')
+        label={'left':'左手','right':'右手',None:'未确认'}[hand]
+        if not messagebox.askyesno(self.t('确认钢琴手别'), self.t('将所选 %d 音保存为%s？只修改手别标签，不移动音符。') % (len(ids),self.t(label)),parent=self.root): return
+        self.session.annotate_hands(ids,hand)
+        self.refresh_view()
+        self.message.set(self.t('已保存所选音符手别：%s；编配需显式刷新来源。') % self.t(label))
 
     def open_beat_review(self):
         from . import beat_review as br
@@ -1407,6 +1428,10 @@ class ReviewWindow:
 
     def stop(self):
         self.loop_target = None
+        independent_stop = getattr(self, '_independent_output_stop', None)
+        self._independent_output_stop = None
+        if independent_stop:
+            independent_stop()
         if self.player:
             self.player.stop()
         self.playback_kind = 'none'

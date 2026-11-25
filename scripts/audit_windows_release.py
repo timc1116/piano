@@ -13,12 +13,21 @@ import re
 import zipfile
 
 
+WORKSPACE_ENTRY = 'Piano 钢琴工作区.vbs'
+LEGACY_ENTRY = '启动钢琴创作助手.vbs'
+WORKSPACE_LOCK = 'requirements-ui.txt'
+WORKSPACE_PINS = {'PySide6-Essentials==6.10.3', 'shiboken6==6.10.3'}
+
+
 REQUIRED_ROOT_FILES = {
+    WORKSPACE_ENTRY, WORKSPACE_LOCK,
+    'scripts/run_workspace.py', 'scripts/install-workspace-runtime.ps1', 'scripts/inspect_suno_mcp.py',
+    'piano_assistant/qml/Workspace.qml',
     '启动钢琴创作助手.vbs',
     '诊断钢琴创作助手.vbs',
     '安装或修复钢琴创作助手.vbs',
     '卸载或清理钢琴创作助手.vbs',
-    'README.md',
+    'README.md', 'README_EN.md', 'README-教师版.md', 'docs/WINDOWS_WORKSPACE.md',
     'USER_GUIDE.md',
     '使用指南.md',
     'requirements.txt',
@@ -35,7 +44,7 @@ REQUIRED_ROOT_FILES = {
 }
 
 FORBIDDEN_PARTS = {
-    '.git', '.venv', '.venv-transkun', '.cache', '__pycache__',
+    '.git', '.ui-runtime', '.runtimes', '.venv', '.venv-transkun', '.cache', '__pycache__',
     'work', 'models', 'weights', '.chatgpt-auth',
 }
 
@@ -63,7 +72,7 @@ def _current_release_files(root):
     root = Path(root).resolve()
     files = set(REQUIRED_ROOT_FILES)
     for path in (root / 'piano_assistant').rglob('*'):
-        if path.is_file() and '__pycache__' not in path.parts and path.suffix not in {'.pyc', '.pyo'}:
+        if path.name != 'unnamed_phrase_v3.json' and path.is_file() and '__pycache__' not in path.parts and path.suffix not in {'.pyc', '.pyo'}:
             files.add(path.relative_to(root).as_posix())
     return files
 
@@ -139,7 +148,8 @@ def audit(root, archive):
                 if manifest.get('channel') not in ('release_candidate', 'stable'):
                     failures.append('release manifest channel is not releasable')
                 entry_fields = {
-                    'launch_entry': '启动钢琴创作助手.vbs',
+                    'launch_entry': WORKSPACE_ENTRY,
+                    'legacy_launch_entry': LEGACY_ENTRY,
                     'diagnostic_entry': '诊断钢琴创作助手.vbs',
                     'install_entry': '安装或修复钢琴创作助手.vbs',
                     'maintenance_entry': '卸载或清理钢琴创作助手.vbs',
@@ -159,6 +169,13 @@ def audit(root, archive):
                     failures.append('release uninstall policy does not preserve user data by default')
                 if manifest.get('runtime_lock') != 'requirements-windows-py39.lock.txt':
                     failures.append('release runtime lock metadata is invalid')
+                if manifest.get('workspace_runtime_lock') != WORKSPACE_LOCK:
+                    failures.append('workspace runtime lock metadata is invalid')
+                ui_lock = payloads.get(WORKSPACE_LOCK, b'').decode('utf-8')
+                ui_pins = {line.strip() for line in ui_lock.splitlines()
+                           if line.strip() and not line.lstrip().startswith('#')}
+                if ui_pins != WORKSPACE_PINS:
+                    failures.append('workspace runtime lock does not match the supported Qt pins')
                 if manifest.get('development_dependencies_included') is not False:
                     failures.append('release includes development dependencies')
                 if manifest.get('diagnostics_import_probe') != 'isolated_subprocess':

@@ -8,6 +8,7 @@ from copy import deepcopy
 import ctypes
 from ctypes import wintypes
 import math
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -75,6 +76,12 @@ def decode_recording(source, output):
                    check=True, capture_output=True, timeout=120)
 
 
+class MCIError(RuntimeError):
+    def __init__(self,code,message):
+        self.code=code
+        super().__init__('Playback error %d: %s' % (code,message))
+
+
 class WindowsPlayer:
     def __init__(self):
         import os
@@ -86,6 +93,7 @@ class WindowsPlayer:
         self.api.mciGetErrorStringW.argtypes = [wintypes.DWORD, wintypes.LPWSTR, wintypes.UINT]
         self.alias = 'piano_' + uuid.uuid4().hex
         self.opened = False
+        self.recording_temp = None
         self.midi_sequence = None
         self.device_id, self.device_name = self._piano_device()
         self.folder = tempfile.TemporaryDirectory(prefix='piano-audition-')
@@ -109,7 +117,7 @@ class WindowsPlayer:
         if code:
             error = ctypes.create_unicode_buffer(512)
             self.api.mciGetErrorStringW(code, error, len(error))
-            raise RuntimeError('Playback error %d: %s' % (code, error.value))
+            raise MCIError(code,error.value)
         return buffer.value
 
     def stop(self):
@@ -119,6 +127,9 @@ class WindowsPlayer:
         if self.opened:
             self.command('close ' + self.alias)
             self.opened = False
+        if self.recording_temp is not None:
+            self.recording_temp.cleanup()
+            self.recording_temp=None
 
     def _open(self, path, kind):
         self.stop()
@@ -145,7 +156,23 @@ class WindowsPlayer:
     def play_recording(self, wav, start, end):
         if not all(math.isfinite(t) for t in (start, end)) or not 0 <= start < end:
             raise ValueError('Invalid recording playback range')
-        self._open(wav, 'waveaudio')
+        try:
+            self._open(wav, 'waveaudio')
+        except MCIError as exc:
+            # waveaudio on some Windows devices rejects long cache filenames (304).
+            # Use an unchanged bounded local copy; no audio settings are modified.
+            source=Path(wav)
+            if exc.code!=304 or not source.is_file() or source.suffix.lower()!=".wav" or source.stat().st_size>512*1024*1024:
+                raise
+            scratch=tempfile.TemporaryDirectory(prefix=".piano-audio-",dir=Path.home())
+            local=Path(scratch.name)/"a.wav"
+            try:
+                shutil.copyfile(source,local)
+                self._open(local,'waveaudio')
+            except Exception:
+                scratch.cleanup()
+                raise
+            self.recording_temp=scratch
         try:
             duration = int(self.command('status %s length' % self.alias))
             if round(end*1000) > duration + 1:

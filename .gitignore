@@ -9,6 +9,16 @@ Untitled-6.py
 .cache/
 .tools/
 .runtimes/
-release/
+/release/*
+!/release/windows/
+/release/windows/*
+!/release/windows/manifest.json
 review_packages/
 tmp/
+.ui-runtime/
+
+/.piano-local/
+/piano_assistant/rules/unnamed_phrase_v3.json
+*.piano
+*.lnk
+*.safetensors

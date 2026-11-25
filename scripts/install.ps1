@@ -70,5 +70,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed' }
     & '.\.venv\Scripts\python.exe' -m piano_assistant desktop-diagnostics --out '.cache/desktop-diagnostics.txt'
     if ($LASTEXITCODE -ne 0) { throw 'Desktop diagnostics failed; open .cache/desktop-diagnostics.txt' }
+    & (Join-Path $PSScriptRoot 'install-workspace-runtime.ps1') -Python (Join-Path $projectRoot '.venv/Scripts/python.exe') -Proxy $Proxy
+    Set-Content -LiteralPath (Join-Path $projectRoot '.ui-runtime/installed-release') -Value 'workspace' -Encoding Ascii
     Write-Host 'Install/repair completed. No model was loaded and no account was accessed.'
 } finally { Pop-Location }

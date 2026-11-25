@@ -111,7 +111,7 @@ class ImportJob:
     def _default_runner(self, source, output, backend):
         command = [sys.executable, '-m', 'piano_assistant', 'analyze',
                    str(source), '--backend', backend, '--out', str(output)]
-        flags = subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0
+        flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if os.name == 'nt' else 0
         stdout_path, stderr_path = output.parent / 'worker.stdout.log', output.parent / 'worker.stderr.log'
         with stdout_path.open('wb') as stdout, stderr_path.open('wb') as stderr:
             process = subprocess.Popen(command, cwd=Path(__file__).resolve().parent.parent,

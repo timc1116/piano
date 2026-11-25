@@ -22,7 +22,8 @@ class TranskunBackend:
         command = [str(python), str(root / "scripts/transkun_worker.py"), str(payload)]
         with (request.output_dir / "worker.stdout.log").open("w", encoding="utf-8") as out, (request.output_dir / "worker.stderr.log").open("w", encoding="utf-8") as err:
             try:
-                result = subprocess.run(command, cwd=root, stdout=out, stderr=err, timeout=600)
+                result = subprocess.run(command, cwd=root, stdout=out, stderr=err, timeout=600,
+                                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             except subprocess.TimeoutExpired as exc:
                 raise RuntimeError("Transkun timed out after 600s; inspect worker logs. No fallback performed.") from exc
         if result.returncode:

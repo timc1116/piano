@@ -82,6 +82,17 @@ class ReviewSession:
         self.refresh()
         return result
 
+    def annotate_hands(self, note_ids, hand):
+        """Persist explicit selected-note hand labels, never infer from pitch."""
+        self._current()
+        if hand not in ('left', 'right', None):
+            raise ValueError('Invalid piano hand')
+        label = dict(value=hand, status='user_confirmed') if hand else dict(value=None, status='unknown')
+        result = store.annotate_project(self.path, dict(version='1', status='user_confirmed',
+            updates=[dict(note_id=ident, hand=label) for ident in note_ids]), self.revision)
+        self.refresh()
+        return result
+
     def confirm_time_grid(self, config):
         """Persist the user's explicit tempo, meter and downbeat decision."""
         self._current()

@@ -1,0 +1,3 @@
+# Isolated prototype runtime; do not merge into the transcription environment.
+PySide6-Essentials==6.10.3
+shiboken6==6.10.3

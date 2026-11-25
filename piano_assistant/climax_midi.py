@@ -87,7 +87,7 @@ def source_bytes(document):
     return data
 
 
-def atomic_create(path, data):
+def atomic_create(path, data, *, windows_rename=False):
     """Publish complete new files only; never replace an existing user artifact."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -97,7 +97,12 @@ def atomic_create(path, data):
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
-        os.link(temp, path)
+        if windows_rename and os.name == 'nt':
+            # Windows rename refuses an existing target. Same-directory publication
+            # remains atomic without requiring filesystem hard-link support.
+            os.rename(temp, path)
+        else:
+            os.link(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
 

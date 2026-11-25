@@ -14,6 +14,7 @@ import sqlite3
 import tempfile
 from contextlib import contextmanager
 
+from .atomic_publish import publish_new_file
 from .constraints import source_reference
 from .correction import apply_correction
 from .midi_io import export_midi, import_midi, validate_midi_export
@@ -165,7 +166,7 @@ def create_project(output, recording, input_audio, piece_path, midi_path, bindin
             db.close()
         # Verify before publishing so failures cannot leave a success-shaped project.
         inspect_project(temporary)
-        os.link(temporary, output)
+        publish_new_file(temporary, output)
     finally:
         Path(temporary).unlink(missing_ok=True)
     return inspect_project(output)

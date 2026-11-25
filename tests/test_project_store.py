@@ -281,7 +281,7 @@ def test_missing_open_does_not_create_file(tmp_path):
 def test_initial_publication_failure_leaves_no_archive(inputs, tmp_path, monkeypatch):
     def fail(*args):
         raise OSError("simulated publish failure")
-    monkeypatch.setattr(store.os, "link", fail)
+    monkeypatch.setattr(store, "publish_new_file", fail)
     path = tmp_path / "failed.piano"
     with pytest.raises(OSError):
         store.create_project(path, **inputs)

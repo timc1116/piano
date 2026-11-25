@@ -21,9 +21,9 @@ def _keys(obj, keys, name):
         raise ValueError("Invalid fields in " + name)
 
 
-def validate_grid(grid):
+def validate_grid(grid, *, allow_candidate=False):
     _keys(grid, ("version", "status", "origin_seconds", "tempo_map", "meter_map", "pickup_quarters"), "time_grid")
-    if grid["version"] != "1" or grid["status"] != "user_confirmed":
+    if grid["version"] != "1" or grid["status"] not in (("candidate", "user_confirmed") if allow_candidate else ("user_confirmed",)):
         raise ValueError("Unsupported or unconfirmed time_grid")
     _number(grid["origin_seconds"], "origin_seconds")
     pickup = _number(grid["pickup_quarters"], "pickup_quarters")
@@ -61,8 +61,8 @@ def validate_grid(grid):
 class TimeGrid:
     """Conversions beyond the last event extend its tempo/meter; before origin is undefined."""
 
-    def __init__(self, grid):
-        self.grid = copy.deepcopy(validate_grid(grid))
+    def __init__(self, grid, *, allow_candidate=False):
+        self.grid = copy.deepcopy(validate_grid(grid, allow_candidate=allow_candidate))
         self.tempi = self.grid["tempo_map"]
         self.beats = [p["beat"] for p in self.tempi]
         self.seconds = [self.grid["origin_seconds"]]
