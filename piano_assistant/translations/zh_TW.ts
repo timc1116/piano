@@ -2,6 +2,26 @@
 <TS version="2.1" language="zh_TW" sourcelanguage="zh_CN">
   <context>
     <name>Piano</name>
+    <message><source>各分轨经 DuET 记谱，并对齐共同拍点。</source><translation>各分軌經 DuET 記譜，並對齊共同拍點。</translation></message>
+    <message><source>DuET 记谱投影到共同拍点，保留此分轨乐器。</source><translation>DuET 記譜已對齊共同拍點，保留該分軌樂器。</translation></message>
+    <message><source>DuET 自动记谱，拍号、时值与声部待核对。</source><translation>DuET 自動記譜，拍號、時值與聲部待核對。</translation></message>
+    <message><source>谱面起音 {0}/{1}（少 {2}、多 {3}），待核对。</source><translation>譜面起音 {0}/{1}（少 {2}、多 {3}），請核對。</translation></message>
+    <message><source>演奏 MIDI 没有改动；独立谱保留 DuET 原生小节。</source><translation>演奏 MIDI 未改動；獨立譜保留 DuET 原生小節。</translation></message>
+    <message><source>有分轨未通过 DuET 对齐，未发布缺轨或旧谱总谱。</source><translation>有分軌未通過 DuET 對齊，未發布缺軌或舊譜總譜。</translation></message>
+    <message><source>此分轨 DuET 不可用，未发布旧谱。</source><translation>此分軌的 DuET 不可用，未發布舊譜。</translation></message>
+    <message><source>DuET 对齐质检未通过，未回退旧谱。</source><translation>DuET 對齊未通過檢查，未切回舊譜。</translation></message>
+    <message><source>DuET 对齐制谱失败，未回退旧谱。</source><translation>DuET 對齊製譜失敗，未切回舊譜。</translation></message>
+    <message><source>记谱</source><translation>記譜</translation></message>
+    <message><source>拍号</source><translation>拍號</translation></message>
+    <message><source>DuET 原生</source><translation>DuET 原生</translation></message>
+    <message><source>DuET 独立谱</source><translation>DuET 獨立譜</translation></message>
+    <message><source>对齐总谱</source><translation>對齊總譜</translation></message>
+    <message><source>导出所选谱件</source><translation>匯出所選譜件</translation></message>
+    <message><source>收起侧栏</source><translation>收起側欄</translation></message>
+    <message><source>展开侧栏</source><translation>展開側欄</translation></message>
+    <message><source>当前谱页</source><translation>目前樂譜頁</translation></message>
+    <message><source>整页适配</source><translation>適合整頁</translation></message>
+    <message><source>宽度适配</source><translation>適合寬度</translation></message>
     <message><source>每下：一大拍（附点四分）</source><translation>每下：一大拍（附點四分）</translation></message>
     <message><source>每下：一个八分音符</source><translation>每下：一個八分音符</translation></message>
     <message><source>每下：一个四分音符</source><translation>每下：一個四分音符</translation></message>
@@ -4637,4 +4657,10 @@
 <message><source>草稿已生成，预览暂不可用。可导出 MusicXML。</source><translation>草稿已產生，預覽暫不可用。可匯出 MusicXML。</translation></message>
 <message><source>草稿拍组</source><translation>草稿拍組</translation></message>
 </context>
+  <context>
+    <name>ScoreSidebar</name>
+    <message><source>版本</source><translation>版本</translation></message>
+    <message><source>五线谱</source><translation>五線譜</translation></message>
+    <message><source>简谱</source><translation>簡譜</translation></message>
+  </context>
 </TS>

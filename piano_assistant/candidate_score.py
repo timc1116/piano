@@ -102,10 +102,10 @@ def readiness(spec):
     return '' if spec['program'] in (0,40) else 'unsupported'
 
 
-def score_rows(doc, pages, issues):
+def score_rows(doc, pages, issues, *, duet_only=False):
     tracks = list(doc['tracks'].values())
     counts = {t['label']:sum(o['label']==t['label'] for o in tracks) for t in tracks}
-    rows=[dict(key='Ensemble',label='总谱',ready=True,status='总谱与各对齐分谱共用节拍；不是 DuET。')]
+    rows=[dict(key='Ensemble',label='总谱',ready=True,status=issues.get('Ensemble','各分轨经 DuET 记谱，并对齐共同拍点。'))]
     for spec in tracks:
         label = spec['label']
         if counts[label]>1:
@@ -115,9 +115,13 @@ def score_rows(doc, pages, issues):
         status = STATUS.get(issue,'')
         if spec['program']==0:
             rows.extend(piano_rows(spec['key'],label,pages,issues))
-            label += ' · 对齐总谱'
-            if solo_key(spec['key']) not in pages:
-                status = status or issues.get(solo_key(spec['key']),'')
+            label += ' · DuET 对齐总谱'
+            status = status or issues.get(spec['key'],issues.get(solo_key(spec['key']),''))
+            if not status:
+                status = 'DuET 钢琴声部，对齐共同拍点。'
+        elif duet_only:
+            label += ' · DuET'
+            status = status or issues.get(spec['key'],'DuET 记谱；乐器保持原分轨设置。')
         rows.append(dict(key=spec['key'],label=label,ready=not precheck,reason=precheck,status=status))
     return rows
 
@@ -192,8 +196,10 @@ def generate_parts(doc, folder, *, standalone_piano=False):
         raise ValueError('分轨已保存，确认节拍后才能出谱。')
     folder.mkdir()
     parts=[]
-    piano_events=[]
+    pages={}
     issues={}
+    required=[t['key'] for t in doc['tracks'].values() if t['kind']=='isolated']
+    derived=[]
     for spec in doc['tracks'].values():
         key=spec['key']
         issue=readiness(spec)
@@ -207,16 +213,32 @@ def generate_parts(doc, folder, *, standalone_piano=False):
         if issue:
             issues[key]=issue
             continue
-        tree=duet.engrave(key,notes,pedals,doc,folder,spec=spec)
+        if standalone_piano:
+            replacement = derive_duet_part(pages,issues,folder,doc,key,notes,pedals,program=spec['program'])
+            if replacement is None:
+                continue
+            notes,pedals=replacement
         labels=[spec['label']+' · '+spec['id']]
         if spec['program']==0:
             labels=[labels[0]+' RH',labels[0]+' LH']
+        try:
+            tree=duet.engrave(key,notes,pedals,doc,folder,spec=spec)
+            if standalone_piano:
+                check_aligned_attack_parity(tree,notes)
+                tree.find('work/work-title').text += ' · DuET 对齐'
+                derived.append(key)
+        except (ValueError, KeyError, OSError, RuntimeError, ET.ParseError) as exc:
+            if not standalone_piano:
+                raise
+            issues[key]='DuET 对齐制谱失败，未回退旧谱。'
+            (folder/analysis_key(key,spec['program'])/'aligned-rejected.txt').write_text(str(exc),encoding='utf-8')
+            continue
         parts.append((key,tree,labels))
-        if standalone_piano and spec['program']==0:
-            piano_events.append((key,notes,pedals))
-    if not parts:
-        return {},issues
-    parts.append(('Ensemble',merge([p[1] for p in parts],doc['title']), [l for p in parts for l in p[2]]))
+    if not standalone_piano or (required and set(required)<=set(derived)):
+        title=doc['title']+(' · DuET' if standalone_piano else '')
+        parts.append(('Ensemble',merge([p[1] for p in parts],title), [l for p in parts for l in p[2]]))
+    elif standalone_piano:
+        issues['Ensemble']='有分轨未通过 DuET 对齐，未发布缺轨或旧谱总谱。'
     # Keep validated XML independently of the optional native renderer.
     files = {}
     for key,tree,labels in parts:
@@ -227,7 +249,7 @@ def generate_parts(doc, folder, *, standalone_piano=False):
         tree.write(xml,encoding='utf-8',xml_declaration=True)
         ET.parse(xml)
         files[key] = (xml, labels)
-    pages = {key: [] for key in files}
+    pages.update({key: [] for key in files})
     for key, (xml, labels) in files.items():
         if standalone_piano:
             pages[key]=duet.render_aligned_preview(xml)
@@ -245,8 +267,6 @@ def generate_parts(doc, folder, *, standalone_piano=False):
                 (xml.parent/'aligned-midi-error.txt').write_text(str(exc),encoding='utf-8')
             # A partially generated or unlabelled MIDI must not appear available.
             midi.unlink(missing_ok=True)
-    for key, notes, pedals in piano_events:
-        add_standalone_piano(pages,issues,folder,doc,key,notes,pedals)
     return pages,issues
 
 
@@ -264,16 +284,21 @@ def piano_rows(source,label,pages,issues):
             if key in pages else [])
 
 
-def add_standalone_piano(pages, issues, folder, doc, source, notes, pedals):
-    """Use the same isolated pre-quantization keyboard events, never another staff or the mix."""
-    from . import duet_notation
+def analysis_key(source,program):
+    return solo_key(source) if program==0 else 'DuET-guide-'+source
+
+
+def derive_duet_part(pages, issues, folder, doc, source, notes, pedals, *, program):
+    """Apply DuET separately to the isolated stem's note events using a piano-format guide."""
+    import json
+    from . import duet_alignment, duet_notation
     from .workspace_score import _render_preview, write_duet_draft
 
-    key=solo_key(source)
-    dest=folder/key
+    key=analysis_key(source,program)
+    dest=(folder/key).resolve()
     dest.mkdir()
     path=dest/(key+'.musicxml')
-    analysis=dict(schema_version='1.0',piece_id=doc['candidate'],version_id='isolated-keyboard',
+    analysis=dict(schema_version='1.0',piece_id=doc['candidate'],version_id='isolated-guide',source_key=source,
                   duration_seconds=doc['beats'][-1]-doc['beats'][0],
                   notes=[dict(n,program=0,track=0,origin='audio_transcription') for n in notes],
                   pedals=[dict(p,track=0) for p in pedals])
@@ -285,9 +310,41 @@ def add_standalone_piano(pages, issues, folder, doc, source, notes, pedals):
         if title is not None:
             title.text=doc['title']+' · 独立钢琴谱 · DuET'
             tree.write(path,encoding='utf-8',xml_declaration=True)
-        rendered=_render_preview(path,notice,True)
-    except duet_notation.GENERATION_ERRORS:
-        issues[key]='DuET 不可用，钢琴保留对齐总谱的版本。'
-        return
-    issues[key]=notice+'独立奏谱不与总谱拍点互换。'
-    pages[key]=rendered
+        if program==0:
+            rendered=_render_preview(path,notice,True)
+    except duet_notation.GENERATION_ERRORS as exc:
+        issues[source]='此分轨 DuET 不可用，未发布旧谱。'
+        (dest/'duet-rejected.txt').write_text(str(exc),encoding='utf-8')
+        return None
+    if program==0:
+        issues[key]=notice+'独立奏谱保留 DuET 原生小节。'
+        pages[key]=rendered
+    try:
+        aligned, aligned_pedal, quality=duet_alignment.project(path,notes,analysis['duration_seconds'])
+    except duet_notation.GENERATION_ERRORS as exc:
+        issues[source]='DuET 对齐质检未通过，未回退旧谱。'
+        (dest/'aligned-rejected.txt').write_text(str(exc),encoding='utf-8')
+        return None
+    quality.update(instrument_program=program)
+    (dest/'aligned-quality.json').write_text(json.dumps(quality,indent=2),encoding='utf-8')
+    if program!=0:
+        # The guide's model pitches/timing survive; its piano instrumentation,
+        # hand split and CC64 have no meaning for the real non-piano track.
+        aligned=[dict(n,duet_staff=1) for n in aligned]
+        aligned_pedal=[]
+    issues[source]='DuET 记谱投影到共同拍点，保留此分轨乐器。'
+    return aligned,aligned_pedal
+
+
+def check_aligned_attack_parity(tree, notes):
+    from collections import Counter
+    from .duet_alignment import _STEPS
+    actual=Counter()
+    for node in tree.findall('.//part/measure/note[pitch]'):
+        if any(t.get('type')=='stop' for t in node.findall('tie')):
+            continue
+        pitch=node.find('pitch')
+        p=12*(int(pitch.findtext('octave'))+1)+_STEPS[pitch.findtext('step')]+int(pitch.findtext('alter','0'))
+        actual[p,int(node.findtext('staff','1'))]+=1
+    if actual != Counter((n['pitch'],n['duet_staff']) for n in notes):
+        raise ValueError('共享网格未保留 DuET 全部起音和谱表。')

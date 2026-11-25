@@ -14,7 +14,7 @@ from PySide6.QtGui import QGuiApplication, QFont
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from .workspace_language import WorkspaceLanguage, tr, status_text
+from .workspace_language import WorkspaceLanguage, tr, status_text, score_status_text
 from .project_library import ProjectLibrary, display_title
 from .workspace_model import WorkspaceModel, audio_preview
 from . import suno_api_io, project_cover
@@ -1489,19 +1489,25 @@ class WorkspaceBridge(QObject):
         doc = self.model.duet if self.model else None
         if doc and doc.get('schema') == 'candidate-stems-v1':
             from .candidate_score import score_rows
-            rows = score_rows(doc,self.duet_pages,self.duet_track_issues)
+            rows = score_rows(doc,self.duet_pages,self.duet_track_issues,duet_only=True)
             for row in rows:
                 if row['key']=='Ensemble':
                     row['label']=tr(row['label'])
-                row['status']=status_text(row['status'])
+                row['status']=score_status_text(row['status'])
             return rows
         if doc:
             from .candidate_score import piano_rows, solo_key
-            return ([dict(key='Ensemble',label=tr('总谱'),status='总谱与各对齐分谱共用节拍；不是 DuET。')]
+            rows = ([dict(key='Ensemble',label=tr('总谱'),status=self.duet_track_issues.get(
+                            'Ensemble','各分轨经 DuET 记谱并对齐共同拍点。'))]
                     + piano_rows('Piano',tr('钢琴'),self.duet_pages,self.duet_track_issues)
-                    + [dict(key='Piano',label=tr('钢琴')+' · 对齐总谱',
-                            status=self.duet_track_issues.get(solo_key('Piano'),'') if solo_key('Piano') not in self.duet_pages else ''),
-                       dict(key='Violin',label=tr('小提琴'),status='独立乐器对齐总谱，非钢琴 DuET。')])
+                    + [dict(key='Piano',label=tr('钢琴')+' · DuET 对齐总谱',
+                            status=self.duet_track_issues.get('Piano',
+                                self.duet_track_issues.get(solo_key('Piano'),'DuET 钢琴声部，共同拍点。'))),
+                       dict(key='Violin',label=tr('小提琴')+' · DuET',status=self.duet_track_issues.get(
+                           'Violin','DuET 记谱，保持分轨乐器。'))])
+            for row in rows:
+                row['status']=score_status_text(row['status'])
+            return rows
         return []
 
     @staticmethod
@@ -1888,7 +1894,8 @@ class WorkspaceBridge(QObject):
                     pages, issues = result if isinstance(result,tuple) else (result,{})
                     self.duet_full = full
                     self.duet_track_issues = issues
-                    self.duet_issue = '' if pages else '没有可出谱的乐器，请检查分轨。'
+                    self.duet_issue = '' if pages else (issues.get('Ensemble') or
+                        next(iter(issues.values()),'没有可验证的 DuET 钢琴谱。'))
                     self.duet_signature = signature
                     self.duet_folder = folder
                     self.duet_pages = {k:[QUrl.fromLocalFile(str(p)).toString() for p in v]

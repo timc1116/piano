@@ -8,8 +8,8 @@ ApplicationWindow {
     id: win
     width: Math.min(1440, Screen.desktopAvailableWidth - 60)
     height: Math.min(900, Screen.desktopAvailableHeight - 70)
-    minimumWidth: 800
-    minimumHeight: 500
+    minimumWidth: page==="乐谱台" ? 660 : 800
+    minimumHeight: page==="乐谱台" ? 420 : 500
     visible: true
     title: qsTranslate("Piano","Piano 钢琴工作区 · ") + s.title + qsTranslate("Piano"," — 音乐工作台")
     color: restyledPage ? "#f7f4ed" : "#201f1d"
@@ -240,8 +240,28 @@ ApplicationWindow {
                     color: win.supportedLight ? "#272c29" : "#eeeae1"
                 }
                 ComboBox {
+                    id: compactNav
                     objectName: "workspaceCompactNav"
                     visible: win.width < 940
+                    leftPadding: 10; rightPadding: 25
+                    background: Rectangle {
+                        radius: 7
+                        color: win.supportedLight ? "#fbfaf6" : "#2c2b28"
+                        border.width: compactNav.visualFocus ? 2 : 1
+                        border.color: compactNav.visualFocus ? "#267869" : win.supportedLight ? "#c4cec3" : "#66746d"
+                    }
+                    contentItem: Text {
+                        text: compactNav.displayText
+                        color: win.supportedLight ? "#223630" : "#f2f1ea"
+                        elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter
+                        font.pixelSize: 14
+                    }
+                    indicator: Item {
+                        width: 14; height: 9
+                        x: compactNav.width-width-7; anchors.verticalCenter: parent.verticalCenter
+                        Rectangle { x: 2; y: 4; width: 6; height: 1.25; rotation: 43; color: win.supportedLight ? "#465b52" : "#f2f1ea" }
+                        Rectangle { x: 6; y: 4; width: 6; height: 1.25; rotation: -43; color: win.supportedLight ? "#465b52" : "#f2f1ea" }
+                    }
                     readonly property var routes: ["项目素材与转录","编配台","编辑与核对","乐谱台","账号与设置"]
                     readonly property int routeIndex: Math.max(0,routes.indexOf(routes.includes(win.page) ? win.page : win.lastWorkspacePage))
                     model: ["素材","编配","校对","乐谱","设置"].map(key => qsTranslate("Piano",key))

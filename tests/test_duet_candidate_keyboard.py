@@ -1,10 +1,12 @@
-"""Standalone piano must preserve the score used for playing with the other parts."""
+"""Exercise the strict candidate UI policy without external model or UI dependencies."""
+from collections import Counter
 from copy import deepcopy
+from fractions import Fraction
 import xml.etree.ElementTree as ET
 
 import pytest
 
-from piano_assistant import candidate_score as cs, duet_notation, duet_review as duet, keyboard_score, workspace_score
+from piano_assistant import candidate_score as cs, duet_alignment, duet_notation, duet_review as duet, keyboard_score, workspace_score
 from test_candidate_score import profile
 
 
@@ -15,51 +17,110 @@ def _fake_aligned(monkeypatch):
     monkeypatch.setattr(workspace_score, '_render_preview', lambda p,*_: [p])
 
 
-@pytest.mark.parametrize('available', [False, True])
-def test_piano_only_inference_and_unchanged_shared_score(profile,tmp_path,monkeypatch,available):
+def _pitch(step, octave, duration=4, staff=1, before='', after='', voice=1):
+    return (f'<note>{before}<pitch><step>{step}</step><octave>{octave}</octave></pitch>'
+            f'<duration>{duration}</duration><voice>{voice}</voice><staff>{staff}</staff>{after}</note>')
+
+
+def test_read_score_pickup_and_changed_meter_ties_chords_grace(tmp_path):
+    path=tmp_path/'score.musicxml'
+    path.write_text('<score-partwise><part id="P">'
+          '<measure number="0" implicit="yes"><attributes><divisions>4</divisions>'
+          '<time><beats>3</beats><beat-type>4</beat-type></time></attributes>'
+          +_pitch('C',5,2,after='<tie type="start"/>')
+          +_pitch('E',5,2,before='<chord/>')
+          +'</measure><measure number="1"><attributes><time><beats>2</beats>'
+           '<beat-type>4</beat-type></time></attributes>'
+          +_pitch('C',5,4,voice=2,after='<notations><tied type="stop"/></notations>')
+          +_pitch('G',5,0,before='<grace/>')
+          +_pitch('A',5,4)
+          +'</measure><measure number="2"><attributes><divisions>8</divisions></attributes>'
+          +_pitch('F',5,8)+'</measure></part></score-partwise>',encoding='utf8')
+    atoms,_,_=duet_alignment.read_score(path)
+    assert [(n['pitch'],n['on'],n['end'],n['grace']) for n in atoms]==[
+        (72,0,Fraction(3,2),False),(76,0,Fraction(1,2),False),
+        (79,Fraction(3,2),Fraction(3,2),True),(81,Fraction(3,2),Fraction(5,2),False),
+        (77,Fraction(5,2),Fraction(7,2),False)]
+
+
+def _model_engraving(piece,path,is_keyboard):
+    pitches=sorted(n['pitch'] for n in piece['notes'])
+    if is_keyboard:
+        assert pitches==[40,72,84]
+        document=_pitch('C',5,4,staff=2)+_pitch('E',2,4,staff=1)
+    else:
+        assert len(pitches)==3 and pitches[0]>=65
+        def pitch(p):
+            step,octave='CDEFGAB'[[0,2,4,5,7,9,11].index(p%12)],p//12-1
+            return _pitch(step,octave,4,staff=2)
+        document=pitch(pitches[0])+pitch(pitches[1])
+    # Both model fixtures deliberately omit the third input attack.
+    path.write_text('<score-partwise><work><work-title>DuET fixture</work-title></work><part><measure>'
+        '<attributes><divisions>4</divisions><staves>2</staves><time><beats>4</beats><beat-type>4</beat-type>'
+        '</time></attributes>'+document+'</measure></part></score-partwise>',encoding='utf-8')
+    return 'DuET · model fixture'
+
+
+@pytest.mark.parametrize('failure',[None,'keys','lead'])
+def test_all_choices_use_separate_duet_model_events(profile,tmp_path,monkeypatch,failure):
     _fake_aligned(monkeypatch)
     source,row=profile
-    profile=cs.bind_tracks(source,row,tmp_path)
-    before=deepcopy(profile)
+    source['tracks']=[spec for spec in source['tracks'] if spec['id'] in ('keys','lead')]
+    doc=cs.bind_tracks(source,row,tmp_path)
+    before=deepcopy(doc)
     called=[]
-    def standalone(piece,path):
-        called.append(piece)
+    piano=doc['tracks']['keys']['key']
+    strings=doc['tracks']['lead']['key']
+    actual=cs._events
+    def events(d,s,f):
+        notes,pedals=actual(d,s,f)
+        if s['program']==0:
+            for n in notes:
+                if n['pitch']==40:
+                    n['start']=1.25
+            notes.append(dict(id='dropped-input',pitch=84,velocity=85,start=2.,end=2.25))
+        else:
+            notes += [dict(id='kept-strings',pitch=69,velocity=66,start=1.25,end=1.5),
+                      dict(id='dropped-strings',pitch=84,velocity=66,start=2.,end=2.25)]
+        return notes,pedals
+    def infer(piece,path):
+        called.append(piece['source_key'])
         assert piece['piece_id']==row['id']
-        assert sorted(n['pitch'] for n in piece['notes'])==[40,72]
-        assert [p['value'] for p in piece['pedals']]==[127,0]
-        assert all(n['track']==0 and n['program']==0 and n['start']==.5 for n in piece['notes'])
-        if not available:
-            raise FileNotFoundError('local model missing')
-        path.write_text(
-            '<score-partwise><work><work-title>sole-piano</work-title></work><part><measure>'
-            '<attributes><staves>2</staves><time><beats>3</beats><beat-type>4</beat-type></time></attributes>'
-            '<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note>'
-            '</measure></part></score-partwise>', encoding='utf8')
-        return 'DuET · model stub'
-    monkeypatch.setattr(workspace_score,'write_duet_draft',standalone)
-    aligned_dir, revised_dir=tmp_path/'before',tmp_path/'revised'
-    base,_=duet.generate(profile,aligned_dir)
-    pages,issues=duet.generate(profile,revised_dir,standalone_piano=True)
-    assert len(called)==1 and profile==before
-    for key in base:
-        for ext in ('.musicxml','.mid'):
-            assert (aligned_dir/key/(key+ext)).read_bytes()==(revised_dir/key/(key+ext)).read_bytes()
-    key=profile['tracks']['keys']['key']
-    solo=cs.solo_key(key)
-    rows={r['key']:r for r in cs.score_rows(profile,pages,issues)}
-    assert rows[key]['label'].endswith('对齐总谱')
-    assert '不是 DuET' in rows['Ensemble']['status']
-    if available:
-        assert solo in rows and 'DuET' in rows[solo]['label'] and solo in pages
-        xml=revised_dir/solo/(solo+'.musicxml')
-        assert ET.parse(xml).findtext('work/work-title').endswith('DuET')
-        assert ET.parse(xml).findtext('.//time/beats')=='3'
-        assert not xml.with_suffix('.mid').exists()
+        piano_input=piece['source_key']==piano
+        assert all(n['program']==0 for n in piece['notes'])
+        assert [p['value'] for p in piece['pedals']]==([127,0] if piano_input else [])
+        if (piano_input and failure=='keys') or (not piano_input and failure=='lead'):
+            raise FileNotFoundError('No local output')
+        return _model_engraving(piece,path,piano_input)
+    monkeypatch.setattr(cs,'_events',events)
+    monkeypatch.setattr(workspace_score,'write_duet_draft',infer)
+    strict=tmp_path/'strict'
+    pages,issues=duet.generate(doc,strict,standalone_piano=True)
+    assert called==[piano,strings] and doc==before
+    solo=cs.solo_key(piano)
+    rows={r['key']:r for r in cs.score_rows(doc,pages,issues,duet_only=True)}
+    assert strings in rows and 'DuET' in rows[strings]['label']
+    if failure is None:
+        assert set(pages)=={'Ensemble',piano,solo,strings}
+        tree=ET.parse(strict/'Ensemble/Ensemble.musicxml')
+        attrs=lambda notes:Counter((n['pitch'],n['staff'],n['on'],n['end']) for n in notes)
+        for part, expected, program in ((piano,{(40,1):1,(72,2):1},'1'),(strings,{(67,1):1,(69,1):1},'41')):
+            out=strict/part/(part+'.musicxml')
+            aligned=duet_alignment.read_score(out)[0]
+            total=duet_alignment.read_score(strict/'Ensemble/Ensemble.musicxml',part=tree.find(f'part[@id="{part}"]'))[0]
+            assert attrs(aligned)==attrs(total)
+            assert Counter((n['pitch'],n['staff']) for n in aligned)==expected
+            assert ET.parse(out).findtext('.//midi-program')==program
+        assert 'DuET' in rows[piano]['label'] and 'DuET' in rows[solo]['label']
     else:
-        assert solo not in pages and 'DuET 不可用' in rows[key]['status']
+        unavailable=piano if failure=='keys' else strings
+        assert 'Ensemble' not in pages and '未发布' in rows['Ensemble']['status']
+        assert unavailable not in pages and '未发布旧谱' in rows[unavailable]['status']
+        assert not (strict/'Ensemble').exists() and not (strict/unavailable).exists()
+        assert (solo in pages)==(failure!='keys')
 
 
-def test_unreviewed_keyboard_draft_routes_to_duet_but_treble_and_reviewed_do_not():
+def test_unreviewed_keyboard_draft_routes_to_duet_but_reviewed_does_not():
     piece=dict(notes=[dict(program=0)], keyboard_draft=dict(candidate_id='cover-A'))
     assert duet_notation.keyboard_eligible(piece)
     assert not duet_notation.keyboard_eligible(dict(piece, keyboard_draft=dict(piece['keyboard_draft'],treble_only=True)))
@@ -68,9 +129,9 @@ def test_unreviewed_keyboard_draft_routes_to_duet_but_treble_and_reviewed_do_not
     assert not duet_notation.keyboard_eligible(dict(piece, notes=[dict(program=40)]))
 
 
-@pytest.mark.parametrize('available',[True, False])
-def test_keyboard_project_keeps_engraver_as_labeled_fallback(monkeypatch,tmp_path,available):
-    piece=dict(version_id='v1', notes=[dict(pitch=60)], keyboard_draft=dict(candidate_id='cover-A'))
+@pytest.mark.parametrize('available',[True,False])
+def test_independent_editor_keeps_its_existing_fallback_outside_candidate_desk(monkeypatch,tmp_path,available):
+    piece=dict(version_id='v1',notes=[dict(pitch=60)],keyboard_draft=dict(candidate_id='cover-A'))
     def attempt(__,path):
         if not available: raise FileNotFoundError
         path.write_bytes(b'duet-score')
@@ -79,7 +140,7 @@ def test_keyboard_project_keeps_engraver_as_labeled_fallback(monkeypatch,tmp_pat
         path.write_bytes(b'older-clock-score')
         return 'old clock'
     monkeypatch.setattr(workspace_score,'write_duet_draft',attempt)
-    monkeypatch.setattr(workspace_score,'_render_preview',lambda *a: [])
+    monkeypatch.setattr(workspace_score,'_render_preview',lambda *a:[])
     monkeypatch.setattr(keyboard_score,'notation',fallback)
     monkeypatch.setattr(keyboard_score,'render_musicxml',lambda *a,**k:[])
     out=keyboard_score.render(piece,tmp_path,prefer_duet=True)

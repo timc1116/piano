@@ -2,6 +2,26 @@
 <TS version="2.1" language="en" sourcelanguage="zh_CN">
   <context>
     <name>Piano</name>
+    <message><source>各分轨经 DuET 记谱，并对齐共同拍点。</source><translation>Every DuET part follows the shared beat grid.</translation></message>
+    <message><source>DuET 记谱投影到共同拍点，保留此分轨乐器。</source><translation>DuET notation on the shared beat grid; the track instrument is preserved.</translation></message>
+    <message><source>DuET 自动记谱，拍号、时值与声部待核对。</source><translation>DuET automatic score; check meter, note lengths and voices.</translation></message>
+    <message><source>谱面起音 {0}/{1}（少 {2}、多 {3}），待核对。</source><translation>Score attacks: {0}/{1} ({2} fewer, {3} extra). Please review.</translation></message>
+    <message><source>演奏 MIDI 没有改动；独立谱保留 DuET 原生小节。</source><translation>Performance MIDI is unchanged; the solo score retains DuET’s own bars.</translation></message>
+    <message><source>有分轨未通过 DuET 对齐，未发布缺轨或旧谱总谱。</source><translation>A part did not pass DuET alignment. No incomplete or legacy full score was published.</translation></message>
+    <message><source>此分轨 DuET 不可用，未发布旧谱。</source><translation>DuET is unavailable for this track; no legacy score was published.</translation></message>
+    <message><source>DuET 对齐质检未通过，未回退旧谱。</source><translation>DuET alignment did not pass validation. No legacy score was shown.</translation></message>
+    <message><source>DuET 对齐制谱失败，未回退旧谱。</source><translation>DuET could not engrave this aligned part. No legacy score was shown.</translation></message>
+    <message><source>记谱</source><translation>Notation</translation></message>
+    <message><source>拍号</source><translation>Meter</translation></message>
+    <message><source>DuET 原生</source><translation>DuET native</translation></message>
+    <message><source>DuET 独立谱</source><translation>DuET solo</translation></message>
+    <message><source>对齐总谱</source><translation>Aligned to full score</translation></message>
+    <message><source>导出所选谱件</source><translation>Export selected score</translation></message>
+    <message><source>收起侧栏</source><translation>Hide sidebar</translation></message>
+    <message><source>展开侧栏</source><translation>Show sidebar</translation></message>
+    <message><source>当前谱页</source><translation>Current score page</translation></message>
+    <message><source>整页适配</source><translation>Fit page</translation></message>
+    <message><source>宽度适配</source><translation>Fit width</translation></message>
     <message><source>每下：一大拍（附点四分）</source><translation>Per tap: dotted-quarter beat</translation></message>
     <message><source>每下：一个八分音符</source><translation>Per tap: one eighth note</translation></message>
     <message><source>每下：一个四分音符</source><translation>Per tap: one quarter note</translation></message>
@@ -4659,4 +4679,10 @@ One standard Cover, maximum ¥0.60. Max Mode is off.</translation>
 <message><source>草稿已生成，预览暂不可用。可导出 MusicXML。</source><translation>Draft generated. Preview is unavailable; MusicXML can still be exported.</translation></message>
 <message><source>草稿拍组</source><translation>Draft beat grouping</translation></message>
 </context>
+  <context>
+    <name>ScoreSidebar</name>
+    <message><source>版本</source><translation>Version</translation></message>
+    <message><source>五线谱</source><translation>Staff</translation></message>
+    <message><source>简谱</source><translation>Numbered</translation></message>
+  </context>
 </TS>

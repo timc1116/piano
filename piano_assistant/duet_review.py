@@ -218,7 +218,8 @@ def engrave(name, notes, pedals, doc, folder, *, spec=None):
     for group in groups:
         for hand, chord in split_hands(sorted(group,key=lambda n:n['pitch'])):
             for n in chord:
-                hands[n['id']] = 'right' if single_staff or n['pitch']>=61 else hand
+                hands[n['id']] = ({1:'right',2:'left'}[n['duet_staff']] if 'duet_staff' in n else
+                                  'right' if single_staff or n['pitch']>=61 else hand)
     reviewed_clock=doc.get('clock') or {}
     tail=notation_tail(reviewed_clock)
     from . import meter_choices
@@ -450,11 +451,33 @@ def generate(doc, folder, *, standalone_piano=False):
     violin, _ = violin_part(doc)
     if not piano or not violin:
         raise ValueError('本段某个声部未识别到音符。')
-    p = engrave('Piano',piano,pedals,doc,folder)
-    v = engrave('Violin',violin,[],doc,folder)
-    ensemble = merge_scores(p, v, doc['title'])
-    previews = {}
-    for name,tree in zip(PARTS,(p,v,ensemble)):
+    previews, issues = {}, {}
+    if standalone_piano:
+        from .candidate_score import derive_duet_part, check_aligned_attack_parity, analysis_key
+        piano_input=derive_duet_part(previews,issues,folder,doc,'Piano',piano,pedals,program=0)
+        violin_input=derive_duet_part(previews,issues,folder,doc,'Violin',violin,[],program=40)
+        parts=[]
+        for name, mapped, program in (('Piano',piano_input,0),('Violin',violin_input,40)):
+            if mapped is None:
+                continue
+            try:
+                tree=engrave(name,*mapped,doc,folder)
+                check_aligned_attack_parity(tree,mapped[0])
+                tree.find('work/work-title').text += ' · DuET 对齐'
+            except (ValueError, KeyError, OSError, RuntimeError, ET.ParseError) as exc:
+                issues[name]='DuET 对齐制谱失败，未回退旧谱。'
+                (folder/analysis_key(name,program)/'aligned-rejected.txt').write_text(str(exc),encoding='utf-8')
+            else:
+                parts.append((name,tree))
+        if len(parts)==2:
+            parts.append(('Ensemble',merge_scores(parts[0][1],parts[1][1],doc['title']+' · DuET')))
+        else:
+            issues['Ensemble']='有分轨未通过 DuET 对齐，未发布旧总谱。'
+    else:
+        p = engrave('Piano',piano,pedals,doc,folder)
+        v = engrave('Violin',violin,[],doc,folder)
+        parts = [('Piano',p),('Violin',v),('Ensemble',merge_scores(p,v,doc['title']))]
+    for name,tree in parts:
         part_dir = folder/name
         part_dir.mkdir()
         path = part_dir/(name+'.musicxml')
@@ -474,9 +497,6 @@ def generate(doc, folder, *, standalone_piano=False):
             run_process([MUSESCORE,'-o',path.with_suffix('.mid'),path])
             label_midi(path.with_suffix('.mid'),name,len(beats)-1 if 'reviewed' in doc else None,meter_doc=doc)
     if standalone_piano:
-        from .candidate_score import add_standalone_piano
-        issues = {}
-        add_standalone_piano(previews, issues, folder, doc, 'Piano', piano, pedals)
         return previews, issues
     return previews
 

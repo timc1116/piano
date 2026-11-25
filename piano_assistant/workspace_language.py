@@ -64,6 +64,27 @@ def status_text(source):
     return source
 
 
+def score_status_text(source):
+    """Translate the dynamic DuET notice without localizing user titles or track names."""
+    prefix = 'DuET · 自动制谱，拍号、时值与声部待核对。'
+    label = 'DuET 自动记谱，拍号、时值与声部待核对。'
+    translated = tr(label)
+    if not source.startswith(prefix) or translated == label:
+        return status_text(source)
+    parts = [translated]
+    counts = re.search(r'谱面起音 (\d+)/(\d+)（([^）]+)）', source)
+    if counts:
+        change = counts.group(3)
+        missing = re.search(r'少 (\d+)', change)
+        extra = re.search(r'多 (\d+)', change)
+        parts.append(tr('谱面起音 {0}/{1}（少 {2}、多 {3}），待核对。').format(
+            counts.group(1), counts.group(2), missing.group(1) if missing else '0',
+            extra.group(1) if extra else '0'))
+    if source.endswith('独立奏谱保留 DuET 原生小节。'):
+        parts.append(tr('演奏 MIDI 没有改动；独立谱保留 DuET 原生小节。'))
+    return ' '.join(parts)
+
+
 class WorkspaceLanguage:
     def __init__(self):
         self.settings = QSettings('WindowsPiano', 'Workspace')
