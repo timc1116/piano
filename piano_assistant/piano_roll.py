@@ -6,6 +6,7 @@ from tkinter import ttk
 
 from .analysis import note_name
 from .protection import protected_ids
+from .ui_theme import COLORS, rounded_rectangle_points
 
 
 def selected_notes(notes, start, end, low=0, high=127):
@@ -38,9 +39,9 @@ class PianoRoll(ttk.Frame):
             ttk.Button(bar, text=title, command=call, width=9).pack(side='left', padx=2)
         self.info = ttk.Label(bar, text='拖动音符改音高/位置；拖动力度条改力度；右键精确编辑')
         self.info.pack(side='left', padx=6)
-        self.canvas = tk.Canvas(self, background='#f6f8fa', highlightthickness=0, height=170)
+        self.canvas = tk.Canvas(self, background=COLORS['canvas'], highlightthickness=0, height=260)
         self.canvas.pack(fill='both', expand=True)
-        self.velocity = tk.Canvas(self, background='#eef2f6', highlightthickness=0, height=62)
+        self.velocity = tk.Canvas(self, background=COLORS['canvas'], highlightthickness=0, height=78)
         self.velocity.pack(fill='x')
         self.canvas.bind('<Configure>', lambda _: self.draw())
         self.canvas.bind('<ButtonPress-1>', self.press)
@@ -134,10 +135,16 @@ class PianoRoll(ttk.Frame):
         for p in range(self.low, self.high+1):
             _, y = self.xy(self.left, p)
             black = p % 12 in (1, 3, 6, 8, 10)
-            c.create_rectangle(x0, y-row/2, x1, y+row/2, fill='#e9edf2' if black else '#fafbfc', outline='#dde3ea')
-            c.create_rectangle(0, y-row/2, x0-3, y+row/2, fill='#344154' if black else '#ffffff', outline='#d6dce4')
+            c.create_rectangle(x0, y-row/2, x1, y+row/2,
+                               fill=COLORS['key_black'] if black else COLORS['key_white'],
+                               outline=COLORS['grid'])
+            c.create_rectangle(0, y-row/2, x0-3, y+row/2,
+                               fill='#202a36' if black else '#1b2430',
+                               outline=COLORS['grid'])
             if row >= 10 or p % 12 == 0:
-                c.create_text(x0-7, y, text=note_name(p), anchor='e', fill='white' if black else '#344154', font=('Segoe UI', 8))
+                c.create_text(x0-7, y, text=note_name(p), anchor='e',
+                              fill=COLORS['foreground'] if black else COLORS['muted'],
+                              font=('Segoe UI', 12))
         span = self.right-self.left
         step = 10**math.floor(math.log10(max(span/8, .001)))
         while span/step > 10:
@@ -145,8 +152,9 @@ class PianoRoll(ttk.Frame):
         t = math.ceil(self.left/step)*step
         while t <= self.right+1e-9:
             x, _ = self.xy(t, self.low)
-            c.create_line(x, y0, x, y1, fill='#cfd7e1')
-            c.create_text(x, 12, text='%.2f s' % t, fill='#526173', font=('Segoe UI', 8))
+            c.create_line(x, y0, x, y1, fill=COLORS['grid'])
+            c.create_text(x, 16, text='%.2f s' % t, fill=COLORS['muted'],
+                          font=('Consolas', 12))
             t += step
         if self.selection:
             a, b = self.selection
@@ -154,7 +162,8 @@ class PianoRoll(ttk.Frame):
             if a < b:
                 xa, _ = self.xy(a, self.low)
                 xb, _ = self.xy(b, self.low)
-                c.create_rectangle(xa, y0, xb, y1, fill='#d7eaff', stipple='gray50', outline='#76a9db')
+                c.create_rectangle(xa, y0, xb, y1, fill='#263e49',
+                                   stipple='gray50', outline=COLORS['accent'])
         locks = protected_ids(self.piece)
         for n in self.piece['notes']:
             if not (n['start'] < self.right and n['end'] > self.left and self.low <= n['pitch'] <= self.high):
@@ -163,8 +172,13 @@ class PianoRoll(ttk.Frame):
             xb, _ = self.xy(min(self.right, n['end']), n['pitch'])
             box = (xa, y-row*.39, min(x1, max(xa+2, xb)), y+row*.39)
             self.rects[n['id']] = box
-            color = '#e69b28' if n['id'] in self.selected else '#62758a' if n['id'] in locks else '#278b8b'
-            c.create_rectangle(*box, fill=color, outline='#26384c' if n['id'] in locks else color, width=2 if n['id'] in self.selected else 1)
+            color = (COLORS['note_selected'] if n['id'] in self.selected else
+                     COLORS['note_locked'] if n['id'] in locks else COLORS['note'])
+            radius = min(5, (box[3] - box[1]) / 2, (box[2] - box[0]) / 2)
+            c.create_polygon(
+                *rounded_rectangle_points(*box, radius, steps=4), fill=color,
+                outline=COLORS['foreground'] if n['id'] in self.selected else color,
+                width=2 if n['id'] in self.selected else 1)
         self.draw_velocity()
         self.draw_cursor()
 
@@ -175,12 +189,14 @@ class PianoRoll(ttk.Frame):
         if not self.piece:
             return
         width, height = max(61, c.winfo_width()-8), max(30, c.winfo_height()-6)
-        c.create_text(6, 4, text='Velocity', anchor='nw', fill='#526173', font=('Segoe UI', 8))
-        c.create_line(60, 4, 60, height, fill='#c5ced8')
+        c.create_text(6, 6, text='VELOCITY', anchor='nw', fill=COLORS['muted'],
+                      font=('Segoe UI Semibold', 11))
+        c.create_line(60, 4, 60, height, fill=COLORS['grid'])
         for value in (32, 64, 96, 127):
             y = height - value / 127 * (height-7)
-            c.create_line(60, y, width, y, fill='#d7dde5')
-            c.create_text(55, y, text=str(value), anchor='e', fill='#69798a', font=('Segoe UI', 7))
+            c.create_line(60, y, width, y, fill=COLORS['grid'])
+            c.create_text(55, y, text=str(value), anchor='e', fill=COLORS['muted'],
+                          font=('Consolas', 11))
         x0, _, x1, _ = self.bounds()
         visible_width = x1-x0
         for n in self.piece['notes']:
@@ -191,8 +207,10 @@ class PianoRoll(ttk.Frame):
             top = height - n['velocity']/127*(height-7)
             box = (xa, top, min(x1, max(xa+3, xb)), height)
             self.velocity_rects[n['id']] = box
-            color = '#e69b28' if n['id'] in self.selected else '#71859b'
-            c.create_rectangle(*box, fill=color, outline=color)
+            color = COLORS['note_selected'] if n['id'] in self.selected else '#657c94'
+            radius = min(4, (box[3] - box[1]) / 2, (box[2] - box[0]) / 2)
+            c.create_polygon(*rounded_rectangle_points(*box, radius, steps=4),
+                             fill=color, outline=color)
 
     @staticmethod
     def _hit(rects, x, y):
@@ -228,7 +246,7 @@ class PianoRoll(ttk.Frame):
         if self.cursor is not None and self.left <= self.cursor <= self.right:
             x, _ = self.xy(self.cursor, self.low)
             _, y0, _, y1 = self.bounds()
-            self.canvas.create_line(x, y0, x, y1, fill='#d34848', width=2, tags='cursor')
+            self.canvas.create_line(x, y0, x, y1, fill='#e77988', width=2, tags='cursor')
 
     def press(self, event):
         x0, y0, x1, y1 = self.bounds()
@@ -250,9 +268,11 @@ class PianoRoll(ttk.Frame):
                 box = self.rects[self.drag['ident']]
                 dx, dy = event.x-ox, event.y-oy
                 self.canvas.create_rectangle(box[0]+dx, box[1]+dy, box[2]+dx, box[3]+dy,
-                                             outline='#cf8523', width=2, tags='drag')
+                                             outline=COLORS['note_selected'], width=2, tags='drag')
             else:
-                self.canvas.create_rectangle(ox, oy, event.x, event.y, outline='#cf8523', width=2, tags='drag')
+                self.canvas.create_rectangle(ox, oy, event.x, event.y,
+                                             outline=COLORS['note_selected'],
+                                             width=2, tags='drag')
 
     def release(self, event):
         if not self.drag or not self.piece:
@@ -318,7 +338,8 @@ class PianoRoll(ttk.Frame):
         value = min(127, max(1, round((height-min(height, max(4, event.y)))/(height-7)*127)))
         box = self.velocity_rects[self.drag['ident']]
         top = height-value/127*(height-7)
-        self.velocity.create_rectangle(box[0], top, box[2], height, outline='#cf8523',
+        self.velocity.create_rectangle(box[0], top, box[2], height,
+                                       outline=COLORS['note_selected'],
                                        width=2, tags='drag')
 
     def velocity_release(self, event):

@@ -1,4 +1,10 @@
-"""Bound candidate protocol; model text never owns permissions or project state."""
+"""Bound candidate protocol; model text never owns permissions or project state.
+
+Candidate data is evidence with a canonical, source-bound JSON contract rather than
+arbitrary executable instructions.  Requests fingerprint the project context;
+responses are revalidated, replayed as note plans, checked across independent
+subsets, and converted into candidate pieces before any UI adoption is offered.
+"""
 from copy import deepcopy
 import hashlib
 import itertools
@@ -17,14 +23,17 @@ MAX_BYTES = 1_000_000
 
 
 def encoded(value):
+    """Serialize with stable field order and strict JSON numbers for fingerprints."""
     return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode('utf-8')
 
 
 def digest(value):
+    """Hash the canonical unsigned payload without leaking Python object identity."""
     return hashlib.sha256(encoded(value)).hexdigest()
 
 
 def parse_response(text):
+    """Parse one bounded JSON object and reject duplicate keys or non-finite values."""
     if not isinstance(text, str) or len(text.encode('utf-8')) > MAX_BYTES:
         raise ValueError('Candidate response exceeds size limit')
     def pairs(items):
@@ -58,6 +67,12 @@ def _short(value, depth=0):
 
 
 def request_context(piece):
+    """Capture only the project fields that define a candidate request baseline.
+
+    The snapshot is compared again at validation time, so a response cannot be
+    attached to a stale piece.  It deliberately excludes provider credentials
+    and other process state that cannot belong to the musical source.
+    """
     from .listening_review import review_state
     from .review_marks import marks_state
     validate_piece(piece)
@@ -121,6 +136,12 @@ def validate_request(piece, request):
 
 
 def validate_slot(slot):
+    """Validate the flat strategy contract and dependency-group operation limits.
+
+    A proposed slot has only one operation per note and at least one complete
+    group.  Group identity is also the unit of partial acceptance, so every
+    group must remain replayable independently of presentation order.
+    """
     if not isinstance(slot, dict) or set(slot) != {'strategy', 'status', 'reason', 'groups'}:
         raise ValueError('Invalid candidate slot fields')
     if slot['strategy'] not in STRATEGIES or slot['status'] not in ('proposed', 'unavailable'):
@@ -165,6 +186,13 @@ def sound_signature(piece):
 
 
 def apply_candidate(piece, plan, check_subsets=True):
+    """Replay a candidate plan and verify all independently acceptable subsets.
+
+    Reapplication is intentional: the stored plan is the source of truth, not
+    the current preview piece.  Every subset shares the full piece protection,
+    MIDI, and encoded-change checks, preventing a partial group from inheriting
+    safety that was established only by another group.
+    """
     if not isinstance(plan, dict) or set(plan) != {'version', 'kind', 'source', 'request_sha256', 'slot'}:
         raise ValueError('Invalid creative candidate plan')
     if plan['version'] != '1' or plan['kind'] != 'creative_candidate' or plan['source'] != source_reference(piece):
@@ -197,6 +225,12 @@ def apply_candidate(piece, plan, check_subsets=True):
 
 
 def evaluate_response(piece, request, response):
+    """Validate and replay every response slot independently.
+
+    One bad slot becomes an unavailable summary instead of invalidating siblings.
+    The final result also checks duplicate encoded music, source fingerprints,
+    and revision compatibility across the complete three-strategy response.
+    """
     from .revision import compare
     validate_request(piece, request)
     if not isinstance(response, dict) or set(response) != {'version', 'request_sha256', 'source', 'candidates'}:

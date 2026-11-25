@@ -15,6 +15,12 @@ VERSION='arrangement-evidence-1'
 
 
 def validate_evidence(evidence, source):
+    """Accept only region-bounded evidence tied to the exact source MIDI.
+
+    A categorical label is never promoted to an emotional probability here.
+    Model candidates are recorded but excluded from profile aggregation; only
+    user-reported or human-reviewed evidence can supply the source-region basis.
+    """
     if evidence is None:
         return dict(schema='arrangement-affect-1',source_midi_sha256=source['midi_sha256'],regions=[])
     if evidence.get('schema')!='arrangement-affect-1' or evidence.get('source_midi_sha256')!=source['midi_sha256']:
@@ -32,12 +38,21 @@ def validate_evidence(evidence, source):
 
 
 def profile(evidence, a, b):
+    """Union fully enclosing, non-model evidence labels for a requested span."""
     # Partial overlap does not justify attributing a label to a whole motive.
     regions=[r for r in evidence['regions'] if r['start']<=a and b<=r['end'] and r['authority']!='model_candidate']
     return {d:sorted({x for r in regions for x in r.get(d,[])}) for d in ('valence','activation','tension')}
 
 
 def analyze(source, start, end, evidence=None, cancel=None, progress=None):
+    """Build read-only arrangement evidence without emotional or MIDI verdicts.
+
+    The result combines source fingerprints, a context-selection scope, retained
+    activity measurements, continuity-fragment candidates, and optional affect
+    labels.  Numerical measurements remain observations; a fragment is never
+    relabeled as confirmed melody solely because it is continuous or resembles
+    a prior phrase.
+    """
     checkpoint(cancel,progress,'独立记录情绪证据、全曲活动度与局部和声候选…')
     evidence=validate_evidence(evidence,source)
     piece=source['piece'];_,clock=read_midi(base64.b64decode(source['midi_base64']))

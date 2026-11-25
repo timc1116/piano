@@ -16,11 +16,17 @@ from .review_session import ReviewSession
 from .piano_roll import PianoRoll, piece_position
 from .import_workflow import AUDIO_EXTENSIONS, ImportJob, backend_statuses
 from .sample_ingest import SUPPORTED_EXTENSIONS, register_local_sample
-from .ui_language import Language, LABELS, SETTINGS, EN, MELODY_INTENT, load_language, save_language
+from .ui_language import Language, LABELS, SETTINGS, EN, MELODY_INTENT, save_language
 from .model import validate_piece
 from .account_job import AccountJob
 from .analysis_view import analysis_summary
 from .report import report_markdown
+from .ui_theme import COLORS, DropZone, configure_muse_style as _configure_muse_style
+
+
+def configure_muse_style(root):
+    """Keep the original theme entry point while sharing Muse styling."""
+    return _configure_muse_style(root)
 
 
 def create_root():
@@ -42,13 +48,14 @@ def create_root():
         # is unavailable; the explicit file chooser remains as a fallback.
         root.sample_drop_available = False
         root.sample_drop_error = str(exc)
-    # A fixed logical typography scale prevents Windows' inherited high-DPI
-    # font sizes from clipping controls in the compact desktop layout.
+    # Keep a predictable logical scale so the larger controls remain legible.
     root.tk.call('tk', 'scaling', 4/3)
     from tkinter import font
-    for name in ('TkDefaultFont', 'TkTextFont', 'TkMenuFont', 'TkHeadingFont'):
-        font.nametofont(name).configure(size=10)
-    ttk.Style(root).configure('Treeview', rowheight=23)
+    for name in ('TkDefaultFont', 'TkTextFont', 'TkMenuFont'):
+        font.nametofont(name).configure(family='Segoe UI', size=14)
+    font.nametofont('TkHeadingFont').configure(family='Segoe UI Semibold', size=16)
+    font.nametofont('TkFixedFont').configure(family='Consolas', size=12)
+    configure_muse_style(root)
     return root
 
 
@@ -68,7 +75,9 @@ def note_edit_dialog(parent, note, translate=lambda value: value):
     for row, (field, label) in enumerate((('pitch', 'MIDI 音高'), ('start', '起音 秒'),
                                           ('end', '结束 秒'), ('velocity', '力度')), 1):
         ttk.Label(body, text=translate(label)).grid(row=row, column=0, sticky='e', padx=(0, 8), pady=3)
-        ttk.Entry(body, textvariable=values[field], width=18).grid(row=row, column=1, sticky='ew', pady=3)
+        ttk.Entry(body, textvariable=values[field], width=18,
+                  style='Muse.Metric.TEntry' if field in ('start', 'end') else 'TEntry'
+                  ).grid(row=row, column=1, sticky='ew', pady=3)
     ttk.Label(body, text=translate('力度拖动')).grid(row=5, column=0, sticky='e', padx=(0, 8), pady=3)
     ttk.Scale(body, from_=1, to=127, variable=values['velocity'], orient='horizontal').grid(
         row=5, column=1, sticky='ew', pady=3)
@@ -111,8 +120,8 @@ class HomeWindow:
         self.project_opener = project_opener
         self.job_factory = job_factory
         self.settings_path = settings_path
-        self.i18n = Language(language or load_language(settings_path))
-        self.i18n.bind('home-title', root.title, '钢琴创作助手 · 开始')
+        self.i18n = Language(language or 'en')
+        self.i18n.bind('home-title', root.title, 'Muse · 开始')
         self.language_choice = tk.StringVar(
             root, value=next(key for key, value in LABELS.items() if value == self.i18n.language))
         self.sample = None
@@ -136,40 +145,59 @@ class HomeWindow:
         self.poll_id = self.root.after(150, self.poll_import)
 
     def _build(self):
-        self.root.geometry('760x560+80+60')
-        self.root.minsize(680, 500)
-        body = ttk.Frame(self.root, padding=18)
-        body.pack(fill='both', expand=True)
+        width = min(1360, self.root.winfo_screenwidth()-24)
+        height = min(920, self.root.winfo_screenheight()-48)
+        self.root.geometry('%dx%d+12+24' % (width, height))
+        self.root.minsize(min(1040, width), min(700, height))
+        shell = ttk.Frame(self.root)
+        shell.pack(fill='both', expand=True)
+        sidebar = ttk.Frame(shell, style='Muse.Sidebar.TFrame', padding=(24, 28))
+        sidebar.pack(side='left', fill='y')
+        sidebar.configure(width=260)
+        sidebar.pack_propagate(False)
+        ttk.Label(sidebar, text='Muse', background=COLORS['sidebar'],
+                  font=('Segoe UI Semibold', 28)).pack(anchor='w')
+        ttk.Label(sidebar, text='PIANO WORKSPACE', background=COLORS['sidebar'],
+                  foreground=COLORS['subtle'], font=('Segoe UI Semibold', 11)).pack(
+                      anchor='w', pady=(4, 26))
+        ttk.Label(sidebar, text='本地创作空间', background=COLORS['sidebar'],
+                  foreground=COLORS['muted'], wraplength=196).pack(anchor='w')
+        body = ttk.Frame(shell, padding=(36, 28))
+        body.pack(side='left', fill='both', expand=True)
         header = ttk.Frame(body)
         header.pack(fill='x')
-        ttk.Label(header, text='钢琴创作助手', font=('Microsoft YaHei UI', 20, 'bold')).pack(side='left')
-        self.language_box = ttk.Combobox(header, textvariable=self.language_choice,
-                                        values=list(LABELS), state='readonly', width=10)
-        self.language_box.pack(side='right')
-        self.language_box.bind('<<ComboboxSelected>>',
-                               lambda _: self.set_language(LABELS[self.language_choice.get()]))
-        ttk.Label(header, text='语言 / Language').pack(side='right', padx=6)
-        ttk.Label(body, text='打开已有项目，或从本地录音创建新项目。整个流程无需 PowerShell。',
-                  wraplength=700).pack(anchor='w', pady=(8, 12))
-        ttk.Button(body, text='打开已有 .piano 项目…', command=self.action(self.open_existing)).pack(anchor='w')
+        heading = ttk.Frame(header)
+        heading.pack(side='left', fill='x', expand=True)
+        ttk.Label(heading, text='开始使用 Muse',
+                  font=('Segoe UI Semibold', 24)).pack(side='left')
+        ttk.Label(heading, text='打开项目，或从本地录音开始创作。',
+                  style='Muse.Muted.TLabel').pack(anchor='w', pady=(4, 0))
+        ttk.Button(header, text='打开项目…', style='Muse.Accent.TButton',
+                   command=self.action(self.open_existing)).pack(side='right', padx=(18, 0))
 
-        installation = ttk.LabelFrame(body, text='本机安装与更新状态', padding=8)
-        installation.pack(fill='x', pady=(10, 0))
-        ttk.Button(installation, text='检查本机安装',
-                   command=self.action(self.check_installation)).pack(side='left')
-        ttk.Label(installation, textvariable=self.installation_status,
-                  wraplength=570).pack(side='left', fill='x', expand=True, padx=8)
+        content = ttk.Frame(body)
+        content.pack(fill='both', expand=True, pady=(24, 18))
+        content.columnconfigure(0, weight=1, uniform='start-cards')
+        content.columnconfigure(1, weight=1, uniform='start-cards')
+        content.rowconfigure(0, weight=1)
 
-        sample = ttk.LabelFrame(body, text='导入新素材 · 拖放或选择文件', padding=10)
-        sample.pack(fill='x', pady=14)
-        self.sample_drop_zone = ttk.Label(sample, textvariable=self.sample_status,
-                                          anchor='center', relief='ridge', padding=16)
-        self.sample_drop_zone.pack(fill='x')
-        ttk.Button(sample, text='选择录音…', command=self.action(self.choose_sample)).pack(anchor='e', pady=(8, 0))
+        sample = ttk.LabelFrame(content, text='导入新素材 · 拖放或选择文件')
+        sample.grid(row=0, column=0, sticky='nsew', padx=(0, 12))
+        self.sample_drop_zone = DropZone(sample, self.sample_status, height=180)
+        self.sample_drop_zone.pack(fill='both', expand=True, pady=(4, 14))
+        ttk.Button(sample, text='选择录音…', style='Muse.Accent.TButton',
+                   command=self.action(self.choose_sample)).pack(anchor='e', pady=(0, 2))
         self._enable_sample_drop()
 
-        options = ttk.LabelFrame(body, text='转录与项目', padding=10)
-        options.pack(fill='x')
+        options = ttk.LabelFrame(content, text='转录与项目')
+        options.grid(row=0, column=1, sticky='nsew', padx=(12, 0))
+        installation = ttk.Frame(options)
+        installation.pack(fill='x', pady=(0, 14))
+        ttk.Button(installation, text='检查本机安装',
+                   command=self.action(self.check_installation)).pack(anchor='w')
+        ttk.Label(options, textvariable=self.installation_status,
+                  wraplength=500, style='Muse.Muted.TLabel').pack(
+                      anchor='w', fill='x', pady=(0, 12))
         backend_line = ttk.Frame(options)
         backend_line.pack(fill='x')
         ttk.Label(backend_line, text='转录方式').pack(side='left')
@@ -177,27 +205,31 @@ class HomeWindow:
             backend_line, textvariable=self.backend,
             values=[row['name'] for row in self.backends if row['available']],
             state='readonly', width=18)
-        self.backend_box.pack(side='left', padx=8)
-        self.backend_label = ttk.Label(options, wraplength=680)
-        self.backend_label.pack(anchor='w', pady=(5, 10))
+        self.backend_box.pack(side='right', fill='x', expand=True, padx=(12, 0))
+        self.backend_label = ttk.Label(
+            options, wraplength=500, style='Muse.Muted.TLabel')
+        self.backend_label.pack(anchor='w', fill='x', pady=(8, 14))
         project_line = ttk.Frame(options)
         project_line.pack(fill='x')
-        ttk.Label(project_line, text='项目文件').pack(side='left')
-        ttk.Entry(project_line, textvariable=self.project_path).pack(side='left', fill='x', expand=True, padx=8)
-        ttk.Button(project_line, text='选择保存位置…', command=self.action(self.choose_project_path)).pack(side='left')
+        ttk.Label(project_line, text='项目文件').pack(anchor='w')
+        ttk.Entry(options, textvariable=self.project_path).pack(fill='x', pady=(6, 8))
+        ttk.Button(options, text='选择保存位置…',
+                   command=self.action(self.choose_project_path)).pack(anchor='e')
 
         controls = ttk.Frame(body)
-        controls.pack(fill='x', pady=12)
+        controls.pack(fill='x')
         self.start_button = ttk.Button(controls, text='开始转录并创建项目',
+                                       style='Muse.Accent.TButton',
                                        command=self.action(self.start_import), state='disabled')
         self.start_button.pack(side='left')
         self.cancel_button = ttk.Button(controls, text='取消', command=self.cancel_import, state='disabled')
-        self.cancel_button.pack(side='left', padx=8)
+        self.cancel_button.pack(side='left', padx=(12, 0))
         self.progress = ttk.Progressbar(body, mode='indeterminate')
-        self.progress.pack(fill='x', pady=(0, 8))
-        ttk.Label(body, textvariable=self.import_status, wraplength=700).pack(anchor='w')
+        self.progress.pack(fill='x', pady=(10, 10))
+        ttk.Label(body, textvariable=self.import_status, wraplength=900,
+                  style='Muse.Muted.TLabel').pack(anchor='w', pady=(0, 4))
         ttk.Label(body, text='源文件保持只读；失败或取消不会留下可打开的半成品项目。',
-                  wraplength=700).pack(anchor='w', pady=(6, 0))
+                  wraplength=900, style='Muse.Muted.TLabel').pack(anchor='w')
 
     def action(self, function):
         def guarded():
@@ -406,12 +438,13 @@ class ReviewWindow:
                  account_job_factory=AccountJob):
         self.root = root
         self.settings_path = settings_path
-        self.i18n = Language(language or load_language(settings_path))
+        self.i18n = Language(language or 'en')
         self.language_choice = tk.StringVar(root, value=next(k for k, v in LABELS.items() if v == self.i18n.language))
-        self.i18n.bind('title', root.title, '钢琴创作助手 · 录音核对')
-        width, height = min(1180, root.winfo_screenwidth()-80), min(850, root.winfo_screenheight()-100)
+        self.i18n.bind('title', root.title, 'Muse · 录音核对')
+        width = min(1500, root.winfo_screenwidth()-60)
+        height = min(980, root.winfo_screenheight()-80)
         self.root.geometry('%dx%d+30+30' % (width, height))
-        self.root.minsize(min(1080, width), min(760, height))
+        self.root.minsize(min(1240, width), min(820, height))
         self.session = ReviewSession(project)
         self.folder = tempfile.TemporaryDirectory(prefix='piano-review-')
         self.recording_wav = None
@@ -440,7 +473,7 @@ class ReviewWindow:
         self.account_status = self.i18n.variable(
             root, '尚未检查 ChatGPT 套餐账号；不会自动联网、刷新令牌或调用模型。')
         self.account_models = self.i18n.variable(root, '模型可用性尚未检查。')
-        self.feedback_verdict = tk.StringVar(root, value='需要改进')
+        self.feedback_verdict = self.i18n.variable(root, '需要改进')
         self.feedback_comment = tk.StringVar(root)
         self.feedback_status = self.i18n.variable(
             root, '选择一个候选试听后，可保存具体反馈或采用整个候选。')
@@ -512,6 +545,9 @@ class ReviewWindow:
     def set_language(self, language):
         self.i18n.set(language)
         self.language_choice.set(next(k for k, v in LABELS.items() if v == language))
+        self.feedback_verdict_box.configure(
+            values=[self.t(value) for value in ('喜欢并保留', '需要改进', '不采用')])
+        self.climax_panel.set_language()
         self._translate_defaults()
         self._refresh_candidate()
         self._refresh_marks_and_flags()
@@ -526,63 +562,99 @@ class ReviewWindow:
             self.message.set(self.t('语言已切换，但无法保存偏好；下次启动可能恢复默认语言。'))
 
     def button(self, parent, text, function):
-        ttk.Button(parent, text=text, command=self.action(function)).pack(side='left', padx=3, pady=3)
+        ttk.Button(parent, text=text, command=self.action(function)).pack(
+            side='left', padx=5, pady=4)
 
     def _build(self):
-        body = ttk.Frame(self.root, padding=12)
-        body.pack(fill='both', expand=True)
+        shell = ttk.Frame(self.root)
+        shell.pack(fill='both', expand=True)
+        self.sidebar = ttk.Frame(shell, style='Muse.Sidebar.TFrame', padding=(18, 26))
+        self.sidebar.pack(side='left', fill='y')
+        self.sidebar.configure(width=280)
+        self.sidebar.pack_propagate(False)
+        ttk.Label(self.sidebar, text='Muse', background=COLORS['sidebar'],
+                  font=('Segoe UI Semibold', 30)).pack(anchor='w')
+        ttk.Label(self.sidebar, text='PIANO WORKSPACE', background=COLORS['sidebar'],
+                  foreground=COLORS['subtle'], font=('Segoe UI Semibold', 11)).pack(
+                      anchor='w', pady=(3, 26))
+        self.sidebar_navigation = ttk.Frame(self.sidebar, style='Muse.Sidebar.TFrame')
+        self.sidebar_navigation.pack(fill='both', expand=True)
+        workspace = ttk.Frame(shell, padding=(20, 14))
+        workspace.pack(side='left', fill='both', expand=True)
+        body = workspace
         header = ttk.Frame(body)
         header.pack(fill='x')
-        ttk.Label(header, text='录音核对与校正', font=('Microsoft YaHei UI', 18, 'bold')).pack(side='left')
-        self.language_box = ttk.Combobox(header, textvariable=self.language_choice,
-                                        values=list(LABELS), state='readonly', width=10)
-        self.language_box.pack(side='right')
-        self.language_box.bind('<<ComboboxSelected>>', lambda _: self.set_language(LABELS[self.language_choice.get()]))
-        ttk.Label(header, text='语言 / Language').pack(side='right', padx=6)
-        ttk.Label(body, textvariable=self.overview, wraplength=1100).pack(anchor='w', pady=5)
-        sample = ttk.LabelFrame(body, text='本地素材导入 · 拖放文件', padding=6)
-        sample.pack(fill='x', pady=(2, 5))
-        self.sample_drop_zone = ttk.Label(
-            sample, textvariable=self.sample_status, anchor='center', relief='ridge', padding=8)
+        ttk.Label(header, text='Muse', font=('Segoe UI Semibold', 28)).pack(side='left')
+        ttk.Label(header, text='录音核对与校正', foreground=COLORS['muted'],
+                  font=('Segoe UI', 16)).pack(side='left', padx=(12, 0), pady=(6, 0))
+        project_summary = ttk.Frame(body)
+        project_summary.pack(fill='x', pady=(2, 8))
+        ttk.Label(project_summary, text='当前项目',
+                  style='Muse.Section.TLabel').pack(side='left', padx=(0, 12))
+        ttk.Label(project_summary, textvariable=self.overview, wraplength=1000,
+                  style='Muse.Muted.TLabel').pack(side='left', fill='x', expand=True)
+        sample = ttk.Frame(body)
+        sample.pack(fill='x', pady=(0, 8))
+        ttk.Label(sample, text='本地素材 · 拖放或选择文件',
+                  style='Muse.Section.TLabel').pack(anchor='w', pady=(0, 6))
+        sample_row = ttk.Frame(sample)
+        sample_row.pack(fill='x')
+        self.sample_drop_zone = DropZone(sample_row, self.sample_status, height=82)
         self.sample_drop_zone.pack(side='left', fill='x', expand=True)
         self.sample_choose_button = ttk.Button(
-            sample, text='选择文件…', command=self.action(self.choose_sample))
-        self.sample_choose_button.pack(side='left', padx=(8, 0))
+            sample_row, text='选择文件…', style='Muse.Accent.TButton',
+            command=self.action(self.choose_sample))
+        self.sample_choose_button.pack(side='left', padx=(12, 0))
         self._enable_sample_drop()
+
         versions = ttk.Frame(body)
-        versions.pack(fill='x')
-        ttk.Label(versions, text='查看版本').pack(side='left')
-        self.version_box = ttk.Combobox(versions, textvariable=self.version, state='readonly', width=40)
-        self.version_box.pack(side='left', padx=5)
+        versions.pack(fill='x', pady=(4, 2))
+        ttk.Label(versions, text='项目版本',
+                  style='Muse.Section.TLabel').pack(side='left', padx=(0, 12))
+        self.version_box = ttk.Combobox(
+            versions, textvariable=self.version, state='readonly', width=24)
+        self.version_box.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self.version_box.bind('<<ComboboxSelected>>', lambda _: self.action(self.select_version)())
         self.button(versions, '刷新工作版本', self.reload)
-        self.button(versions, '恢复此历史版本', self.restore)
-        self.button(versions, '导出此版本', self.export)
-        self.button(versions, '导出 MusicXML', self.export_musicxml)
-        playback = ttk.LabelFrame(body, text='试听选区（秒）', padding=6)
-        playback.pack(fill='x', pady=6)
+        version_actions = ttk.Frame(body)
+        version_actions.pack(fill='x', pady=(0, 6))
+        self.button(version_actions, '恢复此历史版本', self.restore)
+        self.button(version_actions, '导出此版本', self.export)
+        self.button(version_actions, '导出 MusicXML', self.export_musicxml)
+
+        playback = ttk.Frame(body)
+        playback.pack(fill='x', pady=(0, 2))
+        ttk.Label(playback, text='试听选区（秒）',
+                  style='Muse.Section.TLabel').pack(side='left', padx=(0, 12))
         for label, var in [('从', self.start), ('到', self.end)]:
             ttk.Label(playback, text=label).pack(side='left')
-            ttk.Entry(playback, textvariable=var, width=10).pack(side='left', padx=3)
+            ttk.Entry(playback, textvariable=var, width=10,
+                      style='Muse.Metric.TEntry').pack(side='left', padx=(3, 10))
         self.button(playback, '显示选区音符', self.show_range)
         self.button(playback, '全段', self.full_range)
-        self.button(playback, '听原手机录音', self.play_recording)
-        self.button(playback, '听钢琴 MIDI', self.play_midi)
-        self.button(playback, '停止', self.stop)
+        playback_actions = ttk.Frame(body)
+        playback_actions.pack(fill='x', pady=(0, 2))
+        self.button(playback_actions, '听原手机录音', self.play_recording)
+        self.button(playback_actions, '听钢琴 MIDI', self.play_midi)
+        self.button(playback_actions, '停止', self.stop)
         comparison = ttk.Frame(body)
         comparison.pack(fill='x')
         ttk.Checkbutton(comparison, text='循环当前片段', variable=self.loop_enabled).pack(side='left')
         self.button(comparison, 'A：听候选基准', lambda: self.play_comparison(0))
         self.button(comparison, 'B：听所选候选', lambda: self.play_comparison(1))
-        ttk.Label(comparison, text='先查看一个候选；A/B 均从同一选区起点播放。').pack(side='left', padx=6)
+        ttk.Label(comparison, text='A/B use the same selection start.',
+                  style='Muse.Muted.TLabel').pack(side='left', padx=8)
         self.playback_label = ttk.Label(body, text='')
         self.playback_label.pack(anchor='w')
         ttk.Label(body, text='原录音独立音色；MIDI 固定同一钢琴音源。局部左边界持续音会重新起音，边界余响不等于完整演奏。',
-                  wraplength=1100).pack(anchor='w')
-        panes = ttk.Panedwindow(body, orient='horizontal')
-        panes.pack(fill='both', expand=True, pady=8)
-        visual = ttk.Notebook(panes)
-        panes.add(visual, weight=4)
+                  wraplength=1000, style='Muse.Muted.TLabel').pack(anchor='w', pady=(0, 4))
+        content_host = ttk.Frame(body)
+        content_host.pack(fill='both', expand=True, pady=(2, 6))
+        content_host.rowconfigure(0, weight=1)
+        content_host.columnconfigure(0, weight=1)
+        visual = ttk.Notebook(content_host, style='Muse.Hidden.TNotebook')
+        visual.grid(row=0, column=0, sticky='nsew')
+        self.visual = visual
         self.roll = PianoRoll(visual, self.roll_selected, self.roll_edit, self.open_note_editor)
         from .climax_ui import ClimaxPanel
         self.climax_panel = ClimaxPanel(visual, self)
@@ -590,6 +662,10 @@ class ReviewWindow:
         candidate_panel = ttk.Frame(visual)
         visual.add(candidate_panel, text='候选修改说明')
         self.candidate_text = tk.Text(candidate_panel, height=8, wrap='word')
+        self.candidate_text.configure(background=COLORS['surface'], foreground=COLORS['foreground'],
+                                      insertbackground=COLORS['foreground'],
+                                      selectbackground='#31545d',
+                                      relief='flat', padx=12, pady=10)
         candidate_scroll = ttk.Scrollbar(candidate_panel, command=self.candidate_text.yview)
         self.candidate_text.configure(yscrollcommand=candidate_scroll.set)
         candidate_scroll.pack(side='right', fill='y')
@@ -601,7 +677,8 @@ class ReviewWindow:
         ttk.Label(feedback_inputs, text='试听结论').pack(side='left')
         self.feedback_verdict_box = ttk.Combobox(
             feedback_inputs, textvariable=self.feedback_verdict,
-            values=['喜欢并保留', '需要改进', '不采用'], state='readonly', width=12)
+            values=[self.t(value) for value in ('喜欢并保留', '需要改进', '不采用')],
+            state='readonly', width=14)
         self.feedback_verdict_box.pack(side='left', padx=4)
         ttk.Entry(feedback_inputs, textvariable=self.feedback_comment).pack(
             side='left', fill='x', expand=True, padx=4)
@@ -615,6 +692,9 @@ class ReviewWindow:
         ttk.Label(group_actions, text='选择要完整接受的依赖组；未选组将明确拒绝：').pack(anchor='w')
         self.candidate_group_list = tk.Listbox(
             group_actions, selectmode='multiple', exportselection=False, height=4)
+        self.candidate_group_list.configure(background=COLORS['field'],
+                                            foreground=COLORS['foreground'],
+                                            selectbackground='#31545d', relief='flat')
         self.candidate_group_list.pack(side='left', fill='x', expand=True)
         self.button(group_actions, '原子提交分组决定', self.decide_candidate_groups)
         ttk.Label(candidate_panel, textvariable=self.feedback_status, wraplength=1000).pack(
@@ -635,13 +715,18 @@ class ReviewWindow:
         scroll.pack(side='right', fill='y')
         self.notes.pack(fill='both', expand=True)
         self.notes.bind('<<TreeviewSelect>>', self.select_note)
-        flags = ttk.LabelFrame(panes, text='建议回听的位置（不会自动改音）', padding=5)
-        panes.add(flags, weight=1)
-        self.flags = tk.Listbox(flags, exportselection=False, width=35)
+        flags_page = ttk.Frame(visual, padding=12)
+        visual.add(flags_page, text='建议回听的位置（不会自动改音）')
+        flags_panel = ttk.LabelFrame(flags_page, text='建议回听的位置（不会自动改音）', padding=10)
+        flags_panel.pack(fill='both', expand=True)
+        self.flags = tk.Listbox(flags_panel, exportselection=False, width=45)
+        self.flags.configure(background=COLORS['field'],
+                             foreground=COLORS['foreground'],
+                             selectbackground='#31545d', relief='flat')
         self.flags.pack(fill='both', expand=True)
         self.flags.bind('<<ListboxSelect>>', lambda _: self.action(self.select_flag)())
-        problem = ttk.LabelFrame(body, text='标记问题 · 仅记录疑点，不代表修正或核对完成', padding=5)
-        problem.pack(fill='x')
+        problem = ttk.LabelFrame(flags_page, text='标记问题 · 仅记录疑点，不代表修正或核对完成', padding=10)
+        problem.pack(fill='x', pady=(10, 0))
         ttk.Label(problem, textvariable=self.location).pack(anchor='w')
         entry = ttk.Frame(problem)
         entry.pack(fill='x')
@@ -655,8 +740,9 @@ class ReviewWindow:
         self.button(mark_actions, '标记已解决', lambda: self.set_mark_resolved(True))
         self.button(mark_actions, '重新打开标记', lambda: self.set_mark_resolved(False))
         self.button(mark_actions, '删除问题标记', self.delete_mark)
-        advanced = ttk.Notebook(body)
-        advanced.pack(fill='x', pady=5)
+        advanced = ttk.Notebook(content_host, style='Muse.Hidden.TNotebook')
+        advanced.grid(row=0, column=0, sticky='nsew')
+        self.advanced = advanced
         editing = ttk.Frame(advanced)
         protecting = ttk.Frame(advanced)
         reviewing = ttk.Frame(advanced)
@@ -687,15 +773,21 @@ class ReviewWindow:
         ttk.Label(generating, textvariable=self.generation_status, wraplength=1050).pack(anchor='w', padx=6)
         account_controls = ttk.Frame(account)
         account_controls.pack(fill='x', padx=6, pady=4)
+        account_row_one = ttk.Frame(account_controls)
+        account_row_one.pack(fill='x')
+        account_row_two = ttk.Frame(account_controls)
+        account_row_two.pack(fill='x')
         self.account_buttons = []
-        for label, operation in (('刷新账号状态', 'status'), ('登录 ChatGPT', 'login'),
-                                 ('重新授权', 'reauthorize'), ('检查可用模型', 'models'),
-                                 ('退出账号', 'logout')):
-            button = ttk.Button(account_controls, text=label,
+        account_operations = (('刷新账号状态', 'status'), ('登录 ChatGPT', 'login'),
+                              ('重新授权', 'reauthorize'), ('检查可用模型', 'models'),
+                              ('退出账号', 'logout'))
+        for index, (label, operation) in enumerate(account_operations):
+            parent = account_row_one if index < 3 else account_row_two
+            button = ttk.Button(parent, text=label,
                                 command=self.action(lambda op=operation: self.start_account_operation(op)))
             button.pack(side='left', padx=3)
             self.account_buttons.append(button)
-        self.account_cancel_button = ttk.Button(account_controls, text='取消账号操作',
+        self.account_cancel_button = ttk.Button(account_row_two, text='取消账号操作',
                                                  command=self.cancel_account_operation, state='disabled')
         self.account_cancel_button.pack(side='left', padx=3)
         ttk.Label(account, text='只支持 ChatGPT 套餐登录；凭据由 Windows DPAPI 加密，不提供 API key 路径。',
@@ -711,39 +803,68 @@ class ReviewWindow:
         analysis_tabs.add(summary_frame, text='可读摘要')
         analysis_tabs.add(raw_frame, text='原始报告')
         self.analysis_summary_text = tk.Text(summary_frame, height=12, wrap='word')
+        self.analysis_summary_text.configure(background=COLORS['surface'],
+                                             foreground=COLORS['foreground'],
+                                             insertbackground=COLORS['foreground'],
+                                             selectbackground='#31545d',
+                                             relief='flat', padx=12, pady=10)
         self.analysis_summary_text.pack(fill='both', expand=True)
         self.analysis_report_text = tk.Text(raw_frame, height=12, wrap='word')
+        self.analysis_report_text.configure(background=COLORS['surface'],
+                                            foreground=COLORS['foreground'],
+                                            insertbackground=COLORS['foreground'],
+                                            selectbackground='#31545d',
+                                            relief='flat', padx=12, pady=10)
         report_scroll = ttk.Scrollbar(raw_frame, command=self.analysis_report_text.yview)
         self.analysis_report_text.configure(yscrollcommand=report_scroll.set)
         report_scroll.pack(side='right', fill='y')
         self.analysis_report_text.pack(fill='both', expand=True)
-        edit = ttk.LabelFrame(editing, text='音符校正 · 保存后自动重新分析', padding=6)
+        edit = ttk.LabelFrame(editing, text='音符校正 · 保存后自动重新分析', padding=8)
         edit.pack(fill='x')
+        edit_fields = ttk.Frame(edit)
+        edit_fields.pack(fill='x')
         for field, label in [('pitch', 'MIDI 音高'), ('start', '起音'), ('end', '结束'), ('velocity', '力度')]:
-            ttk.Label(edit, text=label).pack(side='left')
-            ttk.Entry(edit, textvariable=self.fields[field], width=8).pack(side='left', padx=3)
-        self.button(edit, '加入修改草稿', lambda: self.correct('update'))
-        self.button(edit, '加入新增草稿', lambda: self.correct('add'))
-        self.button(edit, '加入删除草稿', lambda: self.correct('delete'))
-        self.button(edit, '保存全部修改', self.save_draft)
-        self.button(edit, '放弃修改', self.discard_draft)
+            ttk.Label(edit_fields, text=label).pack(side='left')
+            ttk.Entry(edit_fields, textvariable=self.fields[field], width=8,
+                      style='Muse.Metric.TEntry' if field in ('start', 'end') else 'TEntry'
+                      ).pack(side='left', padx=(3, 10))
+        edit_actions = ttk.Frame(edit)
+        edit_actions.pack(fill='x', pady=(8, 0))
+        edit_action_row = ttk.Frame(edit_actions)
+        edit_action_row.pack(fill='x')
+        self.button(edit_action_row, '加入修改草稿', lambda: self.correct('update'))
+        self.button(edit_action_row, '加入新增草稿', lambda: self.correct('add'))
+        self.button(edit_action_row, '加入删除草稿', lambda: self.correct('delete'))
+        edit_save_row = ttk.Frame(edit_actions)
+        edit_save_row.pack(fill='x')
+        self.button(edit_save_row, '保存全部修改', self.save_draft)
+        self.button(edit_save_row, '放弃修改', self.discard_draft)
         reason = ttk.Frame(editing)
         reason.pack(fill='x', pady=4)
         ttk.Label(reason, text='操作说明').pack(side='left')
         ttk.Entry(reason, textvariable=self.reason).pack(side='left', fill='x', expand=True, padx=5)
         ttk.Label(editing, textvariable=self.draft_status, wraplength=1050).pack(anchor='w', padx=6)
-        protection = ttk.LabelFrame(protecting, text='编辑范围与锁定 · 显式保存后生效', padding=6)
+        protection = ttk.LabelFrame(protecting, text='编辑范围与锁定 · 显式保存后生效', padding=8)
         protection.pack(fill='x', pady=4)
-        ttk.Combobox(protection, textvariable=self.mode, values=['Strict', 'Adjacent', 'Free'],
+        protection_fields = ttk.Frame(protection)
+        protection_fields.pack(fill='x')
+        ttk.Combobox(protection_fields, textvariable=self.mode, values=['Strict', 'Adjacent', 'Free'],
                      state='readonly', width=9).pack(side='left')
-        ttk.Label(protection, text='Adjacent 实际允许范围').pack(side='left', padx=4)
+        ttk.Label(protection_fields, text='Adjacent 实际允许范围').pack(side='left', padx=4)
         for var in (self.allowed_start, self.allowed_end):
-            ttk.Entry(protection, textvariable=var, width=8).pack(side='left', padx=3)
-        self.button(protection, '保存范围', lambda: self.save_protection('range'))
-        self.button(protection, '锁定音符', lambda: self.save_protection('note'))
-        self.button(protection, '解除此层音符锁', lambda: self.save_protection('unlock'))
-        self.button(protection, '锁定选区', lambda: self.save_protection('fragment'))
-        self.button(protection, '清除此层片段锁', lambda: self.save_protection('clear_fragments'))
+            ttk.Entry(protection_fields, textvariable=var, width=8,
+                      style='Muse.Metric.TEntry').pack(side='left', padx=3)
+        protection_actions = ttk.Frame(protection)
+        protection_actions.pack(fill='x', pady=(8, 0))
+        protection_action_row = ttk.Frame(protection_actions)
+        protection_action_row.pack(fill='x')
+        self.button(protection_action_row, '保存范围', lambda: self.save_protection('range'))
+        self.button(protection_action_row, '锁定音符', lambda: self.save_protection('note'))
+        self.button(protection_action_row, '解除此层音符锁', lambda: self.save_protection('unlock'))
+        protection_lock_row = ttk.Frame(protection_actions)
+        protection_lock_row.pack(fill='x')
+        self.button(protection_lock_row, '锁定选区', lambda: self.save_protection('fragment'))
+        self.button(protection_lock_row, '清除此层片段锁', lambda: self.save_protection('clear_fragments'))
         self.scope_label = ttk.Label(protecting, wraplength=1100)
         self.scope_label.pack(anchor='w')
         role_box = ttk.LabelFrame(roles, text='所选音符的角色 · 由你听辨确认，不自动猜最高音', padding=6)
@@ -757,11 +878,13 @@ class ReviewWindow:
         meter_top = ttk.Frame(meter)
         meter_top.pack(fill='x', padx=6, pady=4)
         self.button(meter_top, '逐拍候选 / 人工确认（试验）', self.open_beat_review)
-        self.grid_button = ttk.Button(meter_top, text='识别节拍与拍号',
+        grid_controls = ttk.Frame(meter)
+        grid_controls.pack(fill='x', padx=6)
+        self.grid_button = ttk.Button(grid_controls, text='识别节拍与拍号',
                                       command=self.action(self.start_grid_estimation))
-        self.grid_button.pack(side='left', padx=(0, 6))
-        self.grid_box = ttk.Combobox(meter_top, textvariable=self.grid_choice,
-                                     state='readonly', width=67)
+        self.grid_button.pack(side='left', padx=(0, 8))
+        self.grid_box = ttk.Combobox(grid_controls, textvariable=self.grid_choice,
+                                     state='readonly', width=32)
         self.grid_box.pack(side='left', fill='x', expand=True)
         self.grid_box.bind('<<ComboboxSelected>>', lambda _: self.load_grid_candidate())
         fields = ttk.Frame(meter)
@@ -771,9 +894,12 @@ class ReviewWindow:
                 ('每小节拍数', self.grid_numerator, 6), ('拍号分母', self.grid_denominator, 6),
                 ('弱起 四分音符', self.grid_pickup, 9)):
             ttk.Label(fields, text=label).pack(side='left', padx=(4, 2))
-            ttk.Entry(fields, textvariable=variable, width=width).pack(side='left')
-        self.button(fields, '试听强弱拍', self.play_grid_preview)
-        self.button(fields, '保存我确认的网格', self.save_time_grid)
+            ttk.Entry(fields, textvariable=variable, width=width,
+                      style='Muse.Metric.TEntry').pack(side='left')
+        grid_actions = ttk.Frame(meter)
+        grid_actions.pack(fill='x', padx=6, pady=(4, 0))
+        self.button(grid_actions, '试听强弱拍', self.play_grid_preview)
+        self.button(grid_actions, '保存我确认的网格', self.save_time_grid)
         hesitation = ttk.Frame(meter)
         hesitation.pack(fill='x', padx=6)
         self.button(hesitation, '自动修整 hesitation', self.stage_hesitation_correction)
@@ -788,7 +914,51 @@ class ReviewWindow:
         self.button(review, '已核对全曲', lambda: self.review('user_confirmed'))
         self.button(review, '暂时跳过，保持未核对', lambda: self.review('skipped'))
         self.button(review, '重新标为待核对', lambda: self.review('pending'))
-        ttk.Label(body, textvariable=self.message, wraplength=1100).pack(anchor='w', pady=5)
+        ttk.Label(body, textvariable=self.message, wraplength=1240,
+                  style='Muse.Muted.TLabel').pack(anchor='w', pady=6)
+
+        self.page_targets = {
+            '高潮编配': (visual, self.climax_panel),
+            '候选修改': (visual, candidate_panel),
+            '钢琴卷帘': (visual, self.roll),
+            '音符明细': (visual, table),
+            '回听建议': (visual, flags_page),
+            '精细校正': (advanced, editing),
+            '编辑权限与锁': (advanced, protecting),
+            '确认声部角色': (advanced, roles),
+            '节拍与拍号': (advanced, meter),
+            '全曲核对声明': (advanced, reviewing),
+            'AI 生成': (advanced, generating),
+            'ChatGPT 账号': (advanced, account),
+            '分析与报告': (advanced, analysis_panel),
+        }
+        nav_groups = (
+            ('工作区', ('高潮编配', '候选修改', '钢琴卷帘', '音符明细', '回听建议')),
+            ('编辑与核对', ('精细校正', '编辑权限与锁', '确认声部角色',
+                           '节拍与拍号', '全曲核对声明')),
+            ('创作与分析', ('AI 生成', 'ChatGPT 账号', '分析与报告')),
+        )
+        self.nav_buttons = {}
+        for heading, labels in nav_groups:
+            ttk.Label(self.sidebar_navigation, text=heading,
+                      background=COLORS['sidebar'],
+                      foreground=COLORS['subtle'],
+                      style='Muse.SidebarHeading.TLabel').pack(anchor='w', pady=(14, 8))
+            for label in labels:
+                button = ttk.Button(
+                    self.sidebar_navigation, text=label, style='Muse.Nav.TButton',
+                    command=lambda value=label: self.show_page(value))
+                button.pack(fill='x', pady=1)
+                self.nav_buttons[label] = button
+        self.show_page('钢琴卷帘')
+
+    def show_page(self, label):
+        notebook, frame = self.page_targets[label]
+        notebook.select(frame)
+        notebook.tkraise()
+        self.current_page = label
+        for name, button in self.nav_buttons.items():
+            button.configure(style='Muse.NavActive.TButton' if name == label else 'Muse.Nav.TButton')
 
     def interval(self):
         import math
@@ -857,10 +1027,13 @@ class ReviewWindow:
         self._refresh_candidate()
         self.version_box.configure(values=[v for v, _ in s.versions])
         self.version.set(s.piece['version_id'])
-        status = '用户已声明全曲核对' if s.review['status'] == 'user_confirmed' else '未核对'
+        status = self.t('用户已声明全曲核对' if s.review['status'] == 'user_confirmed' else '未核对')
+        version_status = self.t(
+            '待试听候选（未采用）' if kind == 'candidate'
+            else '当前工作版' if s.head == s.piece['version_id'] else '历史只读版')
         self.overview.set('%s | %s | %s | %d 个音符 | %.3f 秒' %
-                          (Path(s.path).name, '待试听候选（未采用）' if kind == 'candidate' else '当前工作版' if s.head == s.piece['version_id'] else '历史只读版',
-                           status, len(s.piece['notes']), s.piece['duration_seconds']))
+                          (Path(s.path).name, version_status, status,
+                           len(s.piece['notes']), s.piece['duration_seconds']))
         self.roll.set_piece(self.draft_piece)
         self.selected_note_ids, self.selected_interval = [], None
         self.problem.set('')
@@ -1071,7 +1244,7 @@ class ReviewWindow:
         key = br.digest(br.canonical(dict(path=spec['path'], interval=[start, end])))[:20]
         archive = Path(__file__).resolve().parents[1] / 'work' / 'beat-reviews' / (key+'.sqlite')
         document = br.History(archive).read() or br.new_candidate(spec, start, end, probe)
-        panel = BeatReviewWindow(self.root, document, archive, editor_state=probe)
+        panel = BeatReviewWindow(self.root, document, archive, editor_state=probe, language=self.i18n)
         panel.window.transient(self.root)
         panel.window.grab_set()
         self.beat_review_window = panel
@@ -1630,8 +1803,8 @@ class ReviewWindow:
         if not self.resolve_draft('保存具体试听反馈'):
             return
         candidate_id = self._selected_candidate_id()
-        verdict = {'喜欢并保留': 'keep', '需要改进': 'needs_changes',
-                   '不采用': 'reject'}[self.feedback_verdict.get()]
+        verdict = {self.t('喜欢并保留'): 'keep', self.t('需要改进'): 'needs_changes',
+                   self.t('不采用'): 'reject'}[self.feedback_verdict.get()]
         comment = self.feedback_comment.get().strip()
         if not comment:
             raise ValueError('请写下具体听感，例如位置、问题和希望怎样变化')

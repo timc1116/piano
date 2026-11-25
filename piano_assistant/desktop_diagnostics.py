@@ -156,7 +156,7 @@ def diagnose(root=None, module_finder=find_spec, version_info=None, pointer_bits
 
 def format_report(result):
     lines = [
-        '钢琴创作助手 · 本机安装诊断 / Piano Assistant local diagnostics',
+        'Muse · 本机安装诊断 / Muse local diagnostics',
         '状态 / State: ' + result['state'],
         '应用版本 / App version: ' + result['app_version'],
         '项目目录 / Root: ' + result['root'],

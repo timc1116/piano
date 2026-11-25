@@ -16,6 +16,7 @@ GROUP_DECISIONS = ('accept', 'reject')
 
 
 def adoption_plan(parent, candidate):
+    """Create the minimal reference linking a candidate to its current parent."""
     return {
         'version': '1',
         'kind': 'candidate_adoption',
@@ -25,7 +26,12 @@ def adoption_plan(parent, candidate):
 
 
 def apply_adoption(parent, candidate, plan):
-    """Rebuild a candidate from its plan, then make a distinct working version."""
+    """Rebuild a candidate from its plan, then make a distinct working version.
+
+    Reconstruction is the stale-state guard: adoption compares the replayed
+    piece with the archived candidate and rejects silent drift before creating
+    a new parent/child version relationship.
+    """
     if (not isinstance(plan, dict) or set(plan) != {
             'version', 'kind', 'source', 'candidate_version_id'}
             or plan['version'] != '1' or plan['kind'] != 'candidate_adoption'
@@ -53,7 +59,11 @@ def apply_adoption(parent, candidate, plan):
 
 
 def group_decision_plan(parent, candidate, accepted_group_ids):
-    """Build a complete, canonical accept/reject decision for every group."""
+    """Build a complete, canonical accept/reject decision for every group.
+
+    The plan preserves original group order and supplies an explicit rejection
+    for omitted groups, which makes partial adoption deterministic and auditable.
+    """
     groups = candidate.get('candidate', {}).get('plan', {}).get('slot', {}).get('groups')
     if not isinstance(groups, list) or not groups:
         raise ValueError('Candidate dependency groups are missing')
@@ -107,7 +117,12 @@ def _validate_group_decision(parent, candidate, plan):
 
 
 def apply_group_decision(parent, candidate, plan):
-    """Apply all accepted complete groups together, or return None for reject-all."""
+    """Apply all accepted complete groups together, or return None for reject-all.
+
+    Accepted groups form one atomic result; a reject-all decision is a no-op
+    rather than a synthetic empty piece.  The selected replay still repeats
+    subset validation, so acceptance does not bypass the candidate invariants.
+    """
     candidate_plan, groups = _validate_group_decision(parent, candidate, plan)
     decisions = {row['group_id']: row['decision'] for row in plan['decisions']}
     accepted = [deepcopy(group) for group in groups
@@ -129,6 +144,7 @@ def apply_group_decision(parent, candidate, plan):
 
 def group_decision_record(candidate, plan, revision, result_version_id,
                           recorded_at=None):
+    """Build an auditable decision row whose ID fingerprints all decision inputs."""
     if not isinstance(revision, int) or revision < 1:
         raise ValueError('Invalid candidate group decision revision')
     if result_version_id is not None and (not isinstance(result_version_id, str)
@@ -150,6 +166,7 @@ def group_decision_record(candidate, plan, revision, result_version_id,
 
 
 def validate_group_decision_record(record, parent, candidate):
+    """Recompute a stored group decision and verify its parent/candidate binding."""
     if not isinstance(record, dict) or set(record) != {
             'version', 'id', 'candidate_version_id', 'candidate_parent_version',
             'plan', 'revision', 'result_version_id', 'recorded_at'}:
@@ -164,6 +181,7 @@ def validate_group_decision_record(record, parent, candidate):
 
 
 def feedback_record(candidate, verdict, comment, interval, revision, recorded_at=None):
+    """Create a bounded, time-scoped listening record; feedback is not adoption."""
     if verdict not in FEEDBACK_VERDICTS:
         raise ValueError('Invalid candidate feedback verdict')
     if not isinstance(comment, str) or not comment.strip() or len(comment) > 4000:
@@ -196,6 +214,7 @@ def feedback_record(candidate, verdict, comment, interval, revision, recorded_at
 
 
 def validate_feedback(record, candidate):
+    """Rebuild the expected feedback schema to detect edits or stale candidate links."""
     if not isinstance(record, dict) or set(record) != {
             'version', 'id', 'candidate_version_id', 'candidate_parent_version',
             'verdict', 'comment', 'interval', 'recorded_at', 'revision'}:

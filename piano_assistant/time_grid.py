@@ -1,4 +1,9 @@
-"""Confirmed time coordinates. Quarter-note beats never replace performance seconds."""
+"""Map user-confirmed musical coordinates to the authoritative performance seconds.
+
+Tempo segments are piecewise constant in quarter-note beat space; meter segments
+map bar numbers onto those beats. The two maps interpret the performance and
+never rewrite note onset or release times.
+"""
 
 import copy
 import hashlib
@@ -22,6 +27,7 @@ def _keys(obj, keys, name):
 
 
 def validate_grid(grid):
+    """Validate exact grid shape and monotonic tempo/meter segment boundaries."""
     _keys(grid, ("version", "status", "origin_seconds", "tempo_map", "meter_map", "pickup_quarters"), "time_grid")
     if grid["version"] != "1" or grid["status"] != "user_confirmed":
         raise ValueError("Unsupported or unconfirmed time_grid")
@@ -59,13 +65,19 @@ def validate_grid(grid):
 
 
 class TimeGrid:
-    """Conversions beyond the last event extend its tempo/meter; before origin is undefined."""
+    """Bidirectional piecewise conversion among seconds, beats, bars, and beat positions.
+
+    Segment start coordinates are precomputed once. ``bisect_right`` selects
+    the segment beginning at an exact change point; after the last point, its
+    final tempo or meter continues. Times before the origin are undefined.
+    """
 
     def __init__(self, grid):
         self.grid = copy.deepcopy(validate_grid(grid))
         self.tempi = self.grid["tempo_map"]
         self.beats = [p["beat"] for p in self.tempi]
         self.seconds = [self.grid["origin_seconds"]]
+        # Integrate each constant-BPM span to cache the second at every change.
         for left, right in zip(self.tempi, self.tempi[1:]):
             delta = (right["beat"] - left["beat"]) * 60 / left["bpm"]
             value = self.seconds[-1] + delta
@@ -75,6 +87,7 @@ class TimeGrid:
         self.meters = self.grid["meter_map"]
         self.bars = [p["bar"] for p in self.meters]
         self.meter_beats = [self.grid["pickup_quarters"]] if self.meters else []
+        # Convert bar changes to beat offsets; meter changes need not be uniform.
         for left, right in zip(self.meters, self.meters[1:]):
             value = self.meter_beats[-1] + (right["bar"] - left["bar"]) * self._length(left)
             if not math.isfinite(value) or value <= self.meter_beats[-1]:
@@ -86,16 +99,19 @@ class TimeGrid:
         return meter["numerator"] * 4 / meter["denominator"]
 
     def seconds_to_beat(self, seconds):
+        """Convert elapsed performance time using the active tempo segment."""
         _number(seconds, "seconds", minimum=self.seconds[0])
         index = bisect_right(self.seconds, seconds) - 1
         return _number(self.beats[index] + (seconds - self.seconds[index]) * self.tempi[index]["bpm"] / 60, "computed beat")
 
     def beat_to_seconds(self, beat):
+        """Convert quarter-note beat position to seconds using the active tempo."""
         _number(beat, "beat")
         index = bisect_right(self.beats, beat) - 1
         return _number(self.seconds[index] + (beat - self.beats[index]) * 60 / self.tempi[index]["bpm"], "computed seconds")
 
     def beat_to_position(self, beat):
+        """Return bar/denominator-beat position, including bar zero for a pickup."""
         _number(beat, "beat")
         if not self.meters:
             raise ValueError("Meter is unknown; bar position unavailable")
@@ -114,6 +130,7 @@ class TimeGrid:
                 "beat_in_bar": 1 + (offset - bars * length) * meter["denominator"] / 4}
 
     def position_to_beat(self, bar, beat_in_bar):
+        """Convert a displayed bar position back to quarter-note beat coordinates."""
         if not self.meters:
             raise ValueError("Meter is unknown; bar position unavailable")
         if type(bar) is not int or bar < 0:

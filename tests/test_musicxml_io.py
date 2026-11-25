@@ -64,6 +64,7 @@ def test_confirmed_piano_musicxml_roundtrip(tmp_path):
     assert result["contract"] == "musicxml-n1-b-1"
     text = target.read_text("utf-8")
     assert '<score-partwise version="4.0">' in text
+    assert '<software>Muse</software>' in text
     assert '<staves>2</staves>' in text
     assert '<time>' in text and '<beats>4</beats>' in text
     assert 'seconds-authoritative' in text

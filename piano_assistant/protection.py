@@ -21,6 +21,12 @@ def overlaps(interval, note):
 
 
 def validate_protection(data, piece):
+    """Validate the saved permissions layer against one exact Piece version.
+
+    ``selection`` expresses focus, while ``allowed_range`` is the actual edit
+    boundary. Only explicitly captured boundary-crossing notes may extend the
+    latter; note locks and locked ranges remain independent restrictions.
+    """
     if (not isinstance(data, dict) or set(data) != FIELDS or data["version"] != "1"
             or data["status"] != "user_confirmed" or data["mode"] not in ("Strict", "Adjacent", "Free")):
         raise ValueError("Invalid protection fields or mode")
@@ -67,7 +73,7 @@ def validate_protection(data, piece):
 
 
 def protect(piece, plan):
-    """Explicit user configuration; only this operation can replace this layer."""
+    """Attach an explicitly confirmed permission layer to a derived Piece version."""
     from .model import validate_piece
     validate_piece(piece)
     validate_protection(plan, piece)
@@ -96,7 +102,11 @@ def protected_ids(piece):
 
 
 def check_note_change(piece, before, after):
-    """Check both footprints; insertions never inherit cross-boundary permission."""
+    """Check source constraints and both before/after footprints for one edit.
+
+    A saved boundary-note exception is tied to its original interval; it cannot
+    be used to gradually move the note farther outside the allowed range.
+    """
     from .constraints import check_edit
     ident = (before or after)["id"]
     if before is None and piece.get("constraints", {}).get("preserve_roles"):
@@ -126,7 +136,8 @@ def validate_transition(before, after):
     """Validate actual differences independently of the producer's claimed plan.
 
     Used only for note edits, not explicit user metadata/unlock operations.
-    Global performance, permissions, and routing cannot be changed here.
+    Global performance, permissions, and routing cannot be changed here. This
+    second check validates the actual diff, independently of the edit producer.
     """
     from .annotations import empty_annotation
     from .model import validate_piece

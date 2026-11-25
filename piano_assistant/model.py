@@ -1,4 +1,8 @@
-"""JSON representation: seconds are authoritative; unknowns remain null."""
+"""Canonical Piece JSON representation.
+
+Seconds are authoritative for note timing, and unknown musical facts remain
+null or explicit status values instead of being guessed from MIDI defaults.
+"""
 
 import hashlib
 import json
@@ -7,10 +11,12 @@ from pathlib import Path
 
 
 def read_json(path):
+    """Read UTF-8 JSON while accepting a BOM at the file boundary."""
     return json.loads(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def write_json(path, data):
+    """Write stable, readable JSON that refuses non-finite numeric values."""
     Path(path).write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
@@ -23,6 +29,12 @@ def sha256(path):
 
 
 def new_piece(path, engine, duration):
+    """Create the original Piece record for one transcription.
+
+    The full source hash is the durable identity; the shorter piece_id is only
+    a convenient project key. Timing stays in performance seconds, while tempo
+    and meter remain explicitly unknown until someone confirms them.
+    """
     fingerprint = sha256(path)
     return {
         "schema_version": "1.0", "piece_id": fingerprint[:16],
@@ -36,6 +48,12 @@ def new_piece(path, engine, duration):
 
 
 def validate_piece(piece):
+    """Validate a Piece mapping in place and return it.
+
+    Validation is layered: first schema, note identity/ranges, then optional
+    annotation, permission, review, and notation structures. ``None`` means
+    evidence is unknown; it is not silently converted to a guessed value.
+    """
     if piece.get("schema_version") != "1.0":
         raise ValueError("Unsupported piece schema_version")
     if "time_grid" in piece:
@@ -55,10 +73,12 @@ def validate_piece(piece):
         start, end = note["start"], note["end"]
         if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (start, end)):
             raise ValueError("Invalid note time")
+        # The 1 ms allowance absorbs serialization/MIDI roundoff at the file end.
         if not 0 <= start < end <= duration + 0.001:
             raise ValueError("Note interval outside piece duration")
         for field in ("confidence", "activation_score"):
             value = note.get(field)
+            # Scores are only meaningful when the backend actually supplies them.
             if value is not None and (not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1):
                 raise ValueError("Invalid " + field)
     if "annotations" in piece:

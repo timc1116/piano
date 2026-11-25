@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 import tkinter as tk
+import weakref
 
 from .windows_data import data_path
 
@@ -16,7 +17,22 @@ EN = {
     '载入弦乐乐句计划': 'Load string phrase plan',
     '高潮多乐器编配': 'Climax arrangement',
     '正在取消后台编配；结束后可关闭窗口。': 'Canceling background arrangement; close the window after it finishes.',
-    '钢琴创作助手 · 录音核对': 'Piano Assistant · Recording Review',
+    'Muse · 录音核对': 'Muse · Recording Review',
+    'Muse · 开始': 'Muse · Start',
+    '开始使用 Muse': 'Get started with Muse',
+    '打开项目，或从本地录音开始创作。':
+        'Open a project, or start creating from a local recording.',
+    '本地创作空间': 'LOCAL STUDIO',
+    '当前项目': 'Current project',
+    '本地素材 · 拖放或选择文件': 'Local audio · Drop or browse',
+    '项目版本': 'Project versions',
+    '工作区': 'WORKSPACE',
+    '编辑与核对': 'EDIT & REVIEW',
+    '创作与分析': 'CREATE & ANALYZE',
+    '高潮编配': 'Climax arrangement',
+    '候选修改': 'Candidate changes',
+    '钢琴卷帘': 'Piano roll',
+    '回听建议': 'Review suggestions',
     '录音核对与校正': 'Recording Review & Correction',
     '本地素材导入 · 拖放文件': 'Local sample import · Drop a file',
     '拖入一个 M4A、MP3、WAV、MID 或 MIDI；仅在本机登记，不转录、不上传。':
@@ -340,7 +356,7 @@ EN.update({
     '钢琴创作助手': 'Piano Assistant',
     '打开已有项目，或从本地录音创建新项目。整个流程无需 PowerShell。':
         'Open an existing project or create one from a local recording. No PowerShell is needed.',
-    '打开已有 .piano 项目…': 'Open an existing .piano project…',
+    '打开项目…': 'Open project…',
     '导入新素材 · 拖放或选择文件': 'Import new material · Drop or choose a file',
     '拖入一个 M4A、MP3 或 WAV；素材只在本机登记，不上传。':
         'Drop one M4A, MP3 or WAV file. It is registered locally and never uploaded.',
@@ -447,6 +463,183 @@ EN.update({
         'Repair required: %s. Close the application, run the diagnostics entry, then use Install or Repair.',
     '无': 'none',
 })
+EN.update({
+    '%s | %.5f–%.5f 秒 | %s | 源 %s | %s':
+        '%s | %.5f–%.5f s | %s | source %s | %s',
+    '%s | %.5f–%.5f 秒 | 源 %s | %s | 记录：%s':
+        '%s | %.5f–%.5f s | source %s | %s | archive: %s',
+    'B 的主拍相位 1': 'B main-pulse phase 1',
+    'B 的主拍相位 2': 'B main-pulse phase 2',
+    'MIDI + 当前拍点': 'MIDI + current beat markers',
+    '不能覆盖源或历史档案': 'Cannot overwrite the source or history archive.',
+    '主?': 'Main?',
+    '主拍候选 ≠ 四分音符；本轮不设置拍号/小节首拍':
+        'Main-pulse candidates are not quarter notes; this review does not set meter or downbeats.',
+    '主拍均待听审；下方细线为保留的B细分假设。红色区间缺点/变速/停顿未决；锚点仅修正两端范围，支持撤销/取消。':
+        'Main pulses still need listening review. Thin lines below show the retained B subdivision hypothesis. Red intervals have unresolved gaps, tempo changes, or pauses; anchors adjust only the range endpoints and can be undone or canceled.',
+    '低可信度启发式候选；无人工参考答案。拖动拍点、设置首拍/局部拍号后明确确认；关闭不会保存未提交修改。':
+        'Low-confidence heuristic candidates; no human reference is available. Move beats and set downbeats or local meter before explicitly confirming. Closing discards unsaved edits.',
+    '候选 ≠ 整体确认。灰=MIDI起音，蓝=原候选，绿=已试听认为合适的原位置，紫=待听补点，橙=人工首拍。':
+        'Candidates are not whole-grid confirmation. Gray = MIDI onset; blue = original candidate; green = original position heard as suitable; purple = inferred fill pending review; orange = manually set downbeat.',
+    '先点选拍点': 'Select a beat first.',
+    '前方断开/停顿/未知': 'Break, pause, or unknown before this beat',
+    '前段合': 'Front segment OK',
+    '原 MIDI 全长渲染后截段 + 当前拍点；保留源速度图/演奏时序，不涉及录音对齐。不改源文件。':
+        'Renders the full original MIDI before trimming the segment and adding current beats. Preserves the source tempo map and performance timing; does not align the recording or modify source files.',
+    '原听审位置已编辑，需重新试听。': 'The previously reviewed position was edited; listen again.',
+    '原曲 %.6f / 试听 %.6f 秒；%s；状态 %s。%s %s':
+        'Source %.6f / audition %.6f s; %s; status %s. %s %s',
+    '原曲秒': 'Source time (s)',
+    '取消未保存修改 / 关闭': 'Discard unsaved edits / close',
+    '另存候选版本': 'Save candidate version',
+    '听原录音': 'Listen to original recording',
+    '听合适': 'Heard as suitable',
+    '听当前保存版 MIDI': 'Listen to saved MIDI version',
+    '导出可选模型上下文': 'Export optional model context',
+    '少量锚点：试听秒:相对拍序；例如 0.5:0; 2.5:4（例子不代表本曲）':
+        'Sparse anchors: audition seconds:relative beat index; e.g. 0.5:0; 2.5:4 (example is not from this piece)',
+    '已保存 %s 版本 %d。原 MIDI 与录音未改动。':
+        'Saved %s version %d. The original MIDI and recording are unchanged.',
+    '已在内存生成锚点修正。范围外未推断；红色/长停顿保持未知。听当前拍点后可另存候选、撤销或关闭取消。':
+        'Anchor adjustment was generated in memory. No inference was made outside the range; red intervals and long pauses remain unknown. Listen to the current beats before saving a candidate, undoing, or closing to cancel.',
+    '已导出明确标注 %s 的可选上下文，未调用模型。':
+        'Exported optional context explicitly marked %s; no model was called.',
+    '已手动修改；原推断仅作历史依据。': 'Manually edited; the original inference is retained only as history.',
+    '已过期，禁止试听/保存/导出有效网格：': 'Stale; audition, saving, or exporting a valid grid is disabled: ',
+    '应用所选拍点': 'Apply selected beat',
+    '当前保存版 MIDI 钢琴试听；保留演奏秒数，片段左边界持续音会重新触发。':
+        'Audition the saved piano MIDI; performance timing is preserved, and held notes restart at the segment boundary.',
+    '当前拍点隔点保留：偶数位': 'Keep every other current beat: even indices',
+    '当前拍点隔点保留：奇数位': 'Keep every other current beat: odd indices',
+    '录音 + 当前拍点（登记偏移）': 'Recording + current beats (saved offset)',
+    '录音按登记偏移 %.6f 秒对照；对齐尚未声学确认。高点击=人工首拍，低点击=普通/未知拍点。':
+        'Recording comparison uses the saved offset of %.6f s; alignment has not been acoustically verified. Loud click = manual downbeat; quiet click = regular or unknown beat.',
+    '录音按登记偏移单独对照：尚未声学验证。拍点、首拍、拍号分别设置；未标出的边界保持未知。':
+        'Recording is compared using the saved offset; acoustic alignment is unverified. Beats, downbeats, and meter are set separately; unmarked boundaries remain unknown.',
+    '恢复此历史为待确认草稿': 'Restore this history as an unconfirmed draft',
+    '我已听审：确认当前拍点': 'I listened: confirm current beats',
+    '我指定锚点之间持续拍（长停顿仍不补）':
+        'I specify continuous beats between anchors (long pauses are still not filled)',
+    '所选为原始检测候选或人工点；来源 %s，未包含休止补点推测。是否确认以当前版本状态为准。':
+        'Selected point is an original detection candidate or manual point; source %s. No rest-fill inference is included. Confirmation applies to the current version.',
+    '拍号（空=未知）': 'Meter (blank = unknown)',
+    '拍点候选与人工确认 · 不修改演奏': 'Beat candidates and human confirmation · performance unchanged',
+    '拍点操作未完成': 'Beat action failed',
+    '按输入秒添加（或双击空处）': 'Add at entered time (or double-click an empty area)',
+    '推测补点%s；原建议 %.6f 秒，依据 %s；两侧周期 %.4f→%.4f 秒，低可信度。可拖动、删除、撤销或取消。':
+        'Inferred fill%s; original suggestion %.6f s, based on %s; neighboring periods %.4f→%.4f s, low confidence. Move, delete, undo, or cancel.',
+    '撤销': 'Undo',
+    '明确确认': 'Explicit confirmation',
+    '未知': 'Unknown',
+    '本点仍待听审。': 'This point still needs listening review.',
+    '此主拍位置仍待听审。': 'This main-pulse position still needs listening review.',
+    '此原位置已试听认为合适（不代表整体网格确认）。':
+        'This original position was heard as suitable (the whole grid is not confirmed).',
+    '此来源没有录音；不能猜测录音对应关系':
+        'This source has no recording; its correspondence cannot be guessed.',
+    '用户认为前段约吻合；不是逐点精确认证。':
+        'The user considers the first segment approximately suitable; this is not point-by-point confirmation.',
+    '确认你已听审当前拍点？仅保存当前标记，未知首拍/拍号继续未知；不移动音符，不写回原工程。':
+        'Confirm that you reviewed the current beats? Only the current marker is saved; unknown downbeats and meter remain unknown. Notes are not moved and the source project is not modified.',
+    '脉冲过密可试另一层级（仍为候选，不确定首拍）：':
+        'If pulses are too dense, try another level (still candidates; downbeat is uncertain):',
+    '补?': 'Fill?',
+    '重做': 'Redo',
+    '重生成新候选草稿': 'Regenerate candidate draft',
+    '重载最新版本': 'Reload latest version',
+    '锚': 'Anchor',
+    '锚点修正后又编辑了拍点：锚点表仅作原依据，当前点以时间线为准；可撤销或重新预览锚点。':
+        'Beats were edited after anchor adjustment. The anchor table is only the original basis; the timeline now takes precedence. Undo or preview the anchors again.',
+    '非首拍': 'Not a downbeat',
+    '预览锚点修正': 'Preview anchor adjustment',
+    '首拍': 'Downbeat',
+    '（已人工编辑）': ' (manually edited)',
+})
+EN.update({
+    '%s · %d 音 · %s · 原钢琴独立保留；编辑后需重新制作试听。':
+        '%s · %d notes · %s · original piano remains separate; render a new audition after editing.',
+    'A 原钢琴': 'A · Original piano',
+    'A/B 已生成并匹配响度；可试听。文件：': 'A/B previews are level-matched and ready to audition. Files: ',
+    'B 编配': 'B · Arrangement',
+    '使用主时间轴选区': 'Use main timeline selection',
+    '先点击新增声部中的音符': 'Select a note in an added part first.',
+    '删音': 'Delete note',
+    '制作 A/B 试听': 'Render A/B audition',
+    '加音': 'Add note',
+    '原录音校验失败，无法制作对比': 'Original recording validation failed; comparison cannot be rendered.',
+    '原钢琴': 'Original piano',
+    '可检查的高潮编配计划': 'Inspectable climax arrangement plan',
+    '基础为原录音片段。': 'The baseline is the original recording excerpt.',
+    '基础为当前钢琴 MIDI 合成试听。': 'The baseline is a synthesized audition of the current piano MIDI.',
+    '多轨 MIDI': 'Multitrack MIDI',
+    '失败，原版本保留：': 'Failed; the original version is retained: ',
+    '导入 MIDI': 'Import MIDI',
+    '导出多轨 MIDI': 'Export multitrack MIDI',
+    '已保存 ': 'Saved ',
+    '已加载 MIDI 钢琴来源：': 'Loaded MIDI piano source: ',
+    '已导出可回读多轨 MIDI：': 'Exported readable multitrack MIDI: ',
+    '已恢复并另存：': 'Restored and saved as: ',
+    '已载入 ': 'Loaded ',
+    '应用': 'Apply',
+    '弦乐乐句计划': 'String phrase plan',
+    '当前钢琴已有修改，A/B 使用当前 MIDI 合成；不拿旧录音冒充修改后的钢琴。':
+        'The piano has been edited. A/B uses a synthesis of the current MIDI; the old recording is not presented as the edited piano.',
+    '悲伤 / 舒缓、克制': 'Tender / calm and restrained',
+    '打开编配版本': 'Open arrangement version',
+    '撤销': 'Undo',
+    '本地规则首版 · 选择高潮范围；生成会保留原钢琴和已有编配版本。':
+        'First local rule-based version · select a climax range; generation preserves the original piano and existing arrangements.',
+    '本次会话没有可撤销的编配改动；已存版本可通过“打开编配版本”恢复':
+        'No arrangement edits can be undone in this session. Restore a saved version with “Open arrangement version”.',
+    '正在取消；已有编配和原工程保持可用。':
+        'Canceling; existing arrangements and the original project remain available.',
+    '正在后台编配：': 'Arranging in background: ',
+    '正在播放 ': 'Playing ',
+    '温暖、展开': 'Warm and expansive',
+    '生成 / 另存新编配': 'Generate arrangement',
+    '精确编辑新增音符': 'Precisely edit added note',
+    '结果未采用，已有版本保留：': 'Result not adopted; existing versions are retained: ',
+    '编配': 'Arrangement',
+    '编配基础录音副本校验失败': 'Arrangement recording copy validation failed.',
+    '编配版本': 'Arrangement versions',
+    '编配计划': 'Arrangement plan',
+    '自动（保守）': 'Automatic (conservative)',
+    '节奏推进': 'Rhythmic drive',
+    '请先制作当前版本 A/B 试听': 'Render an A/B audition for the current version first.',
+    '请先生成或打开一份编配': 'Generate or open an arrangement first.',
+    '请先等待任务完成或取消；现有音符仍可查看':
+        'Wait for the task to finish or cancel it first; existing notes remain viewable.',
+    '钢琴版本已变化；结果另存待手动打开：':
+        'The piano version changed; the result was saved separately for you to open: ',
+    '静音': 'Mute',
+    '音量 dB': 'GAIN DB',
+    '高潮从': 'Climax from',
+    '；A/B 已匹配测量响度。': '; A/B loudness is matched.',
+    '；下次只生成一条弦乐。分析状态：': '; the next run will generate one string part. Analysis status: ',
+    '；原版本保留。': '; the original version is retained.',
+    '；试听尚待评价。': '; audition feedback is pending.',
+    '；请指定高潮范围。': '; specify the climax range.',
+    '正在后台编配：%s；原版本保留。':
+        'Arranging in the background: %s; the original version is retained.',
+    '已保存 %s：%s；试听尚待评价。':
+        'Saved %s: %s; audition feedback is pending.',
+    '已恢复并另存：%s': 'Restored and saved as: %s',
+    '正在播放 %s；A/B 已匹配测量响度。%s':
+        'Playing %s; A/B loudness is matched. %s',
+    '已导出可回读多轨 MIDI：%s': 'Exported readable multitrack MIDI: %s',
+    '已加载 MIDI 钢琴来源：%s；请指定高潮范围。':
+        'Loaded MIDI piano source: %s; specify the climax range.',
+    '已载入 %s；下次只生成一条弦乐。分析状态：%s':
+        'Loaded %s; the next run will generate one string part. Analysis status: %s',
+    '结果未采用，已有版本保留：%s': 'Result not adopted; existing versions are retained: %s',
+    '钢琴版本已变化；结果另存待手动打开：%s':
+        'The piano version changed; the result was saved separately for you to open: %s',
+    'A/B 已生成并匹配响度；可试听。文件：%s':
+        'A/B previews are level-matched and ready to audition. Files: %s',
+    '已取消：': 'Canceled: ',
+    '编配已取消；已有版本保持可用': 'Arrangement canceled; existing versions remain available.',
+    '失败，原版本保留：%s': 'Failed; the original version is retained: %s',
+})
 TOKEN = re.compile(r'%[-+0-9.]*[sdf]')
 
 
@@ -470,7 +663,7 @@ class Language:
                 parts = TOKEN.split(source)
                 self.patterns.append((re.compile('^' + '(.*?)'.join(map(re.escape, parts)) + '$', re.S), target))
 
-    def text(self, source):
+    def text(self, source, preserve_values=False):
         if self.language == 'zh' or not isinstance(source, str):
             return source
         if source in EN:
@@ -479,16 +672,18 @@ class Language:
             match = pattern.fullmatch(source)
             if match:
                 values = iter(match.groups())
-                return TOKEN.sub(lambda _: self.text(next(values)), target)
+                return TOKEN.sub(
+                    lambda _: next(values) if preserve_values else self.text(next(values)),
+                    target)
         # Prefix/suffix messages preserve arbitrary user/model payload verbatim.
         for key in sorted(EN, key=len, reverse=True):
             if key.endswith(('：', ' · ')) and source.startswith(key):
                 return EN[key] + source[len(key):]
         return source
 
-    def bind(self, key, setter, source):
-        self.bindings[key] = (setter, source)
-        setter(self.text(source))
+    def bind(self, key, setter, source, preserve_values=False):
+        self.bindings[key] = (setter, source, preserve_values)
+        setter(self.text(source, preserve_values))
 
     def variable(self, master, value=''):
         return DisplayVariable(master, self, value)
@@ -497,8 +692,8 @@ class Language:
         if language not in LABELS.values():
             raise ValueError('Unknown UI language')
         self.language = language
-        for setter, source in list(self.bindings.values()):
-            setter(self.text(source))
+        for setter, source, preserve_values in list(self.bindings.values()):
+            setter(self.text(source, preserve_values))
 
     def widgets(self, parent):
         """Bind captions once, keeping widgets, geometry, selection and edits intact."""
@@ -525,7 +720,14 @@ class DisplayVariable(tk.StringVar):
         self.set(value)
 
     def set(self, value):
-        self.language.bind(str(self), lambda text: tk.StringVar.set(self, text), value)
+        variable = weakref.ref(self)
+
+        def display(text):
+            target = variable()
+            if target is not None:
+                tk.StringVar.set(target, text)
+
+        self.language.bind(str(self), display, value, preserve_values=True)
 
 
 def save_language(language, path=SETTINGS):

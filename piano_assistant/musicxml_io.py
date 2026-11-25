@@ -247,9 +247,9 @@ def musicxml_tree(piece):
     root = ET.Element("score-partwise", {"version": MUSICXML_VERSION})
     work = ET.SubElement(root, "work")
     ET.SubElement(work, "work-title").text = piece.get(
-        "title", "Piano Assistant export " + piece["version_id"])
+        "title", "Muse export " + piece["version_id"])
     identification = ET.SubElement(root, "identification")
-    ET.SubElement(ET.SubElement(identification, "encoding"), "software").text = "AI Piano Composition Assistant"
+    ET.SubElement(ET.SubElement(identification, "encoding"), "software").text = "Muse"
     misc = ET.SubElement(identification, "miscellaneous")
     for name, value in (("piece-id", piece["piece_id"]), ("version-id", piece["version_id"]),
                         ("seconds-authoritative", "true"), ("notation-contract", CONTRACT),

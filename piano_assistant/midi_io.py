@@ -1,5 +1,12 @@
 from importlib.metadata import version
 
+"""MIDI parsing and exporting with explicit piece and controller semantics.
+
+Absolute seconds are authoritative in Piece JSON.  This module documents
+the encoding limits that cannot be inferred from a MIDI file, such as an
+unknown beat grid or a calibrated confidence score.
+"""
+
 import pretty_midi
 import mido
 

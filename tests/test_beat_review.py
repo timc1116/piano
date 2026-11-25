@@ -223,16 +223,20 @@ def test_actual_tk_drag_confirm_cancel_history_and_playback(document, tmp_path, 
     panel = BeatReviewWindow(root, first, history.path, player_factory=Player)
     try:
         root.update()
+        assert panel.window.title() == 'Beat candidates and human confirmation · performance unchanged'
+        assert panel.downbeat.get() == 'Unknown'
+        assert panel.i18n.text('撤销') == 'Undo'
         row = first['beats'][0]
         x = panel.x_at(row['seconds'])
         panel.press(SimpleNamespace(x=x))
         panel.drag(SimpleNamespace(x=x+6))
         panel.release(SimpleNamespace(x=x+6))
         assert panel.edit.value['beats'][0]['seconds'] != row['seconds']
-        panel.downbeat.set('首拍')
+        panel.downbeat.set(panel.i18n.text('首拍'))
         panel.meter.set('3/4')
         panel.unit.set('quarter')
         panel.apply_fields()
+        assert panel.edit.value['beats'][0]['downbeat'] is True
         before_thinning = copy.deepcopy(panel.edit.value)
         panel.thin(1)
         assert len(panel.edit.value['beats']) == len(before_thinning['beats'])//2

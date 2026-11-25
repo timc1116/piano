@@ -1,6 +1,44 @@
+# Current handoff: source-comment coverage work in progress
+
+The user asked to raise source-code comments toward 30%, with emphasis on data structures, object-oriented design, and algorithm specifications. Two focused documentation batches are complete, but the project is **not** at 30%.
+
+## Latest batch and evidence
+
+- Documented the canonical Piece data contract, transcription backend Protocol/capabilities, SQLite archive/version graph replay, source-bound edits, candidate evidence transactions, ReviewSession responsibilities, protection invariants, piecewise time-grid conversions, and analysis heuristic limits.
+- Second batch additionally documented candidate canonical JSON, subset replay and adoption, annotation/lock semantics, and conservative beat/meter evidence algorithms.
+- Fresh `piano_assistant` ratio after batch 2: 88 files, 17,189 nonblank physical lines, 962 unique comment/docstring lines = **5.60%**. The numerator is the union of Python `tokenize` comment lines and AST docstring lines; denominator includes all nonblank source lines. The course rubric has not confirmed this counting rule.
+- Expanded focused run: 265 passed; 2 failed due local NumPy/Numba/Librosa native JIT DLL loading. Original set: 179 passed; 1 process-crash test failed with a host `MemoryError`. `compileall` and `git diff --check` passed.
+- Continue with meaningful data-model, OO-boundary, and algorithm documentation. Do not add comments that merely restate code or claim the 30% target is met. If the rubric uses a different scope/denominator, recalculate before claiming compliance.
+
+Read `MEMORY.md`, then `docs/iterations/v0.6-comment-documentation-batch1.md` and batch 2's `docs/iterations/v0.6-comment-documentation-batch2.md`. Use `docs/handoffs/2026-11-26-after-comment-documentation-batch2.md` as the successor snapshot before continuing.
+
+## Follow-up validation (2026-11-26)
+
+- Re-audited the current production package with the same provisional method: 1,027 explanatory lines / 17,286 nonblank lines across 88 Python files = **5.94%**. The requested 30% target remains unmet.
+- `py_compile` passed for `quality.py`, `voice_candidates.py`, `rhythm.py`, and `candidate_adoption.py`; `git diff --check` passed. Voice/rhythm tests passed (24), and isolated `test_candidates.py` passed (51).
+- `test_candidate_group_adoption.py` remains unverified. A combined attempt exited with a Windows access-violation code; an isolated retry encountered `No space left on device` while pytest wrote its cache. The C: drive then reported 0 bytes free. Do not remove unrelated user files to make room; free disk space before retrying with pytest's cache provider disabled.
+
+## Previous UI handoff (2026-11-26)
+
+固定界面文案默认英文且不显示语言选择器；项目/用户/模型内容保持原文。字体比例依用户要求应用，侧栏使用本机可用的Segoe UI Semibold。首页为双栏导入/项目工作区；录音核对的项目、导入、版本和试听控件已压缩重排，其他长控件分行，所有原功能与回调保留。
+
+旧窗口中圆角控件仍出现矩形延伸。修复了`piano_assistant/ui_theme.py`：圆角PNG在外部像素绘制父级表面色，常规/强调按钮、输入框和下拉框的ttk背景与页面一致，导航控件背景与侧栏一致。`tests/test_ui_language.py`检查底色和圆角图像像素。重启后首页的Open project、Choose recording、Transcribe & create project和Cancel均显示圆角，未见矩形底延伸。
+
+目标测试结果：`test_ui_language.py` 7通过；`test_home_ui.py` + `test_climax_ui.py` 12通过；`compileall`与`git diff --check`通过。更早的六文件分组结果及两项单进程等待超时见阶段记录。此轮只在Muse · Start确认修复；Recording Review未在新进程中重新打开核验。当前窗口为`Muse · Start`，没有打开项目；关闭旧窗口前其界面显示项目状态已保存。用户可继续检查Start并反馈具体残留问题。
+
+本轮阶段记录：`docs/iterations/v0.6-muse-ui-redesign.md`；交接快照：`docs/handoffs/2026-11-26-after-muse-rounded-controls.md`。若后续需核验Recording Review，先确认用户希望打开哪个项目，并保留其数据状态；不要在视觉修复中更改音乐处理行为。
+
+英文界面/字体阶段记录仍见`docs/iterations/v0.6-ui-english.md`，快照`docs/handoffs/2026-11-26-after-muse-english-ui.md`。
+
+---
+
+> 2026-11-26 文档与可维护性整顿：根目录 README.md 已重写为真实 Windows 安装、启动、运行、技术栈、隐私和已知限制说明；核心 Python 模块已补充入口级注释，`compileall -q piano_assistant`通过。源码注释率按 hash 注释加 AST docstring 行仍约4.28%，30%附录注释要求尚未完成，不应宣称已满足。
+
+> 2026-11-26 桌面启动修复完成到 Smoke 实测：已安装官方64位CPython 3.9.13和项目虚拟环境，锁定依赖通过pip check。首次真实转录暴露SciPy `_fblas` DLL加载失败；重装锁定SciPy并恢复NumPy1.26.4/SciPy1.13.1后修复。`examples/fixtures/single_melody.wav`使用Basic Pitch产生12音符、`complete`状态和可用MIDI，证据见`work/launch-smoke-test-2/`。桌面仍会出现重复UI进程现象，需独立修复启动入口/进程管理，不混入已通过的转录修复。
+
 > 2026-11-04 GitHub同步完成：主提交c23d732已推送main与codex/p1b，范围/测试见docs/iterations/2026-11-04-github-sync.md；原曲/模型/环境继续本地保留，CA2暂停与待确认条件不变。
 
-# 当前：只读内存诊断完成，较低门槛待用户确认
+# 历史：只读内存诊断完成，较低门槛待用户确认
 
 用户最新指令暂停安装和模型；旧有界一次授权仍记录有效，但不能自动恢复或降低原6 GiB门槛。
 当前报告 C:/Users/29227/Desktop/piano/work/ca2-memory-diagnostic-20261104-01/REPORT.md。

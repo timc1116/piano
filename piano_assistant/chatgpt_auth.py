@@ -227,7 +227,7 @@ def login(transport, folder=DEFAULT_FOLDER, account=None, timeout=300, cancelled
                 self.send_header('Cache-Control', 'no-store')
                 self.send_header('Referrer-Policy', 'no-referrer')
                 self.end_headers()
-                self.wfile.write(b'Authorization received. Return to Piano Assistant for verification.')
+                self.wfile.write(b'Authorization received. Return to Muse for verification.')
         class CallbackServer(HTTPServer):
             def get_request(self):
                 connection, address = super().get_request()

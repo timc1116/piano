@@ -76,7 +76,7 @@ def test_report_is_bilingual_atomic_and_contains_no_online_claim(tmp_path):
     written = write_report(result, report)
     text = report.read_text('utf-8')
     assert Path(written) == report.resolve()
-    assert '本机安装诊断 / Piano Assistant local diagnostics' in text
+    assert '本机安装诊断 / Muse local diagnostics' in text
     assert 'Network access: none' in text
     assert 'updates are manual only' in text
     assert not report.with_name(report.name + '.tmp').exists()

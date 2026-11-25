@@ -1,9 +1,16 @@
-"""Versioned, read-only review heuristics; never a transcription accuracy score."""
+"""Versioned, read-only review heuristics; never a transcription accuracy score.
+
+The output is a pair of ``(metadata, flags)``: metadata records rule scope and
+limitations, while each flag carries note IDs, a time span, measured evidence,
+and a listening-review status. Nothing in this module changes the Piece.
+"""
 
 from bisect import bisect_left
 from collections import defaultdict
 from copy import deepcopy
 
+# Keep thresholds together so reports can preserve exactly which rule set ran.
+# These are review triggers, not calibrated probabilities or quality weights.
 RULES = {
     "possible_duplicate": {"max_onset_gap_seconds": 0.03, "min_overlap_ratio": 0.8},
     "possible_resonance": {"min_duration_seconds": 2.0, "min_later_onset_groups": 3,
@@ -14,6 +21,7 @@ RULES = {
 
 
 def _flag(kind, notes, evidence, message):
+    """Normalize one heuristic into the shared, non-verdict review-record shape."""
     return {"kind": kind, "note_ids": [n["id"] for n in notes],
             "start": min(n["start"] for n in notes), "end": max(n["end"] for n in notes),
             "status": "needs_listening_review", "confidence": None,
@@ -21,11 +29,17 @@ def _flag(kind, notes, evidence, message):
 
 
 def review_quality(piece):
-    """Caller validates piece. Group by track/program and per-note provenance.
+    """Return descriptive review metadata and flags without editing ``piece``.
 
-    Low activation preserves the legacy evidence check even for imported JSON.
-    New rules assess retained audio-transcription notes in any version. Unknown provenance
-    is not silently treated as audio, and revised timings are not acoustic evidence.
+    Low activation is reported wherever that stored signal exists. Shape-based
+    duplicate, resonance, and density rules only inspect retained audio-
+    transcription notes, grouped by track and program. Unknown or revised
+    provenance is not inferred to be acoustic evidence.
+
+    The algorithms are deliberately conservative prompts: same-pitch overlap
+    uses a shorter-note ratio; resonance requires a long note spanning several
+    later attack groups; density uses one-second half-open windows. Thresholds
+    are not calibrated, and every result requires listening against the source.
     """
     duplicate = RULES["possible_duplicate"]
     resonance = RULES["possible_resonance"]
@@ -33,6 +47,7 @@ def review_quality(piece):
     activation_threshold = RULES["transcription_review"]["activation_below"]
     notes = sorted(piece["notes"], key=lambda n: (n["start"], n["pitch"], n["id"]))
     flags = []
+    # This legacy signal is distinct from the provenance-gated shape heuristics below.
     for n in notes:
         if n.get("activation_score") is not None and n["activation_score"] < activation_threshold:
             flags.append(_flag("transcription_review", [n],
@@ -49,6 +64,7 @@ def review_quality(piece):
                                 "未触发不代表准确；漏音、真实踏板和残响均需原录音核对。",
                                 "规则检查仍保留音频转录来源的音符；标签、锁定或版本名不消除疑点。已编辑、MIDI和未知来源音符不作为声学证据，局部编辑后覆盖不完整。",
                                 "低激活仅复述已有 activation_score；残响规则仅适用于 Basic Pitch 的声学结束语义。"]}
+    # Separate tracks/programs so coincident notes in different parts are not duplicates.
     tracks = defaultdict(list)
     for n in eligible:
         tracks[(n.get("track", 0), n.get("program", 0))].append(n)
@@ -60,9 +76,11 @@ def review_quality(piece):
             for i, a in enumerate(same_pitch):
                 for b in same_pitch[i + 1:]:
                     gap = b["start"] - a["start"]
+                    # Notes are sorted by start; later pairs cannot qualify past this gap.
                     if gap > duplicate["max_onset_gap_seconds"] + 1e-9:
                         break
                     overlap = max(0., min(a["end"], b["end"]) - b["start"])
+                    # Normalize by the shorter note so the test is symmetric in duration.
                     ratio = overlap / min(a["end"] - a["start"], b["end"] - b["start"])
                     if ratio >= duplicate["min_overlap_ratio"] - 1e-9:
                         flags.append(_flag("possible_duplicate", [a, b],
@@ -76,6 +94,7 @@ def review_quality(piece):
                 later = [b for b in track_notes if n["start"] + resonance["onset_group_seconds"] < b["start"] < n["end"]]
                 anchors = []
                 for b in later:
+                    # Compare to each group's first attack, not a chaining neighbor.
                     if not anchors or b["start"] - anchors[-1] > resonance["onset_group_seconds"]:
                         anchors.append(b["start"])
                 if len(anchors) >= resonance["min_later_onset_groups"]:
@@ -87,13 +106,15 @@ def review_quality(piece):
         i = 0
         while i < len(track_notes):
             stop = starts[i] + density["window_seconds"]
+            # bisect_left makes the count cover [start, stop), excluding the right edge.
             j = bisect_left(starts, stop, lo=i)
             if j - i >= density["min_notes"]:
                 flags.append(_flag("high_onset_density", track_notes[i:j],
                                    {"window_start": starts[i], "window_end_exclusive": stop,
                                     "onset_count": j - i, "notes_per_second": (j - i) / density["window_seconds"]},
                                    "1 秒半开窗口内至少 25 个起音，建议核对额外音或碎片化；快速琶音、装饰音和密集和弦也可能合理，这不是可演奏性判定。"))
-                i = j  # First qualifying, non-overlapping windows; keep reports readable.
+                # Advance to the next disjoint window rather than emitting duplicates.
+                i = j
             else:
                 i += 1
     if not notes:

@@ -14,6 +14,7 @@ from .climax_midi import atomic_create, export_bytes, import_arranged_midi
 from .climax_render import render_comparison
 from .midi_io import import_midi
 from .piano_roll import PianoRoll
+from .ui_language import EN
 
 MOOD_LABELS={'自动（保守）':'auto','温暖、展开':'warm','悲伤 / 舒缓、克制':'tender','节奏推进':'driving'}
 
@@ -32,48 +33,62 @@ class ClimaxPanel(ttk.Frame):
         self.folder=Path(str(host.session.path)+'.climax')
         self.start=tk.StringVar(self,value=host.start.get())
         self.end=tk.StringVar(self,value=host.end.get())
-        self.mood=tk.StringVar(self,value='自动（保守）')
+        self.mood=tk.StringVar(self,value=host.t('自动（保守）'))
         self.track_choice=tk.StringVar(self)
         self.gain=tk.StringVar(self,value='-7')
         self.muted=tk.BooleanVar(self,value=False)
-        self.status=tk.StringVar(self,value='本地规则首版 · 选择高潮范围；生成会保留原钢琴和已有编配版本。')
-        self.plan=tk.StringVar(self)
+        self.status=host.i18n.variable(
+            self,'本地规则首版 · 选择高潮范围；生成会保留原钢琴和已有编配版本。')
+        self.plan=host.i18n.variable(self)
         self.selected=[]
         bar=ttk.Frame(self)
         bar.pack(fill='x')
-        self.button(bar,'使用主时间轴选区',self.use_selection)
+        selection=ttk.Frame(bar)
+        selection.pack(fill='x')
+        self.button(selection,'使用主时间轴选区',self.use_selection)
         for text,var in [('高潮从',self.start),('到',self.end)]:
-            ttk.Label(bar,text=text).pack(side='left')
-            ttk.Entry(bar,textvariable=var,width=7).pack(side='left')
-        ttk.Combobox(bar,textvariable=self.mood,values=list(MOOD_LABELS),state='readonly',width=19).pack(side='left')
-        self.button(bar,'生成 / 另存新编配',self.generate)
-        self.button(bar,'取消',self.cancel)
+            ttk.Label(selection,text=text).pack(side='left')
+            ttk.Entry(selection,textvariable=var,width=7,style='Muse.Metric.TEntry').pack(side='left')
+        mood_row=ttk.Frame(bar)
+        mood_row.pack(fill='x')
+        self.mood_box=ttk.Combobox(
+            mood_row,textvariable=self.mood,values=[host.t(label) for label in MOOD_LABELS],
+            state='readonly',width=25)
+        self.mood_box.pack(side='left',fill='x',expand=True)
+        self.button(mood_row,'生成 / 另存新编配',self.generate)
+        self.button(mood_row,'取消',self.cancel)
         controls=ttk.Frame(self)
         controls.pack(fill='x')
         self.track_box=ttk.Combobox(controls,textvariable=self.track_choice,state='readonly',width=27)
         self.track_box.pack(side='left')
         self.track_box.bind('<<ComboboxSelected>>',lambda _:self.show_track())
         ttk.Checkbutton(controls,text='静音',variable=self.muted,command=self.guard(self.mix)).pack(side='left')
-        ttk.Label(controls,text='音量 dB').pack(side='left')
-        ttk.Entry(controls,textvariable=self.gain,width=5).pack(side='left')
-        self.button(controls,'应用',self.mix)
-        self.button(controls,'撤销',self.undo)
-        self.button(controls,'删音',self.delete)
-        self.button(controls,'加音',self.add)
+        ttk.Label(controls,text='音量 dB',style='Muse.Micro.TLabel').pack(side='left')
+        ttk.Entry(controls,textvariable=self.gain,width=6,style='Muse.Metric.TEntry').pack(side='left')
+        edit_actions=ttk.Frame(self)
+        edit_actions.pack(fill='x')
+        self.button(edit_actions,'应用',self.mix)
+        self.button(edit_actions,'撤销',self.undo)
+        self.button(edit_actions,'删音',self.delete)
+        self.button(edit_actions,'加音',self.add)
         self.roll=PianoRoll(self,self.select,
             lambda ident,changes,reason:self.guard(lambda:self.edit(ident,changes,reason))(),
             lambda ident:self.guard(lambda:self.edit_dialog(ident))())
         self.roll.pack(fill='both',expand=True)
         playback=ttk.Frame(self)
         playback.pack(fill='x')
-        self.button(playback,'制作 A/B 试听',self.render)
-        self.button(playback,'A 原钢琴',lambda:self.play('before'))
-        self.button(playback,'B 编配',lambda:self.play('after'))
-        self.button(playback,'停止',host.stop)
-        self.button(playback,'导出多轨 MIDI',self.export)
-        self.button(playback,'打开编配版本',self.open_version)
-        self.button(playback,'导入 MIDI',self.open_midi)
-        self.button(playback,'编配计划',self.show_plan)
+        playback_row_one=ttk.Frame(playback)
+        playback_row_one.pack(fill='x')
+        self.button(playback_row_one,'制作 A/B 试听',self.render)
+        self.button(playback_row_one,'A 原钢琴',lambda:self.play('before'))
+        self.button(playback_row_one,'B 编配',lambda:self.play('after'))
+        self.button(playback_row_one,'停止',host.stop)
+        playback_row_two=ttk.Frame(playback)
+        playback_row_two.pack(fill='x')
+        self.button(playback_row_two,'导出多轨 MIDI',self.export)
+        self.button(playback_row_two,'打开编配版本',self.open_version)
+        self.button(playback_row_two,'导入 MIDI',self.open_midi)
+        self.button(playback_row_two,'编配计划',self.show_plan)
         planning=ttk.Frame(self)
         planning.pack(fill='x')
         self.button(planning,'载入弦乐乐句计划',self.open_phrase_plan)
@@ -89,8 +104,21 @@ class ClimaxPanel(ttk.Frame):
                 call()
             except Exception as error:
                 self.status.set(str(error))
-                messagebox.showerror('高潮编配',str(error),parent=self)
+                messagebox.showerror(self.host.t('高潮编配'),
+                                     self.host.t(str(error)),parent=self)
         return run
+
+    def set_language(self):
+        selected = self.mood.get()
+        label = next((source for source in MOOD_LABELS
+                      if selected in (source, EN.get(source, source))),
+                     next(iter(MOOD_LABELS)))
+        self.mood_box.configure(values=[self.host.t(source) for source in MOOD_LABELS])
+        self.mood.set(self.host.t(label))
+
+    def selected_mood(self):
+        return next(value for label, value in MOOD_LABELS.items()
+                    if self.host.t(label) == self.mood.get())
 
     def idle(self):
         if self.job is not None:
@@ -131,7 +159,7 @@ class ClimaxPanel(ttk.Frame):
         source=self.capture_source()
         if source is None:
             return
-        start,end,mood=float(self.start.get()),float(self.end.get()),MOOD_LABELS[self.mood.get()]
+        start,end,mood=float(self.start.get()),float(self.end.get()),self.selected_mood()
         # A fresh ID is a new version family. Current edits already have durable snapshots.
         self.job_kind='generate'
         plan=copy.deepcopy(self.loaded_phrase_plan or (self.document or {}).get('phrase_plan'))
@@ -149,7 +177,7 @@ class ClimaxPanel(ttk.Frame):
         else:
             self.job=ClimaxJob(lambda cancel,progress:RuleClimaxGenerator().generate(source,start,end,mood,cancel,progress)).start()
             backend_name=RuleClimaxGenerator.name
-        self.status.set('正在后台编配：'+backend_name+'；原版本保留。')
+        self.status.set('正在后台编配：%s；原版本保留。' % backend_name)
 
     def commit(self,doc):
         validate_document(doc)
@@ -160,15 +188,16 @@ class ClimaxPanel(ttk.Frame):
         self.loaded_phrase_plan=None
         self.start.set(str(doc['selection']['start']))
         self.end.set(str(doc['selection']['end']))
-        self.mood.set(next((label for label,value in MOOD_LABELS.items() if value==doc['mood']['requested']),
-                          next(label for label,value in MOOD_LABELS.items() if value=='auto')))
+        label = next((label for label,value in MOOD_LABELS.items()
+                      if value==doc['mood']['requested']), next(iter(MOOD_LABELS)))
+        self.mood.set(self.host.t(label))
         self.rendered=None
         self.host.stop()
         self.track_box['values']=[t['name']+' · '+t['role'] for t in doc['tracks']]
         if doc['tracks']:
             self.track_box.current(0)
             self.show_track()
-        self.status.set('已保存 '+doc['generator']+'：'+str(path)+'；试听尚待评价。')
+        self.status.set('已保存 %s：%s；试听尚待评价。' % (doc['generator'], path))
 
     def current_track(self):
         if self.document is None or not self.document['tracks']:
@@ -201,7 +230,7 @@ class ClimaxPanel(ttk.Frame):
     def edit_dialog(self,ident):
         from .review_ui import note_edit_dialog
         note=next(n for n in self.current_track()['notes'] if n['id']==ident)
-        changes=note_edit_dialog(self,note)
+        changes=note_edit_dialog(self,note,translate=self.host.i18n.text)
         if changes:
             self.edit(ident,changes,'精确编辑新增音符')
 
@@ -230,7 +259,7 @@ class ClimaxPanel(ttk.Frame):
         track=self.current_track()
         a=self.document['selection']['start']
         note=dict(pitch=min(track['range'][1],max(track['range'][0],60)),start=a,end=min(a+.5,self.document['selection']['context_end']),velocity=60)
-        changes=note_edit_dialog(self,dict(note,id='new'))
+        changes=note_edit_dialog(self,dict(note,id='new'),translate=self.host.i18n.text)
         if changes:
             note.update(changes)
             self.commit(edit_document(self.document,track['id'],add=note))
@@ -247,14 +276,15 @@ class ClimaxPanel(ttk.Frame):
         self.document=restored
         self.start.set(str(restored['selection']['start']))
         self.end.set(str(restored['selection']['end']))
-        self.mood.set(next((label for label,value in MOOD_LABELS.items() if value==restored['mood']['requested']),
-                          next(label for label,value in MOOD_LABELS.items() if value=='auto')))
+        label = next((label for label,value in MOOD_LABELS.items()
+                      if value==restored['mood']['requested']), next(iter(MOOD_LABELS)))
+        self.mood.set(self.host.t(label))
         self.rendered=None
         self.host.stop()
         self.track_box['values']=[t['name']+' · '+t['role'] for t in restored['tracks']]
         self.track_box.current(0)
         self.show_track()
-        self.status.set('已恢复并另存：'+str(path))
+        self.status.set('已恢复并另存：%s' % path)
 
     def render(self):
         self.idle()
@@ -275,20 +305,27 @@ class ClimaxPanel(ttk.Frame):
         self.host.stop()
         report=self.rendered['report']
         self.host.player.play_recording(self.rendered[side],0,report['frames']/report['sample_rate'])
-        self.status.set('正在播放 '+('原钢琴' if side=='before' else '编配')+'；A/B 已匹配测量响度。'+
-                       ('基础为当前钢琴 MIDI 合成试听。' if 'MIDI synthesis' in report['base_kind'] else '基础为原录音片段。'))
+        self.status.set('正在播放 %s；A/B 已匹配测量响度。%s' % (
+            self.host.t('原钢琴' if side=='before' else '编配'),
+            self.host.t('基础为当前钢琴 MIDI 合成试听。'
+                        if 'MIDI synthesis' in report['base_kind'] else '基础为原录音片段。')))
 
     def export(self):
         self.idle()
         self.current_track()
-        path=filedialog.asksaveasfilename(parent=self,defaultextension='.mid',filetypes=[('多轨 MIDI','*.mid')])
+        path=filedialog.asksaveasfilename(
+            parent=self, title=self.host.t('导出多轨 MIDI'), defaultextension='.mid',
+            filetypes=[(self.host.t('多轨 MIDI'),'*.mid')])
         if path:
             atomic_create(path,export_bytes(self.document))
-            self.status.set('已导出可回读多轨 MIDI：'+path)
+            self.status.set('已导出可回读多轨 MIDI：%s' % path)
 
     def open_version(self):
         self.idle()
-        path=filedialog.askopenfilename(parent=self,initialdir=str(self.folder/'versions'),filetypes=[('编配版本','*.climax.json')])
+        path=filedialog.askopenfilename(
+            parent=self, title=self.host.t('打开编配版本'),
+            initialdir=str(self.folder/'versions'),
+            filetypes=[(self.host.t('编配版本'),'*.climax.json')])
         if path:
             doc=json.loads(Path(path).read_text('utf8'))
             self.commit(validate_document(doc))
@@ -296,7 +333,8 @@ class ClimaxPanel(ttk.Frame):
 
     def open_midi(self):
         self.idle()
-        path=filedialog.askopenfilename(parent=self,filetypes=[('MIDI','*.mid *.midi')])
+        path=filedialog.askopenfilename(
+            parent=self, title=self.host.t('导入 MIDI'), filetypes=[('MIDI','*.mid *.midi')])
         if not path:
             return
         from .climax_midi import has_arrangement_manifest,read_midi
@@ -312,12 +350,12 @@ class ClimaxPanel(ttk.Frame):
             duration=self.imported_source['piece']['duration_seconds']
             self.start.set('0')
             self.end.set(str(duration))
-            self.status.set('已加载 MIDI 钢琴来源：'+Path(path).name+'；请指定高潮范围。')
+            self.status.set('已加载 MIDI 钢琴来源：%s；请指定高潮范围。' % Path(path).name)
 
     def show_plan(self):
         self.current_track()
         window=tk.Toplevel(self)
-        window.title('可检查的高潮编配计划')
+        window.title(self.host.t('可检查的高潮编配计划'))
         text=tk.Text(window,wrap='word',width=90,height=32)
         text.pack(fill='both',expand=True)
         text.insert('1.0',json.dumps({k:self.document[k] for k in ('selection','mood','generator','plan','analysis','warnings','phrase_plan') if k in self.document},ensure_ascii=False,indent=2))
@@ -325,7 +363,9 @@ class ClimaxPanel(ttk.Frame):
 
     def open_phrase_plan(self):
         self.idle()
-        path=filedialog.askopenfilename(parent=self,filetypes=[('弦乐乐句计划','*.json')])
+        path=filedialog.askopenfilename(
+            parent=self, title=self.host.t('弦乐乐句计划'),
+            filetypes=[(self.host.t('弦乐乐句计划'),'*.json')])
         if path:
             from .climax_countermelody import plan_backend
             plan=json.loads(Path(path).read_text('utf8'))
@@ -338,7 +378,8 @@ class ClimaxPanel(ttk.Frame):
             self.start.set(str(plan['selection']['start']))
             self.end.set(str(plan['selection']['end']))
             review=plan.get('review',plan.get('analysis',{}).get('review',{}))
-            self.status.set('已载入 '+generator.name+'；下次只生成一条弦乐。分析状态：'+review.get('status','unknown'))
+            self.status.set('已载入 %s；下次只生成一条弦乐。分析状态：%s' %
+                            (generator.name, review.get('status','unknown')))
 
     def cancel(self):
         if self.job:
@@ -350,7 +391,7 @@ class ClimaxPanel(ttk.Frame):
             self._poll_result()
         except Exception as error:
             self.job=None
-            self.status.set('结果未采用，已有版本保留：'+str(error))
+            self.status.set('结果未采用，已有版本保留：%s' % error)
 
     def _poll_result(self):
         if self.job is None:
@@ -368,14 +409,16 @@ class ClimaxPanel(ttk.Frame):
                         if project and (project['revision']!=self.host.session.revision or
                                         project['version_id']!=self.host.session.piece['version_id']):
                             path=save_revision(payload,self.folder/'versions')
-                            self.status.set('钢琴版本已变化；结果另存待手动打开：'+str(path))
+                            self.status.set('钢琴版本已变化；结果另存待手动打开：%s' % path)
                         else:
                             self.commit(payload)
                     else:
                         self.rendered=payload
-                        self.status.set('A/B 已生成并匹配响度；可试听。文件：'+payload['after'])
+                        self.status.set('A/B 已生成并匹配响度；可试听。文件：%s' % payload['after'])
                 else:
-                    self.status.set(('已取消：' if kind=='cancelled' else '失败，原版本保留：')+payload)
+                    self.status.set(
+                        '已取消：%s' % payload if kind=='cancelled'
+                        else '失败，原版本保留：%s' % payload)
 
     def destroy(self):
         self.cancel()

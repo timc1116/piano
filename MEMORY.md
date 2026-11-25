@@ -8,14 +8,31 @@
 
 ## 项目概况
 
-- 项目目录：`C:\Users\29227\Desktop\piano`。
-- 项目目标：AI Piano Composition Assistant / 钢琴创作助手。分析用户录制的钢琴创意，保留原始意图，提供具体、可演奏的修改与发展建议。
+- 2026-11-26 代码库与课程项目标准评审完成：正式报告、演示幻灯片、复杂度分析、贡献声明和30%源码注释率尚未满足；这些内容按用户要求暂缓。旧审计约4.28%；2026-11-26首批文档注释后，按`piano_assistant`中非空物理行作分母、tokenize注释行与AST docstring行取并集，最新为799/17122=4.67%，仍远低于30%。该口径尚未与课程rubric核对，不能宣称达标；v0.6真实评论闭环、MCP/Skill和多类真实录音矩阵仍未完成。
+- 当前项目目录：`C:\Users\apo22\piano`。项目虚拟环境 `.venv` 使用 CPython 3.9.13；基础依赖已安装，pytest 8.3.5 于本轮为测试补装。已验证的测试结论仅限每阶段记录的目标用例，不代表全仓完整测试通过。
+- 项目现用产品名：Muse（包名仍为 `piano_assistant`）。目标是分析用户录制的钢琴创意，保留原始意图，提供具体、可演奏的修改与发展建议。
 - 完整项目大纲保存于 `PROJECT_OUTLINE.md`。2026-10-13用户已用新v0.6实施规格明确授权开发，覆盖此前审计等待批准；权威版本范围见docs/v0.6/IMPLEMENTATION_SPEC.md，接续状态见docs/v0.6/STATUS.md。
 - 已完成开源调研、架构初稿和 0.1 可运行研究基线，尚未完成整个大纲。
 - 用户已确认风格偏好：先保持中性，根据录音判断；默认保留原始创意、少改动。
 - 用户要求在任务完成时维护项目记忆，并让本项目的新对话能读取最新进展与关键信息。
 
 ## 最新进展
+
+- 2026-11-26 注释批次2后的复核：按同一临时口径重新审计当前`piano_assistant`为1027/17286=5.94%（88个Python文件），仍未达到30%，rubric范围/计数规则未确认。对已补充说明的`quality.py`、`voice_candidates.py`、`rhythm.py`、`candidate_adoption.py`执行`py_compile`及`git diff --check`通过；voice/rhythm目标测试24项通过，独立`test_candidates.py` 51项通过。`test_candidate_group_adoption.py`尚未通过验证：合并运行中Python进程以访问冲突退出，隔离运行遇pytest写缓存时报`No space left on device`；随后检查C盘可用空间为0字节。不要清理不明用户数据；释放磁盘空间后再以禁用pytest缓存的方式复验，并继续后续注释批次。
+- 2026-11-26 用户要求用英文解释Muse各页面功能，并询问30%源码注释率的下一步。最新功能依据为`README_EN.md`、`FEATURES.md`、`USER_GUIDE.md`和`review_ui.py`的13区导航；此前记录的核心包注释率约4.28%（约719行，旧口径，未在本轮重算），下一步应先按课程rubric固定分母/文件范围并重新审计，再分批解释核心流程和不变量。发现文档不一致：README_EN称当前界面为English-only，但FEATURES和USER_GUIDE仍称双语/可切换语言；尚未改文档。
+- 2026-11-26 用户要求优先提升30%源码注释率，并强调数据结构、面向对象设计和算法规格。完成第一批有针对性的模块/函数文档：`model.py`、backend Protocol、project version graph与SQLite事务、`revision.py`、候选批次存储、`ReviewSession`、用户保护范围、`TimeGrid`分段映射、`analysis.py`启发式边界。新统计口径下生产包从704/17027=4.13%升至799/17122=4.67%；测试70文件为91/9172=0.99%。180个项目存储、保护、候选、时间网格和MusicXML目标测试通过，compileall与diff检查通过。此批没有达到30%；下一批继续补有实质不变量/算法的核心模块，不机械重复代码。阶段记录`docs/iterations/v0.6-comment-documentation-batch1.md`，交接快照`docs/handoffs/2026-11-26-after-comment-documentation-batch1.md`。
+- 2026-11-26 完成第二批源码注释：补充`candidates.py`的规范JSON指纹、候选组与子集重放；`candidate_adoption.py`的重建、部分采用和审计记录；`annotations.py`的标签/锁语义及保护边界；`beat_candidates.py`的保守节拍证据、拍号假设和探索性网格。按同一临时口径生产包由799/17122=4.67%升至962/17189=5.60%；测试仍为91/9172=0.99%。扩展目标运行265通过、2项因本机NumPy/Numba/Librosa原生JIT DLL加载失败；原始目标集179通过、1项进程崩溃测试在注入崩溃前被宿主`MemoryError`中断。compileall与diff检查通过。未达到或声称达到30%，官方rubric仍未核对。阶段记录`docs/iterations/v0.6-comment-documentation-batch2.md`。
+- 2026-11-26 Muse圆角控件渲染修复并完成首页视觉核验：旧Tk进程中按钮背景色仍显示为矩形底，重启后首页的Open project、Choose recording、Transcribe & create project及Cancel已呈现圆角，截图未见矩形延伸。根因是圆角PNG外侧透明像素露出ttk样式底色；`ui_theme.py`现将圆角外像素绘为父级表面色，并让按钮、强调按钮、输入框和下拉框样式底色与父面一致，导航控件使用侧栏底色。`test_ui_language.py`含底色及角/中心像素回归断言；此前目标验证`test_ui_language.py` 7通过、Home+Climax 12通过，`compileall`和`git diff --check`通过。Recording Review未在此轮重启后再次检查；应用当前停在Muse · Start，原先打开项目的状态显示已保存，UI修复不改音乐/项目行为。详见`docs/iterations/v0.6-muse-ui-redesign.md`与`docs/handoffs/2026-11-26-after-muse-rounded-controls.md`。
+- 2026-11-26 用户要求重启Muse查看新界面：通过Computer Use关闭旧的`Muse · Recording Review`窗口（没有出现未保存确认），再运行根目录`启动钢琴创作助手.vbs`。新窗口已成功打开为`Muse · Start`，显示双栏首页、basic-pitch可用及Transkun未安装；当前未加载项目或录音，未改动项目数据。已实际捕获首页截图，用户可直接查看；Recording Review未在本次重启后再次检查。截图中输入框/下拉框周边似有浅色矩形底，是否为样式问题待用户观察确认。
+- 2026-11-26 用户要求重启Muse查看新UI：通过项目启动脚本重新打开应用，当前窗口标题为“Muse · Recording Review”，显示Muse品牌、左侧13区导航及钢琴卷帘，并加载原有marmixer-see-you-later项目（609音符、76.356秒，待人工核对）。用户可在当前桌面窗口继续检查；本次未改源码。
+- 2026-11-26 Muse英文界面与字体阶段完成：固定UI文案默认以英文显示，不展示语言选择器；保留项目数据、用户输入及模型生成内容原文。统一字体比例为14px正文/表格、17px面板标题、13px侧栏及Consolas指标、12px微标签；侧栏改用本机已安装的Segoe UI Semibold，避免不存在的Segoe UI Medium字体回退。四个目标测试文件45项通过；`compileall`与`git diff --check`通过。Tk/ttk测试退出时仍打印主题销毁告警，需在后续视觉验收时留意；手动截图验收尚未完成，report.py中的报告正文按用户“报告后续处理”指示暂不改。阶段记录`docs/iterations/v0.6-ui-english.md`，快照`docs/handoffs/2026-11-26-after-muse-english-ui.md`。
+- 2026-11-26 Muse响应式布局补充：Start首页改为导入/转录与本机安装/项目设置双栏，缩短“打开项目”主操作文案以适配较小窗口，并调整窗口屏幕边距；Recording Review将项目摘要、素材拖放、版本与试听控件压成紧凑行，长操作组在音符校正、范围锁定、节拍、账号和高潮编配页面分组换行，未删除功能/回调。新增首页映射边界测试。分组验证共58项通过（Home+Climax 12、语言/Review 7、Sample-drop/Piano-roll/Beat-review 39），`compileall`与`git diff --check`通过。六文件合并运行仍有2个后台任务等待超时（Provider启动等待5秒、高潮生成等待10秒），二者单独运行通过；Tk/ttk销毁告警持续存在，未归因于本轮改动。Computer Use无法取得Muse窗口截图，人工视觉验收仍未完成。下一步仅重启并检查首页与Recording Review布局，收集反馈，不改音乐处理行为。详见`docs/iterations/v0.6-muse-ui-redesign.md`及`docs/handoffs/2026-11-26-after-muse-responsive-refinement.md`。
+- 2026-11-26 Muse UI/UX重设计：项目窗口改为一致深色主题、加大默认/最小尺寸并以左侧分类栏切换全部13个既有工作区；原Notebook页及回调仍保留为侧栏路由目标，未删除或重写音乐编辑/生成功能。首页共用Muse样式与品牌。窗口标题、诊断、OAuth返回提示、MusicXML软件名/默认标题及中英文README统一为Muse。相关UI/导入/卷帘/编配/生成/账号/分析与诊断/MusicXML测试72通过、1个发布包测试因仓库缺少`release/windows/manifest.json`而明确排除；`compileall`与`git diff --check`通过。Computer Use无法为已有Tk窗口捕获截图，因此自动布局测试通过但实际视觉截图验收尚未完成；下一步请重启后做人工视觉检查/收集反馈。
+- 2026-11-26 桌面启动与依赖修复：已安装官方64位CPython 3.9.13并成功创建项目`.venv`、安装锁定依赖。`pip check`通过；桌面诊断对 Basic Pitch、NumPy、SciPy、ONNX Runtime、Tk、TkinterDnD均可导入。首次真实Smoke出现SciPy `_fblas` DLL加载失败，强制重装锁定SciPy并恢复NumPy1.26.4/SciPy1.13.1后修复。真实`examples/fixtures/single_melody.wav`通过Basic Pitch生成12音符、complete状态和可播放MIDI，产物`work/launch-smoke-test-2/`。当前仍存在桌面UI重复进程现象，已确认不是转录成功与否的根因；具体是否为启动入口重复应在下轮独立修复。
+- 2026-11-26 用户截图澄清：Project window已打开original 609-note/76.356s项目，但选中的是“高潮多乐器编配”页，其独立PianoRoll只有导入/生成编配后才显示轨道；查看原转录应切到相邻“音符图 / Piano roll”页并点Fit piece。样本框的“重复识别”只代表复用本地已登记文件，不会重转录。Windows首次安装跨设备要求官方x64 CPython3.9；安装器不会下载Python，且依赖安装需足够磁盘空间。此机此前剩余约208MB，pip安装先Errno28；清除567.8MB可重建pip cache后完成。实际首次Basic Pitch错误根因是SciPy `_fblas` native DLL加载，不是模型文件缺失；锁定SciPy/NumPy重装后实际转录通过。安装器/离线诊断未捕获该推理路径故障，建议未来增加Basic Pitch inference import及ONNX资产核验。
+
+- 2026-11-26 已重写根目录 README.md：现以实际 Windows 桌面流程为准，补充普通用户启动、首次安装与修复、开发环境、技术栈、录音转录、项目工作流、ChatGPT 候选、常用命令、隐私、测试和已知限制，不再把多阶段规划当作已完成功能。
+- 同日完成首轮源码可维护性整改：为 pipeline、analysis、audio、transcription、MIDI I/O、candidate provider/store、project store、revision、model、report 等核心入口补充模块或函数级注释；`compileall -q piano_assistant`通过。按 hash 注释与 AST docstring 行统计，核心包注释性内容约719行、占代码/注释统计约4.28%，不满足此前课程要求中的至少30%，因此未把该指标写成已完成；后续应按报告附录选定源文件逐段补充真实解释性注释，而不是为了数字机械堆注释。
 
 - 2026-11-04 GitHub同步完成：沿用原Git范围同步全部源码/测试/文档，补15份CA2报告/无逐音输入方案/依赖锁快照到docs/ca2-preflight-snapshots/2026-11-04；work原曲/用户MIDI/试听/权重/环境/凭据继续本地保留。远端main与codex/p1b均f2d489d、无分叉；已有Git通过临时指定ucrt64/bin helper及正常用户权限访问成功，无安装或永久配置改动。完整测试1186通过1失败1排除，缺2条UI英文翻译已补；相关39通过、DPAPI正常权限单测1通过，未再跑全量。844预审文件常见密钥扫描无命中、89docsJSON通过、无>50MiB文件，diff检查通过；证据docs/sync-evidence/2026-11-04。主提交c23d732含243文件，已原子非强推至origin/codex/p1b和origin/main；最终含证据扫描90docsJSON通过、无密钥模式命中。历史5份diff/测试日志空白原样保留，源码/当前文档空白检查通过。维护任务不恢复CA2/降门槛，不新建任务。详docs/iterations/2026-11-04-github-sync.md。
 

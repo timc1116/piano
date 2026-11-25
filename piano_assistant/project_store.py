@@ -3,6 +3,10 @@
 All writes enter through source-bound operations, never arbitrary replacement
 pieces. External source paths remain historical provenance only. Blobs are
 checked on read; this is corruption detection, not hostile-tamper protection.
+
+The SQLite transaction is the source of truth for both immutable assets and
+derived versions.  Callers must not replace the project file or edit a version
+piece directly outside one of the source-bound operations in this module.
 """
 
 import hashlib
@@ -172,6 +176,12 @@ def create_project(output, recording, input_audio, piece_path, midi_path, bindin
 
 
 def _load(db):
+    """Reconstruct and verify the complete archive before exposing project state.
+
+    Stored hashes detect damaged blobs, but are not treated as proof that a
+    version is a valid edit. Each child is replayed from its parent and saved
+    operation plan, then the append-only history is checked against the head.
+    """
     if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
         raise ValueError("Project database integrity failure")
     state = db.execute("SELECT schema, head, revision, binding FROM state WHERE singleton=1").fetchone()
@@ -213,6 +223,7 @@ def _load(db):
             raise ValueError("Missing parent or invalid version kind")
     # Reconstruct stored corrections independently; do not accept arbitrary
     # replacement notes or changed locks even if the row hash was updated.
+    # Replay the version graph from its root; insertion order is not ancestry.
     verified = {"original"}
     while len(verified) < len(versions):
         ready = [ident for ident, v in versions.items() if ident not in verified
@@ -257,6 +268,7 @@ def _load(db):
             if expected != piece:
                 raise ValueError("Stored version does not match its plan")
             verified.add(ident)
+    # The history sequence is a separate invariant from the version parent graph.
     history = db.execute("SELECT revision, action, previous, current FROM history ORDER BY revision").fetchall()
     if len(history) != state[2] + 1 or not history or history[0] != (0, "initialize", None, "original"):
         raise ValueError("Invalid project history")
@@ -317,6 +329,7 @@ def _expect(state, expected_revision):
 
 
 def _move_head(db, state, ident, action):
+    """Append one audit event while moving the mutable working-version pointer."""
     revision = state[2] + 1
     db.execute("UPDATE state SET head=?, revision=? WHERE singleton=1", (ident, revision))
     db.execute("INSERT INTO history VALUES (?, ?, ?, ?)", (revision, action, state[1], ident))
@@ -383,7 +396,11 @@ def adopt_candidate(path, candidate_id, expected_revision):
 
 
 def decide_candidate_groups(path, candidate_id, accepted_group_ids, expected_revision):
-    """Atomically decide every dependency group and apply accepted groups together."""
+    """Record a final decision for all groups, adopting accepted groups atomically.
+
+    An empty accepted set is still a durable rejection decision. A nonempty set
+    creates one adoption version; partial groups are never written separately.
+    """
     from .candidate_adoption import (apply_group_decision, group_decision_plan,
                                      group_decision_record)
     with _connection(path, write=True) as db:
@@ -549,6 +566,12 @@ def _verify_candidate_group_decisions(db, versions, history):
 
 
 def _apply_project(path, plan, expected_revision, kind, action, operation):
+    """Apply one domain operation and publish its result in a single transaction.
+
+    The revision check is optimistic concurrency control. The operation must
+    derive a child from the current head; MIDI validation and version insertion
+    happen before the head/history update is committed.
+    """
     with _connection(path, write=True) as db:
         state, _, versions, _ = _load(db)
         _expect(state, expected_revision)
