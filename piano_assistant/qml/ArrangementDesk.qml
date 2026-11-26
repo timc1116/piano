@@ -95,7 +95,7 @@ Rectangle {
         function coverStatus() {
             if (!order) return ""
             switch (order.state) {
-            case "unknown": return qsTranslate("Piano","受理未知 · 缺少服务商关联键")
+            case "unknown": return qsTranslate("Piano","未收到可确认的扩写回执，无法取回结果。请先查服务商订单或扣费记录，不要重复提交。")
             case "rejected": return qsTranslate("Piano","服务商已拒绝本次请求")
             case "unsupported": return qsTranslate("Piano","扩写支持 WAV、MP3、M4A 原录音")
             case "too-short": return qsTranslate("Piano","扩写需要至少 20 秒的输入录音。")
@@ -142,6 +142,12 @@ Rectangle {
             Label { text: desk.s.error || (!continuation.cover ? desk.s.continuationStatus : "") || ""; visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Flow {
                 Layout.fillWidth: true; spacing: 6
+                StudioButton {
+                    objectName: "copyCoverSupportReference"
+                    visible: continuation.cover && continuation.order?.state === "unknown" && !!continuation.order?.supportReference
+                    text: qsTranslate("Piano","复制请求编号")
+                    onClicked: workspace.copyCoverSupportReference()
+                }
                 StudioButton {
                     objectName: "reviewProjectCover"; marked: true
                     visible: continuation.cover && continuation.order?.state === "new" && !continuation.order.legacy

@@ -164,7 +164,7 @@ ScrollView {
                 readonly property bool newOrder: root.session.coverOrderState === "new"
                 enabled: !root.session.dirty && (newOrder || root.session.coverOrderState === "accepted")
                 text: newOrder ? qsTranslate("Piano","生成 Cover…")
-                    : root.session.coverOrderState === "unknown" ? qsTranslate("Piano","受理未知 · 缺少服务商关联键")
+                    : root.session.coverOrderState === "unknown" ? qsTranslate("Piano","未收到可确认的扩写回执")
                     : root.session.coverOrderState === "rejected" ? qsTranslate("Piano","服务商已拒绝本次请求")
                     : root.session.coverReady ? qsTranslate("Piano","打开 ") + root.session.coverName + qsTranslate("Piano"," 候选") : qsTranslate("Piano","查询本次订单并取回候选")
                 onClicked: {
@@ -173,6 +173,15 @@ ScrollView {
                     coverConfirm.projectLabel = root.session.projectTitle
                     coverConfirm.open()
                 }
+            }
+            Copy {
+                visible: root.session.coverOrderState === "unknown"
+                text: qsTranslate("Piano","请先查服务商订单或扣费记录，不要重复提交。")
+            }
+            Button {
+                visible: root.session.coverOrderState === "unknown" && !!root.session.projectCover?.supportReference
+                text: qsTranslate("Piano","复制请求编号")
+                onClicked: root.bridge.copyCoverSupportReference()
             }
         }
         PhraseTrial {

@@ -10,11 +10,17 @@ from .review_marks import marks_state
 
 
 class ReviewSession:
+    """Snapshot-bound application service for project review and user decisions.
+
+    The UI delegates mutations to this controller; it supplies the revision
+    read with the displayed Piece and refreshes from the archive after writes.
+    """
     def __init__(self, path):
         self.path = path
         self.refresh()
 
     def refresh(self, version_id=None):
+        """Load project head, revision, version, and binding from one read snapshot."""
         # Piece and revision must come from the same SQLite read transaction.
         with store._connection(self.path) as db:
             state, _, versions, _ = store._load(db)
@@ -31,6 +37,7 @@ class ReviewSession:
         self.marks = marks_state(self.piece)
 
     def _current(self):
+        """Prevent edits to a historical view until it is explicitly restored."""
         if self.piece['version_id'] != self.head:
             raise ValueError('Historical version is read-only; restore it explicitly before editing')
 

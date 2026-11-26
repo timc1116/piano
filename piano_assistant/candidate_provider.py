@@ -1,4 +1,9 @@
-"""One bounded ChatGPT-plan call. No login, probe, model search or paid fallback."""
+"""Make a bounded ChatGPT-plan request for source-bound composition candidates.
+
+No login, model search, or paid fallback is implicit in this module.  The
+request is written as evidence outside the project before the provider call,
+and provider responses cannot directly replace the project work head.
+"""
 import time
 import requests
 

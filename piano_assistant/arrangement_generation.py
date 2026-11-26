@@ -38,6 +38,14 @@ def validate_plan(plan,source,start=None,end=None):
 
 
 class MotifPlanGenerator:
+    """Compile one frozen R1-style motif plan into the editable track contract.
+
+    Every phrase is a whole-motive transform, not an independently retrained
+    sequence: source pitch offsets receive one transpose and source timing
+    offsets receive one positive scale.  The implementation validates identities,
+    source fingerprints, scope, harmony evidence, and round-trippable document
+    structure before preserving expression policy or attaching a baseline.
+    """
     name='self_retrieval_countermelody_experiment_1'
 
     def generate(self,source,plan,*,cancel=None,progress=None,baseline=None):

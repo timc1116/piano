@@ -8,13 +8,16 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from . import beat_review as br
+from .ui_theme import COLORS
+from .ui_language import Language
 
 
 class BeatReviewWindow:
-    def __init__(self, parent, document, archive, editor_state=None, player_factory=None):
+    def __init__(self, parent, document, archive, editor_state=None, player_factory=None, language=None):
+        self.i18n = language if isinstance(language, Language) else Language(language or 'en')
         self.window = tk.Toplevel(parent)
-        self.window.title('拍点候选与人工确认 · 不修改演奏')
-        self.window.geometry('1180x660')
+        self.window.title(self.i18n.text('拍点候选与人工确认 · 不修改演奏'))
+        self.window.geometry('1320x820')
         self.editor_state = editor_state
         self.history = br.History(archive)
         head = self.history.read()
@@ -28,9 +31,9 @@ class BeatReviewWindow:
         self.midi_render_binding = None
         self.player_factory = player_factory
         self.folder = tempfile.TemporaryDirectory(prefix='piano-beat-review-')
-        self.message = tk.StringVar(self.window)
+        self.message = self.i18n.variable(self.window)
         self.seconds = tk.StringVar(self.window)
-        self.downbeat = tk.StringVar(self.window, value='未知')
+        self.downbeat = tk.StringVar(self.window, value=self.i18n.text('未知'))
         self.meter = tk.StringVar(self.window)
         self.unit = tk.StringVar(self.window, value='unknown')
         self.disconnected = tk.BooleanVar(self.window, value=True)
@@ -40,8 +43,10 @@ class BeatReviewWindow:
         ttk.Label(self.window, text='候选 ≠ 整体确认。灰=MIDI起音，蓝=原候选，绿=已试听认为合适的原位置，紫=待听补点，橙=人工首拍。', wraplength=1140).pack(anchor='w', padx=12, pady=6)
         self.source_label = ttk.Label(self.window, wraplength=1140)
         self.source_label.pack(anchor='w', padx=12)
-        ttk.Label(self.window, text='录音按登记偏移单独对照：尚未声学验证。拍点、首拍、拍号分别设置；未标出的边界保持未知。', foreground='#a35400').pack(anchor='w', padx=12, pady=4)
-        self.canvas = tk.Canvas(self.window, background='#f5f7fb', height=210, highlightthickness=0)
+        ttk.Label(self.window, text='录音按登记偏移单独对照：尚未声学验证。拍点、首拍、拍号分别设置；未标出的边界保持未知。',
+                  foreground='#e5b46d').pack(anchor='w', padx=18, pady=8)
+        self.canvas = tk.Canvas(self.window, background=COLORS['canvas'],
+                                height=270, highlightthickness=0)
         self.canvas.pack(fill='both', expand=True, padx=12, pady=8)
         self.canvas.bind('<Configure>', lambda _: self.draw())
         self.canvas.bind('<ButtonPress-1>', self.press)
@@ -53,9 +58,12 @@ class BeatReviewWindow:
         for label, variable, width in ([('原曲秒', self.seconds, 11)] if self.main_mode else
                                       [('原曲秒', self.seconds, 11), ('拍号（空=未知）', self.meter, 9)]):
             ttk.Label(fields, text=label).pack(side='left', padx=4)
-            ttk.Entry(fields, textvariable=variable, width=width).pack(side='left')
+            ttk.Entry(fields, textvariable=variable, width=width,
+                      style='Muse.Metric.TEntry').pack(side='left')
         if not self.main_mode:
-            ttk.Combobox(fields, textvariable=self.downbeat, values=['未知', '首拍', '非首拍'], width=8, state='readonly').pack(side='left', padx=6)
+            ttk.Combobox(fields, textvariable=self.downbeat,
+                         values=[self.i18n.text(value) for value in ('未知', '首拍', '非首拍')],
+                         width=14, state='readonly').pack(side='left', padx=6)
             ttk.Combobox(fields, textvariable=self.unit, values=['unknown', 'quarter', 'eighth', 'dotted_quarter'], width=15, state='readonly').pack(side='left')
         else:
             ttk.Label(fields, text='主拍候选 ≠ 四分音符；本轮不设置拍号/小节首拍').pack(side='left', padx=8)
@@ -75,7 +83,7 @@ class BeatReviewWindow:
         self.button(pulse, 'B 的主拍相位 1' if self.main_mode else '当前拍点隔点保留：奇数位', lambda: self.thin(0))
         self.button(pulse, 'B 的主拍相位 2' if self.main_mode else '当前拍点隔点保留：偶数位', lambda: self.thin(1))
         if self.main_mode:
-            self.window.geometry('1260x800')
+            self.window.geometry('1420x900')
             anchors = ttk.Frame(self.window)
             anchors.pack(fill='x', padx=12, pady=4)
             ttk.Label(anchors, text='少量锚点：试听秒:相对拍序；例如 0.5:0; 2.5:4（例子不代表本曲）').pack(anchor='w')
@@ -104,6 +112,7 @@ class BeatReviewWindow:
         ttk.Label(self.window, textvariable=self.message, wraplength=1130).pack(fill='x', padx=12, pady=8)
         self.window.protocol('WM_DELETE_WINDOW', self.close)
         self.refresh()
+        self.i18n.widgets(self.window)
 
     def button(self, parent, label, callback):
         ttk.Button(parent, text=label, command=lambda: self.run(callback)).pack(side='left', padx=3)
@@ -113,7 +122,8 @@ class BeatReviewWindow:
             callback()
         except Exception as error:
             self.message.set(str(error))
-            messagebox.showerror('拍点操作未完成', str(error), parent=self.window)
+            messagebox.showerror(self.i18n.text('拍点操作未完成'),
+                                 self.i18n.text(str(error)), parent=self.window)
 
     def fresh(self):
         br.require_fresh(self.edit.value, self.editor_state)
@@ -125,8 +135,10 @@ class BeatReviewWindow:
             layers=d['pulse_layers']
             self.anchor_text.set('; '.join('%.6f:%d'%(a['seconds']-lo,a['ordinal']) for a in layers.get('anchors', [])))
             self.anchor_continuous.set(any(s.get('explicit_continuity') for s in layers.get('anchor_spans', [])))
-        self.source_label.configure(text='%s | %.5f–%.5f 秒 | 源 %s | %s | 记录：%s' % (
-            Path(d['source_spec']['path']).name, lo, hi, d['source']['midi_sha256'][:12], d['status'], self.history.path))
+        self.source_label.configure(text=self.i18n.text(
+            '%s | %.5f–%.5f 秒 | 源 %s | %s | 记录：%s' % (
+                Path(d['source_spec']['path']).name, lo, hi, d['source']['midi_sha256'][:12],
+                d['status'], self.history.path), preserve_values=True))
         self.revision_box.configure(values=['%s · %s' % v for v in self.history.versions()])
         try:
             self.fresh()
@@ -149,9 +161,11 @@ class BeatReviewWindow:
     def draw(self):
         self.canvas.delete('all')
         lo, hi = self.edit.value['selection_seconds']
-        self.source_label.configure(text='%s | %.5f–%.5f 秒 | %s | 源 %s | %s' % (
-            Path(self.edit.value['source_spec']['path']).name, lo, hi, self.edit.value['status'],
-            self.edit.value['source']['midi_sha256'][:12], self.history.path))
+        self.source_label.configure(text=self.i18n.text(
+            '%s | %.5f–%.5f 秒 | %s | 源 %s | %s' % (
+                Path(self.edit.value['source_spec']['path']).name, lo, hi, self.edit.value['status'],
+                self.edit.value['source']['midi_sha256'][:12], self.history.path),
+            preserve_values=True))
         height = max(150, self.canvas.winfo_height())
         if self.main_mode:
             from .beat_gap_suggestions import heard_suitable
@@ -160,17 +174,20 @@ class BeatReviewWindow:
             for e in layers['interval_evidence']:
                 if e['status']=='unknown':
                     a,b=e['source_seconds']
-                    self.canvas.create_rectangle(self.x_at(a),28,self.x_at(b),height-35,fill='#ffe0dc',outline='')
+                    self.canvas.create_rectangle(
+                        self.x_at(a), 28, self.x_at(b), height-35,
+                        fill='#332731', outline='')
             for r in dense['beats']:
                 self.canvas.create_line(self.x_at(r['seconds']),height*.70,self.x_at(r['seconds']),height-35,
-                    fill='#238554' if heard_suitable(dense,r) else '#9e89bd')
+                    fill='#58c99f' if heard_suitable(dense,r) else '#b493ef')
         for t in self.edit.value['inference']['onset_seconds']:
             x = self.x_at(t)
-            self.canvas.create_line(x, height*.65, x, height-35, fill='#c6ccd7')
+            self.canvas.create_line(x, height*.65, x, height-35, fill='#8290a1')
         for i in range(11):
             t = lo+(hi-lo)*i/10
             x = self.x_at(t)
-            self.canvas.create_text(x, height-15, text='%.2f' % t, fill='#555')
+            self.canvas.create_text(x, height-18, text='%.2f' % t,
+                                    fill=COLORS['muted'], font=('Consolas', 12))
         for row in self.edit.value['beats']:
             x = self.x_at(row['seconds'])
             from .beat_gap_suggestions import inferred, heard_suitable
@@ -178,21 +195,26 @@ class BeatReviewWindow:
             if self.main_mode:
                 from .main_pulse import segment_supported
                 accepted = segment_supported(self.edit.value,row)
-            color = '#b05a00' if row['downbeat'] is True else '#238554' if accepted else '#8a3db5' if inferred(row) else '#3265b3'
+            color = (COLORS['note_selected'] if row['downbeat'] is True else
+                     '#58c99f' if accepted else '#b493ef' if inferred(row) else '#7798d2')
             self.canvas.create_line(x, 30, x, height-38, fill=color,
                 width=3 if row['id'] == self.selected else 1, dash=(4, 3) if row['break_before'] else ())
-            label = ('前段合' if accepted else '锚' if row['origin']=='manual_main_anchor' else '主?') if self.main_mode else (
-                '首拍' if row['downbeat'] is True else '听合适' if accepted else '补?' if inferred(row) else '?')
+            label = self.i18n.text(
+                ('前段合' if accepted else '锚' if row['origin']=='manual_main_anchor' else '主?')
+                if self.main_mode else (
+                    '首拍' if row['downbeat'] is True else '听合适' if accepted else '补?' if inferred(row) else '?'))
             if row['meter']:
                 label += ' %s/%s' % (row['meter']['numerator'], row['meter']['denominator'])
-            self.canvas.create_text(x, 15, text=label, fill=color)
+            self.canvas.create_text(x, 18, text=label, fill=color,
+                                    font=('Segoe UI Semibold', 12))
 
     def select(self, ident):
         self.selected = ident
         row = next((r for r in self.edit.value['beats'] if r['id'] == ident), None)
         if row:
             self.seconds.set('%.6f' % row['seconds'])
-            self.downbeat.set('未知' if row['downbeat'] is None else '首拍' if row['downbeat'] else '非首拍')
+            self.downbeat.set(self.i18n.text(
+                '未知' if row['downbeat'] is None else '首拍' if row['downbeat'] else '非首拍'))
             self.meter.set('%s/%s' % (row['meter']['numerator'], row['meter']['denominator']) if row['meter'] else '')
             self.unit.set(row['pulse_unit'])
             self.disconnected.set(row['break_before'])
@@ -257,8 +279,11 @@ class BeatReviewWindow:
         if self.meter.get().strip():
             n, d = map(int, self.meter.get().split('/'))
             meter = dict(numerator=n, denominator=d)
+        downbeat = next(value for label, value in
+                        (('未知', None), ('首拍', True), ('非首拍', False))
+                        if self.downbeat.get() in (label, self.i18n.text(label)))
         self.edit.update(self.selected, seconds=float(self.seconds.get()), meter=meter,
-            downbeat={'未知': None, '首拍': True, '非首拍': False}[self.downbeat.get()],
+            downbeat=downbeat,
             pulse_unit=self.unit.get(), break_before=self.disconnected.get())
         self.select(self.selected)
 
@@ -315,8 +340,10 @@ class BeatReviewWindow:
 
     def save(self, confirmed):
         self.fresh()
-        if confirmed and not messagebox.askyesno('明确确认',
-                '确认你已听审当前拍点？仅保存当前标记，未知首拍/拍号继续未知；不移动音符，不写回原工程。', parent=self.window):
+        if confirmed and not messagebox.askyesno(
+                self.i18n.text('明确确认'),
+                self.i18n.text('确认你已听审当前拍点？仅保存当前标记，未知首拍/拍号继续未知；不移动音符，不写回原工程。'),
+                parent=self.window):
             return
         value = self.history.append(self.edit.value, self.expected_revision, confirm=confirmed, editor_state=self.editor_state)
         self.expected_revision = value['revision']
@@ -347,7 +374,9 @@ class BeatReviewWindow:
         self.fresh()
         # Unsaved edits never retain the confirmed status of their parent.
         context = br.model_context(self.edit.value, self.editor_state, include_candidates=True)
-        path = filedialog.asksaveasfilename(parent=self.window, defaultextension='.json', initialfile='beat-context.json')
+        path = filedialog.asksaveasfilename(
+            parent=self.window, title=self.i18n.text('导出可选模型上下文'),
+            defaultextension='.json', initialfile='beat-context.json')
         if path:
             target = Path(path).resolve()
             protected = [self.history.path.resolve(), Path(self.edit.value['source_spec']['path']).resolve()]

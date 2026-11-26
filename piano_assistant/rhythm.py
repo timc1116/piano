@@ -7,6 +7,7 @@ from .time_grid import TimeGrid
 
 
 def locate(clock, seconds):
+    """Locate a performance time without treating an unconfirmed grid as fact."""
     result = {"seconds": seconds, "beat": None, "position": None,
               "status": "no_confirmed_grid"}
     if clock is None:
@@ -27,6 +28,13 @@ def interval(clock, start, end):
 
 
 def analyze_rhythm(piece):
+    """Return performed-time locations, event-gap candidates, and fixed density windows.
+
+    Note intervals are unioned across tracks to find symbolic gaps; two-second
+    windows count both note attacks and exact distinct onset times. These are
+    descriptive measurements only: the function does not infer acoustic rests,
+    include pedal sustain, quantize events, or mutate the source Piece.
+    """
     clock = TimeGrid(piece["time_grid"]) if "time_grid" in piece else None
     notes = sorted(piece["notes"], key=lambda n: (n["start"], n["id"]))
     duration = piece["duration_seconds"]
@@ -49,6 +57,7 @@ def analyze_rhythm(piece):
                          "kind": kind, "location": interval(clock, cursor, start)})
         cursor = max(cursor, end)
     starts = [n["start"] for n in notes]
+    # Keep exact onset values separate; near-simultaneous attacks are not merged.
     distinct = sorted(set(starts))
     windows = []
     # Fixed seconds windows remain comparable when the grid is edited.
@@ -72,6 +81,7 @@ def analyze_rhythm(piece):
 
 
 def attach_locations(piece, analysis):
+    """Add confirmed-grid coordinates to analysis records without changing notes."""
     clock = TimeGrid(piece["time_grid"]) if "time_grid" in piece else None
     for collection in (analysis["segments"], analysis["review_flags"], analysis["outer_voice_candidates"]):
         for item in collection:

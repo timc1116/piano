@@ -952,6 +952,7 @@ class WorkspaceBridge(QObject):
             order='too-short'
         return dict(state=order, key=key, audio=whole,
                     result=bool(spec and spec.result.is_file()),
+                    supportReference=suno_api_io.support_reference(spec) if order=='unknown' and spec else '',
                     legacy=bool(legacy), name=legacy.name if legacy else display_title(model,model.source),
                     recordingName=getattr(model,'recording_name',''),
                     loadedResult=bool(spec and model.source==spec.result.resolve()))
@@ -973,6 +974,12 @@ class WorkspaceBridge(QObject):
         self.prepared_cover=(token,self.model,snap)
         return dict(token=token,name=mode['recordingName'] or snap['title'],format=snap['audio'].suffix.upper()[1:],
                     seconds=f"{snap['duration']:.2f}", size=f"{snap['size']/1024/1024:.2f}", prompt=snap['prompt'])
+
+    @Slot()
+    def copyCoverSupportReference(self):
+        reference = self.coverMode().get('supportReference')
+        if reference:
+            QGuiApplication.clipboard().setText(reference)
 
     @Slot(str)
     def cancelProjectCover(self,token):

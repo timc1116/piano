@@ -3,7 +3,7 @@ from decimal import Decimal
 from dataclasses import replace
 from hashlib import sha256
 import json
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 import requests
@@ -116,6 +116,73 @@ def test_partial_response_preserves_delivered_bytes(order):
     assert saved['phase'] == 'reading_response' and saved['response_bytes_read'] == 3
 
 
+def test_marker_is_not_published_if_staging_fails(order, monkeypatch):
+    def interrupted(_doc, stream, **_options):
+        stream.write('{')
+        raise OSError('simulated interrupted disk write')
+
+    monkeypatch.setattr(cover.json, 'dump', interrupted)
+    client = Mock()
+    with pytest.raises(OSError):
+        cover.submit_once(client)
+    assert cover.order_state() == 'new'
+    client.post.assert_not_called()
+    assert len(list(order.parent.iterdir())) == 2
+
+
+def test_response_headers_survive_before_body_finishes(order):
+    spec = cover.legacy_order()
+    client = Mock()
+    reply = response(200, b'')
+
+    def interrupted(_):
+        assert cover.order_state(spec) == 'unknown'
+        assert cover.support_reference(spec) == 'fake-trace'
+        assert cover._read_receipt(spec)['phase'] == 'reading_response'
+        raise requests.exceptions.ChunkedEncodingError()
+        yield b''
+
+    reply.iter_content = interrupted
+    client.post.return_value = reply
+    with pytest.raises(ValueError, match='受理未知'):
+        cover.submit_once(client)
+    assert cover.support_reference(spec) == 'fake-trace'
+    client.post.assert_called_once()
+
+
+def test_accepted_checkpoint_exists_before_response_cleanup(order):
+    spec = cover.legacy_order()
+    reply = response(200, b'{"code":200,"data":{"clips":[{"song_id":"exact-id"}]}}')
+    client = Mock()
+    context = Mock()
+    context.__enter__ = Mock(return_value=reply)
+
+    def exiting(*_):
+        assert cover.order_state(spec) == 'accepted'
+        assert cover._read_receipt(spec)['song_ids'] == ['exact-id']
+
+    context.__exit__ = Mock(side_effect=exiting)
+    client.post.return_value = context
+    assert cover.submit_once(client) == ['exact-id']
+    context.__exit__.assert_called_once()
+
+
+def test_busy_header_checkpoint_does_not_discard_final_receipt(order, monkeypatch):
+    save = cover.save_record
+
+    def busy_header(path, row, **options):
+        if row.get('phase') == 'reading_response':
+            raise PermissionError('simulated sharing conflict')
+        save(path, row, **options)
+
+    monkeypatch.setattr(cover, 'save_record', busy_header)
+    client = Mock()
+    client.post.return_value = response(200, b'{"code":200,"data":{"clips":[{"song_id":"valid-id"}]}}')
+    assert cover.submit_once(client) == ['valid-id']
+    assert cover.order_state() == 'accepted'
+    client.post.assert_called_once()
+
+
 def test_changed_audio_rejected_before_order(order):
     order.write_bytes(b'different recording')
     with pytest.raises(ValueError):
@@ -146,3 +213,54 @@ def test_new_recording_uses_only_its_verified_copy_and_own_receipt(order, tmp_pa
     assert params['style'] == spec.style and params['instrumental'] and not params['max_mode']
     assert cover.order_state(spec) == 'accepted' and cover.order_state() == 'new'
     client.post.assert_called_once()
+
+@pytest.mark.parametrize('url', [
+    'https://unlisted.example/signed?token=secret',
+    'https://cdn1.suno.ai:bad/a',
+    None,
+    'https://cdn1.suno.ai/expired',
+])
+def test_collect_uses_fixed_download_for_exact_song(tmp_path, monkeypatch, url):
+    from types import SimpleNamespace
+    ident = '12345678-1234-4234-8234-123456789abc'
+    fixed = MagicMock()
+    media = MagicMock()
+    media.get.return_value.__enter__.return_value = response(404, b'')
+    media.__enter__.return_value = media
+    monkeypatch.setattr(cover.requests, 'Session', lambda: media)
+    monkeypatch.setattr(cover, 'api', lambda c, endpoint, body: [
+        {'song_id': ident, 'status': 'completed', 'audio_url': url}
+    ])
+    reply = response(200, b'audio fixture')
+    reply.headers['Content-Type'] = 'audio/mpeg'
+    fixed.post.return_value.__enter__.return_value = reply
+    path = tmp_path / 'candidate-1.mp3'
+    assert cover.collect(fixed, [ident], SimpleNamespace(folder=tmp_path)) == [path]
+    assert path.read_bytes() == b'audio fixture'
+    fixed.post.assert_called_once_with(cover.ORIGIN + '/api/music/download-file',
+        json={'song_id': ident, 'kind': 'song'}, stream=True, timeout=(15, 120), allow_redirects=False)
+    fixed.get.assert_not_called()
+    if url == 'https://cdn1.suno.ai/expired':
+        assert media.get.call_count == 1
+    else:
+        media.get.assert_not_called()
+
+
+@pytest.mark.parametrize('status,mime', [(302, 'audio/mpeg'), (200, 'application/json')])
+def test_collect_rejects_non_audio_api_response(tmp_path, monkeypatch, status, mime):
+    from types import SimpleNamespace
+    ident = '12345678-1234-4234-8234-123456789abc'
+    fixed, media = MagicMock(), MagicMock()
+    media.__enter__.return_value = media
+    monkeypatch.setattr(cover.requests, 'Session', lambda: media)
+    monkeypatch.setattr(cover, 'api', lambda *a: [
+        {'song_id': ident, 'status': 'completed', 'audio_url': 'https://unlisted.example/file'}
+    ])
+    reply = response(status, b'not audio')
+    reply.headers.update({'Content-Type': mime, 'Location': 'https://unlisted.example/file'})
+    fixed.post.return_value.__enter__.return_value = reply
+    with pytest.raises(ValueError, match='原订单'):
+        cover.collect(fixed, [ident], SimpleNamespace(folder=tmp_path))
+    assert not list(tmp_path.glob('*.mp3'))
+    assert fixed.post.call_count == 1
+    media.get.assert_not_called()

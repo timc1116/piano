@@ -166,7 +166,9 @@ def test_legacy_cover_display_snapshot_does_not_cache_action_gate(bridge, monkey
 
     monkeypatch.setattr(suno_api_io, 'project_order', lambda model: legacy)
     monkeypatch.setattr(suno_api_io, 'order_state', status)
+    monkeypatch.setattr(suno_api_io, 'support_reference', lambda spec: 'trace-fixture')
     assert bridge.state['coverOrderState'] == bridge.state['projectCover']['state'] == 'unknown'
+    assert bridge.state['projectCover']['supportReference'] == 'trace-fixture'
     assert reads == ['unknown']
     assert bridge.coverMode()['state'] == 'accepted'
     bridge.changed.emit()

@@ -1464,8 +1464,20 @@
       <translation>取消轉錄</translation>
     </message>
     <message>
-      <source>受理未知 · 缺少服务商关联键</source>
-      <translation>受理未知 · 缺少服務商關聯鍵</translation>
+      <source>未收到可确认的扩写回执，无法取回结果。请先查服务商订单或扣费记录，不要重复提交。</source>
+      <translation>未收到可確認的擴寫回執，無法取回結果。請先查服務商訂單或扣費記錄，不要重複提交。</translation>
+    </message>
+    <message>
+      <source>未收到可确认的扩写回执</source>
+      <translation>未收到可確認的擴寫回執</translation>
+    </message>
+    <message>
+      <source>请先查服务商订单或扣费记录，不要重复提交。</source>
+      <translation>請先查服務商訂單或扣費記錄，不要重複提交。</translation>
+    </message>
+    <message>
+      <source>复制请求编号</source>
+      <translation>複製請求編號</translation>
     </message>
     <message>
       <source>受理未知：响应格式无法识别。</source>

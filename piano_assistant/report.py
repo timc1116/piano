@@ -1,3 +1,5 @@
+"""Render deterministic Markdown reports and AI-safe critique context."""
+
 import json
 
 from .analysis import note_name

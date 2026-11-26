@@ -119,3 +119,11 @@ def test_invalid_media_route_never_contacts_host(tmp_path,url):
     with pytest.raises(ValueError):
         pc.download(media,url,tmp_path/'candidate.mp3')
     media.get.assert_not_called()
+
+@pytest.mark.parametrize('host', [
+    'cdn.suno-api.io', 'media.suno-api.io',
+    'suno-api-hk-1437223057.cos.ap-hongkong.myqcloud.com',
+])
+def test_documented_media_host_is_trusted_by_exact_name(host):
+    assert pc.trusted_media_url('https://' + host + '/audio.mp3?signature=fixture')
+    assert not pc.trusted_media_url('https://' + host + '.example.com/audio.mp3')

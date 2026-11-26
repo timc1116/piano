@@ -1,4 +1,9 @@
-"""Explicit note edits with immutable versions and user-confirmed note locks."""
+"""Apply explicit note edits to immutable Piece versions.
+
+The source piece is never mutated.  Every change is checked against source
+identity, range, protection, and annotation locks before a derived piece is
+created.
+"""
 
 import copy
 import hashlib
@@ -13,6 +18,12 @@ from .protection import check_note_change, validate_transition, contains
 
 
 def apply_edits(piece, plan):
+    """Return a new Piece after applying one explicit, source-bound edit plan.
+
+    The plan is checked for schema, source/version identity, unique note IDs,
+    editable fields, and all locks before the derived copy can be returned.
+    Stable version IDs make the same parent/plan pair reproducible.
+    """
     validate_piece(piece)
     if not isinstance(plan, dict) or any(key in plan for key in ("constraints", "preserve_roles", "editable_range")):
         raise ValueError("Use constrain to explicitly save or replace intent constraints before revise")
@@ -22,6 +33,7 @@ def apply_edits(piece, plan):
         raise ValueError("Revision source mismatch")
     if not isinstance(plan["edits"], list):
         raise ValueError("Revision edits must be a list")
+    # Work on a deep copy so any rejected edit leaves the caller's Piece untouched.
     updated = copy.deepcopy(piece)
     by_id = {n["id"]: n for n in updated["notes"]}
     requested_locks = plan.get("locked_note_ids", [])
@@ -61,6 +73,7 @@ def apply_edits(piece, plan):
     if not seen:
         raise ValueError("Revision must contain edits")
     retain_plan_locks(updated, requested_locks)
+    # Pitch/time changes can invalidate labels that were tied to the old notes.
     invalidate_labels(updated, relabel)
     if relabel:
         updated.pop("notation_voices", None)
@@ -74,6 +87,7 @@ def apply_edits(piece, plan):
 
 
 def compare(original, revised):
+    """Describe note-level and relevant metadata differences between versions."""
     validate_piece(original)
     validate_piece(revised)
     if original["piece_id"] != revised["piece_id"]:

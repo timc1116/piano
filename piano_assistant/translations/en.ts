@@ -1464,8 +1464,20 @@ Performance data is retained. Pedal lines are omitted.</translation>
       <translation>Cancel job</translation>
     </message>
     <message>
-      <source>受理未知 · 缺少服务商关联键</source>
-      <translation>Acceptance unknown · missing provider ID</translation>
+      <source>未收到可确认的扩写回执，无法取回结果。请先查服务商订单或扣费记录，不要重复提交。</source>
+      <translation>No confirmed expansion receipt. Check the provider’s orders or charges before trying again.</translation>
+    </message>
+    <message>
+      <source>未收到可确认的扩写回执</source>
+      <translation>No confirmed expansion receipt</translation>
+    </message>
+    <message>
+      <source>请先查服务商订单或扣费记录，不要重复提交。</source>
+      <translation>Check the provider’s orders or charges before trying again.</translation>
+    </message>
+    <message>
+      <source>复制请求编号</source>
+      <translation>Copy request ID</translation>
     </message>
     <message>
       <source>受理未知：响应格式无法识别。</source>

@@ -1,7 +1,7 @@
 """Plain-language project analysis presentation; no new musical inference."""
 
 
-def analysis_summary(piece, analysis, review, language='zh'):
+def analysis_summary(piece, analysis, review, language='en'):
     confirmed_roles = [row for row in piece.get('annotations', {}).get('notes', [])
                        if row.get('role', {}).get('status') == 'user_confirmed']
     grid = piece.get('time_grid')

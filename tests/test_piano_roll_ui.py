@@ -97,6 +97,8 @@ def test_roll_window_events_save_and_layout(project):
     try:
         root.update()
         roll=w.roll
+        assert any(roll.canvas.type(item) == 'polygon'
+                   for item in roll.canvas.find_all())
         a,b,c,d=roll.rects['a']
         event=SimpleNamespace(x=(a+c)/2,y=(b+d)/2)
         roll.press(event); roll.release(event); root.update()

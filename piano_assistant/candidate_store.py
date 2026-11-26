@@ -1,4 +1,9 @@
-"""Candidate batch transactions and independent archive replay."""
+"""Archive and verify AI candidate batches.
+
+Candidate responses are not project writes by themselves.  They remain in an
+independent evidence directory until every dependency group and MIDI artifact
+passes validation and the user starts an explicit adoption transaction.
+"""
 import json
 import math
 
@@ -7,6 +12,7 @@ from .candidates import evaluate_response
 
 
 def validate_call(call):
+    """Validate the provider/audit record without treating usage as a score."""
     if not isinstance(call, dict) or set(call) != {
             'provider', 'model', 'requested_model', 'usage', 'elapsed_seconds', 'state'}:
         raise ValueError('Invalid provider call record')
@@ -24,6 +30,7 @@ def validate_call(call):
 
 
 def _records(db):
+    """Read hash-checked candidate evidence records in stable insertion order."""
     if not db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='candidate_batches'").fetchone():
         return []
     records = []
@@ -38,6 +45,11 @@ def _records(db):
 
 
 def verify_batches(db, versions, history):
+    """Recompute every stored response and match it to versions and history.
+
+    This rejects orphaned candidate versions, omitted generation events, and
+    stored plans whose regenerated Piece or MIDI differs from the archive.
+    """
     registered, revisions = set(), set()
     for record in _records(db):
         request = record['request']
@@ -66,6 +78,7 @@ def verify_batches(db, versions, history):
 
 
 def save_batch(path, request, response, call, expected_revision, cancelled=None):
+    """Validate and atomically archive a candidate batch without adopting it."""
     validate_call(call)
     with store._connection(path, write=True) as db:
         state, _, versions, _ = store._load(db)
@@ -73,7 +86,7 @@ def save_batch(path, request, response, call, expected_revision, cancelled=None)
         if request.get('revision') != expected_revision:
             raise ValueError('Candidate request revision mismatch')
         result, pieces = evaluate_response(versions[state[1]]['piece'], request, response)
-        # Render/read back every accepted candidate before any row is committed.
+        # Render and round-trip all candidates before publishing any batch row.
         midis = {ident: store._render_midi(piece) for ident, piece in pieces.items()}
         if cancelled and cancelled():
             raise ValueError('Generation cancelled')
@@ -99,6 +112,7 @@ def list_batches(path):
 
 
 def prepare_request(path, intent, expected_revision):
+    """Build a request from the current head only, rejecting stale UI snapshots."""
     from .candidates import build_request
     with store._connection(path) as db:
         state, _, versions, _ = store._load(db)

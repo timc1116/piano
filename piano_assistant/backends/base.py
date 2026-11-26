@@ -10,6 +10,11 @@ from ..model import sha256, validate_piece
 
 @dataclass(frozen=True)
 class BackendCapabilities:
+    """Declared transcription semantics used to validate an adapter's output.
+
+    These fields describe what the backend can support; they do not imply that
+    an uncertain measurement (for example calibrated confidence) was produced.
+    """
     name: str
     sample_rate: int
     pedal_estimation: bool
@@ -25,11 +30,13 @@ class BackendCapabilities:
 
 @dataclass(frozen=True)
 class TranscriptionRequest:
+    """Immutable input/output boundary shared by every transcription backend."""
     source: Path
     output_dir: Path
 
 
 class TranscriptionBackend(Protocol):
+    """Structural interface: adapters need no shared concrete base class."""
     capabilities: BackendCapabilities
 
     def transcribe(self, request: TranscriptionRequest) -> dict:
@@ -38,7 +45,11 @@ class TranscriptionBackend(Protocol):
 
 
 def validate_result(piece, request, capabilities):
-    """Check provenance and certainty before publishing backend output."""
+    """Enforce the common Piece, provenance, and evidence contract.
+
+    Backends may use different libraries, but downstream analysis must receive
+    the same schema and must not mistake unsupported evidence for a measurement.
+    """
     validate_piece(piece)
     if piece["engine"]["name"] != capabilities.name:
         raise ValueError("Backend result has the wrong engine name")
@@ -49,6 +60,7 @@ def validate_result(piece, request, capabilities):
     if not capabilities.pedal_estimation and piece["pedals"]:
         raise ValueError("Backend cannot report unestimated pedal events")
     for note in piece["notes"]:
+        # Provenance and capability checks prevent adapters from overstating certainty.
         if note.get("origin") != "audio_transcription":
             raise ValueError("Audio backend must preserve transcription provenance")
         if "confidence" not in note or "activation_score" not in note:

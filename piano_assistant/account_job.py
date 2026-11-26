@@ -10,6 +10,13 @@ from . import chatgpt_auth as auth
 
 
 class AccountJob:
+    """Own one cancellable account operation and its thread-to-Tk event queue.
+
+    Credential and DPAPI work stays inside the worker; the UI thread only starts,
+    cancels, and drains typed status/result events.  Cancellation is cooperative:
+    a backend may observe the Event, while stale progress from another operation
+    is not transferred onto project state by this class.
+    """
     def __init__(self, operation, proxy=None, folder=auth.DEFAULT_FOLDER, backend=auth):
         if operation not in ('status', 'login', 'reauthorize', 'logout', 'models'):
             raise ValueError('Unknown account operation')

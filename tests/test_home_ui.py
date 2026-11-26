@@ -41,6 +41,31 @@ def registered(sample):
                 local_path=str(sample), sha256='a' * 64)
 
 
+def test_home_controls_fit_the_available_window(tmp_path, monkeypatch):
+    monkeypatch.setattr(review_ui, 'backend_statuses', ready_backends)
+    root = create_root()
+    home = HomeWindow(root, lambda _path: None, job_factory=FakeJob,
+                      settings_path=tmp_path / 'language.json')
+    try:
+        root.update()
+        pending = [root]
+        widgets = []
+        while pending:
+            current = pending.pop()
+            widgets.append(current)
+            pending.extend(current.winfo_children())
+        bounds = (root.winfo_rootx() + root.winfo_width(),
+                  root.winfo_rooty() + root.winfo_height())
+        for widget in widgets:
+            if widget.winfo_ismapped() and widget.winfo_class() in {
+                    'TButton', 'TEntry', 'TCombobox'}:
+                assert widget.winfo_width() >= widget.winfo_reqwidth() - 2
+                assert widget.winfo_rootx() + widget.winfo_width() <= bounds[0] + 2
+                assert widget.winfo_rooty() + widget.winfo_height() <= bounds[1] + 2
+    finally:
+        home.close()
+
+
 def test_double_click_launcher_uses_hidden_python_without_powershell():
     launcher = Path(__file__).parents[1] / '启动钢琴创作助手.vbs'
     payload = launcher.read_bytes()
@@ -63,6 +88,9 @@ def test_home_is_real_cold_start_drop_target_and_bilingual(tmp_path, monkeypatch
                       language='zh', settings_path=tmp_path / 'language.json')
     try:
         assert home.sample_drop_zone.winfo_exists()
+        assert home.sample_drop_zone.winfo_class() == 'Canvas'
+        assert any(home.sample_drop_zone.type(item) == 'polygon'
+                   for item in home.sample_drop_zone.find_all())
         if root.sample_drop_available:
             assert root.tk.call('bind', str(home.sample_drop_zone), '<<Drop>>')
         home.register_sample_paths([str(sample)])
@@ -73,6 +101,7 @@ def test_home_is_real_cold_start_drop_target_and_bilingual(tmp_path, monkeypatch
         assert '未上传' in home.sample_status.get()
         home.set_language('en')
         assert home.language_choice.get() == 'English'
+        assert 'Muse' in root.title()
         assert 'not uploaded' in home.sample_status.get()
         assert 'Ready in the main environment' in home.backend_label.cget('text')
         monkeypatch.setattr('piano_assistant.desktop_diagnostics.diagnose', lambda: {
@@ -81,6 +110,21 @@ def test_home_is_real_cold_start_drop_target_and_bilingual(tmp_path, monkeypatch
         home.check_installation()
         assert 'Local installation ready' in home.installation_status.get()
         assert 'manual replacement' in home.installation_status.get()
+    finally:
+        home.close()
+
+
+def test_home_ignores_legacy_language_preference(tmp_path, monkeypatch):
+    settings = tmp_path/'language.json'
+    settings.write_text('{"language":"zh"}', encoding='utf-8')
+    monkeypatch.setattr(review_ui, 'backend_statuses', ready_backends)
+    root = create_root()
+    home = HomeWindow(root, lambda _path: None, job_factory=FakeJob, settings_path=settings)
+    try:
+        assert home.i18n.language == 'en'
+        assert not hasattr(home, 'language_box')
+        assert home.start_button.cget('text') == 'Transcribe & create project'
+        assert home.backend_label.cget('text').startswith('basic-pitch: Available')
     finally:
         home.close()
 

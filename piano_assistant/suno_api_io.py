@@ -125,10 +125,22 @@ def account_balance():
     return tuple(amounts)
 
 
-def save_record(path, data):
-    with NamedTemporaryFile('w', encoding='utf8', dir=path.parent, delete=False) as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(f.name, path)
+def save_record(path, data, *, exclusive=False):
+    """Publish complete records; an exclusive marker never replaces another attempt."""
+    staged = None
+    try:
+        with NamedTemporaryFile('w', encoding='utf8', dir=path.parent, delete=False) as f:
+            staged = Path(f.name)
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        if exclusive:
+            os.link(staged, path)
+        else:
+            os.replace(staged, path)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
 
 
 def api(client, endpoint, body=None, query=None):
@@ -176,8 +188,23 @@ def order_state(order_spec=None):
     return 'rejected' if r.get('state') == 'rejected' else 'unknown'
 
 
+def support_reference(spec):
+    """A reference for support only; never use it to adopt or resend an order."""
+    receipt = _read_receipt(spec)
+    headers = receipt.get('trace_headers')
+    headers = headers if isinstance(headers, dict) else {}
+    for value in (receipt.get('provider_request_id'), headers.get('X-Request-ID'),
+                  headers.get('X-Trace-ID'), headers.get('CF-Ray')):
+        if isinstance(value, str) and re.fullmatch(r'[A-Za-z0-9._:-]{1,128}', value):
+            return value
+    return ''
+
+
 def submit_once(client, order_spec=None):
     spec = order_spec or legacy_order()
+    marker = spec.folder/'order.json'
+    if marker.exists():
+        raise FileExistsError('这段录音已有订单，不会重发。')
     if sha256(spec.preview.read_bytes()).hexdigest() != spec.preview_digest:
         raise ValueError('已选录音的预览校验失败。')
     audio = spec.upload.read_bytes()
@@ -200,14 +227,12 @@ def submit_once(client, order_spec=None):
                 waitAudio=False)
     # The exclusive marker must survive even a lost response or a second Windows instance.
     local_id = uuid4().hex
-    with (spec.folder/'order.json').open('x', encoding='utf8') as f:
-        json.dump(dict(title=spec.title, local_attempt_id=local_id, sha256=spec.preview_digest, available=str(available),
-                       upload_sha256=spec.upload_digest, upload_bytes=len(audio),
-                       options={k:v for k,v in body.items() if k != 'file_base64'},
-                       today_consumed=str(consumed), submitted_at=time.time(),
-                       **({'operation': spec.operation} if spec.operation else {})), f)
-        f.flush()
-        os.fsync(f.fileno())
+    save_record(marker, dict(
+        title=spec.title, local_attempt_id=local_id, sha256=spec.preview_digest, available=str(available),
+        upload_sha256=spec.upload_digest, upload_bytes=len(audio),
+        options={k:v for k,v in body.items() if k != 'file_base64'},
+        today_consumed=str(consumed), submitted_at=time.time(),
+        **({'operation': spec.operation} if spec.operation else {})), exclusive=True)
     endpoint = '/api/music/upload-cover'
     record = dict(local_attempt_id=local_id, source=endpoint, state='unknown',
                   phase='awaiting_headers', http_status=None, request_write_complete=None,
@@ -215,6 +240,13 @@ def submit_once(client, order_spec=None):
     if spec.operation:
         record['operation'] = spec.operation
     started = time.monotonic()
+    receipt_path = spec.folder/'receipt.json'
+    finalized = False
+
+    def persist():
+        record['elapsed_seconds'] = round(time.monotonic() - started, 3)
+        save_record(receipt_path, record)
+
     try:
         with client.post(ORIGIN + endpoint, json=body, stream=True, timeout=(20, 320),
                          allow_redirects=False) as response:
@@ -223,6 +255,11 @@ def submit_once(client, order_spec=None):
                 value = response.headers.get(name, '')
                 if re.fullmatch(r'[A-Za-z0-9._:-]{1,128}', value):
                     record.setdefault('trace_headers', {})[name] = value
+            try:
+                persist()  # Preserve the support reference if the worker exits while reading.
+            except OSError:
+                # A busy file must not prevent reading and saving a usable final receipt.
+                pass
             received = bytearray()
             for chunk in response.iter_content(8192):
                 if spec.operation and len(received)+len(chunk)>512*1024:
@@ -249,6 +286,8 @@ def submit_once(client, order_spec=None):
             if (response.status_code in (200, *rejected_codes) and code in rejected_codes
                     and (response.status_code == 200 or response.status_code == code)):
                 record.update(state='rejected', provider_code=code)
+                persist()
+                finalized = True
                 raise ValueError(f'服务商明确拒绝请求（{code}）。')
             clips = data.get('clips') if isinstance(data, dict) else None
             ids = [c.get('song_id') if isinstance(c, dict) else None for c in clips] if isinstance(clips, list) else None
@@ -256,13 +295,15 @@ def submit_once(client, order_spec=None):
             if response.status_code != 200 or not success or not _valid_ids(ids) or (spec.operation and len(ids)>2):
                 raise ValueError('受理未知：缺少可核实的服务商歌曲编号。')
             record.update(state='accepted', song_ids=ids)
+            persist()  # Collection/restart can now use the exact song IDs without a new upload.
+            finalized = True
             return ids
     except (requests.RequestException, json.JSONDecodeError, UnicodeDecodeError) as exc:
         record['exception_type'] = type(exc).__name__
         raise ValueError('受理未知：未取得完整可验证的回执。') from None
     finally:
-        record['elapsed_seconds'] = round(time.monotonic() - started, 3)
-        save_record(spec.folder/'receipt.json', record)
+        if not finalized:
+            persist()
 
 
 def collect(client, ids, spec):
@@ -285,21 +326,22 @@ def collect(client, ids, spec):
         for index, ident in enumerate(ids, 1):
             if states[ident] not in ('complete', 'completed'):
                 continue
-            url = songs[ident].get('audio_url', '')
-            if not url.startswith('https://'):
-                raise ValueError('已完成歌曲暂缺可用音频地址。')
-            if spec.operation:
-                from .project_cover import download
-                path = spec.folder / f'candidate-{index}.mp3'
+            from .project_cover import CandidateUnavailable, download, save_candidate_response
+
+            url = songs[ident].get('audio_url')
+            path = spec.folder / f'candidate-{index}.mp3'
+            try:
                 download(media, url, path)
-                files.append(path)
-                continue
-            with media.get(url, timeout=(15, 120)) as response:
-                if response.status_code != 200 or not response.content:
-                    raise ValueError(f'取回音频失败（HTTP {response.status_code}）。')
-                path = spec.folder / f'candidate-{index}.mp3'
-                path.write_bytes(response.content)
-                files.append(path)
+            except (CandidateUnavailable, requests.RequestException):
+                # API origin is fixed; never forward authentication to a redirect.
+                try:
+                    with client.post(ORIGIN + '/api/music/download-file',
+                                     json={'song_id': ident, 'kind': 'song'},
+                                    stream=True, timeout=(15, 120), allow_redirects=False) as response:
+                        save_candidate_response(response, path, require_audio_type=True)
+                except (CandidateUnavailable, requests.RequestException):
+                    raise ValueError('扩写已完成，但音频暂未取回。请用原订单重查，不用重新提交。') from None
+            files.append(path)
     if not files:
         raise ValueError('服务未生成可用候选。')
     return files

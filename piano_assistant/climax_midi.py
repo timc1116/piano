@@ -35,6 +35,14 @@ def canonical(value):
 
 
 class MidiClock:
+    """Convert between source ticks and seconds under an observed tempo map.
+
+    The source is allowed to change tempo and is rejected when it uses a
+    non-synchronous MIDI format or multiple ports.  Conversion is piecewise:
+    tempo events divide the timeline, and each segment uses only the tempo
+    active at its start.  This object is a local conversion service, not a
+    claim that MIDI ticks or bar positions describe human timing.
+    """
     def __init__(self, midi):
         if midi.type == 2 or midi.ticks_per_beat <= 0:
             raise ValueError('Only synchronous PPQ MIDI (type 0/1) is supported')
@@ -67,10 +75,12 @@ class MidiClock:
         self.duration = self.to_seconds(self.end_tick)
 
     def to_seconds(self, tick):
+        """Map a tick to seconds using the tempo segment containing that tick."""
         i = max(0, bisect_right(self.ticks, tick)-1)
         return self.seconds[i] + mido.tick2second(tick-self.ticks[i], self.resolution, self.tempi[i])
 
     def to_tick(self, seconds):
+        """Map seconds back to rounded PPQ ticks, still without quantizing music."""
         i = max(0, bisect_right(self.seconds, seconds)-1)
         return round(self.ticks[i] + mido.second2tick(seconds-self.seconds[i], self.resolution, self.tempi[i]))
 

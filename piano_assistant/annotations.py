@@ -1,4 +1,10 @@
-"""Explicit per-note labels and persistent performance locks; no voice inference."""
+"""Explicit per-note labels and persistent performance locks; no voice inference.
+
+Annotations partition into two independent kinds of state: semantic labels
+(role/hand) and edit protection (locked).  Labels are evidence-bearing values
+with provenance status, while locks are structural note identities that survive
+revisions.  Neither type is allowed to infer a voice or replace project rules.
+"""
 
 import copy
 import hashlib
@@ -28,6 +34,7 @@ def _label(label, field):
 
 
 def validate_annotations(data, note_ids):
+    """Require complete one-entry-per-note identity and status/value consistency."""
     if not isinstance(data, dict) or set(data) != {"version", "notes"} or data["version"] != "1":
         raise ValueError("Invalid annotations version or fields")
     if not isinstance(data["notes"], list):
@@ -52,7 +59,12 @@ def locked_note_ids(piece):
 
 
 def retain_plan_locks(piece, locks):
-    """Legacy explicit plan locks now survive successful revisions."""
+    """Carry explicit plan identities into the revision's annotation map.
+
+    This is a migration compatibility bridge for plans predating the canonical
+    annotations data.  It creates only missing lock entries and never infers
+    labels for notes that were not named by the plan.
+    """
     if not locks:
         return
     data = piece.setdefault("annotations", {"version": "1", "notes": []})
@@ -72,6 +84,11 @@ def invalidate_labels(piece, changed_ids):
 
 
 def annotate(piece, plan):
+    """Apply one confirmed annotation update while preserving semantic provenance.
+
+    Protected notes may not change labels without explicit unlock; successful
+    updates invalidate derived hand/voice caches but do not run voice inference.
+    """
     from .model import validate_piece
     validate_piece(piece)
     from .protection import protected_ids

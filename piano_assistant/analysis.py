@@ -1,4 +1,9 @@
-"""Conservative symbolic evidence, not an aesthetic or performance verdict."""
+"""Build conservative symbolic music evidence from one Piece JSON object.
+
+This module deliberately does not turn an heuristic into a confirmed melody,
+chord, harmony, beat, or performance judgment.  Each result carries a status
+and enough provenance for a later human or AI to verify its source.
+"""
 
 from collections import defaultdict
 from copy import deepcopy
@@ -21,6 +26,11 @@ def note_name(pitch):
 
 
 def onset_groups(notes, tolerance=0.08):
+    """Sort notes and group attacks within ``tolerance`` of each group's first attack.
+
+    This is fixed-anchor grouping, not a chain of pairwise-near attacks; the
+    resulting groups are analysis windows, not confirmed beats or measures.
+    """
     groups = []
     for note in sorted(notes, key=lambda n: (n["start"], n["pitch"])):
         if not groups or note["start"] - groups[-1][0]["start"] > tolerance:
@@ -30,6 +40,7 @@ def onset_groups(notes, tolerance=0.08):
 
 
 def chord_candidate(notes, basis):
+    """Return a symbolic chord hypothesis only when at least three pitch classes exist."""
     if len({n["pitch"] % 12 for n in notes}) < 3:
         return None
     obj = chord.Chord(sorted({n["pitch"] for n in notes}))
@@ -42,6 +53,12 @@ def chord_candidate(notes, basis):
 
 
 def analyze(piece):
+    """Build review evidence without promoting heuristics to user-confirmed facts.
+
+    The pipeline groups attacks, proposes local chord/outer-voice patterns,
+    computes available rule-based analyses, and preserves unknown statuses.
+    Candidate counts and library scores are evidence for listening, not verdicts.
+    """
     validate_piece(piece)
     notes = sorted(piece["notes"], key=lambda n: (n["start"], n["pitch"]))
     groups = onset_groups(notes)
@@ -65,6 +82,7 @@ def analyze(piece):
     for i, group in enumerate(groups):
         start = group[0]["start"]
         end = groups[i + 1][0]["start"] if i + 1 < len(groups) else max(n["end"] for n in group)
+        # Compare new attacks with notes still sounding at this window's start.
         active = [n for n in notes if n["start"] <= start + 0.001 and n["end"] > start + 0.001]
         by_id = {n["id"]: n for n in active + group}
         candidates = []
@@ -91,6 +109,7 @@ def analyze(piece):
     result['listening_review'] = review_state(piece)
     tops = [max(g, key=lambda n: n["pitch"]) for g in groups]
     patterns = defaultdict(list)
+    # Repeated three-attack interval/rhythm signatures are motif candidates only.
     for i in range(len(tops) - 2):
         a, b, c = tops[i:i + 3]
         ratio = (c["start"] - b["start"]) / max(0.001, b["start"] - a["start"])

@@ -23,12 +23,24 @@ LIMITATIONS = [
 
 
 def _unknown(field, reason):
+    """Represent insufficient evidence explicitly instead of inventing a label."""
     return {"value": None, "status": "unknown", "confidence": None,
             "alternatives": ["melody", "bass", "inner"] if field == "role" else ["left", "right"],
             "reason": reason, "anchor_note_ids": []}
 
 
 def estimate_voices(piece):
+    """Build read-only continuity strands and role/hand hypotheses.
+
+    Attacks are grouped by a fixed onset anchor. Each note considers only the
+    first later onset group with eligible successors; link cost is semitone
+    distance plus a penalty for positive silence. Links near the best incoming
+    and outgoing costs stay ambiguous unless they are mutually unique. Crossed
+    or unison rank transitions are also downgraded. Finally, chains become role
+    candidates only with enough notes and unambiguous user anchors (except a
+    single continuous line, which is merely a melody candidate). No annotation
+    is written and no confidence probability is claimed.
+    """
     validate_piece(piece)
     p = PARAMETERS
     notes = sorted(piece["notes"], key=lambda n: (n["start"], n["pitch"], n["id"]))
@@ -53,6 +65,7 @@ def estimate_voices(piece):
                 if interval > p["max_interval_semitones"]:
                     continue
                 gap = m["start"] - n["end"]
+                # Overlap is allowed; only positive gaps add to the continuity cost.
                 edge = {"from_note_id": n["id"], "to_note_id": m["id"],
                         "interval_semitones": interval, "gap_seconds": gap,
                         "cost": interval + p["gap_weight"] * max(0, gap), "status": "alternative"}
@@ -63,6 +76,7 @@ def estimate_voices(piece):
             break
 
     def near(edges):
+        """Retain alternatives within a fixed cost margin, not a probability band."""
         best = min(e["cost"] for e in edges)
         return [e for e in edges if e["cost"] <= best + p["ambiguity_margin"] + 1e-9]
 
@@ -93,6 +107,7 @@ def estimate_voices(piece):
                         item["status"] = "ambiguous"
                         for key in ("from_note_id", "to_note_id"):
                             ambiguous[item[key]].add("crossing_or_unison")
+    # Mutual-unique links form forward-only chains; ambiguous edges never join strands.
     successors = {e["from_note_id"]: e["to_note_id"] for e in links if e["status"] == "connected"}
     predecessors = set(successors.values())
     chains = []
@@ -103,6 +118,7 @@ def estimate_voices(piece):
                 chain.append(ident)
                 ident = successors.get(ident)
             chains.append(chain)
+    # Saved annotations are anchors only; this read-only estimator never overwrites them.
     saved = {e["note_id"]: e for e in piece.get("annotations", {}).get("notes", [])}
     strands, rows = [], []
     for i, chain in enumerate(chains):
@@ -143,6 +159,7 @@ def estimate_voices(piece):
 
 
 def annotation_draft(candidates):
+    """Prepare suggestions only for unlocked notes whose saved role/hand is unknown."""
     updates = []
     for row in candidates["notes"]:
         saved = row["saved_annotation"]

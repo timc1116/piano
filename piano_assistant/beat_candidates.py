@@ -1,4 +1,11 @@
-"""Conservative audio beat evidence, separate from user-confirmed time grids."""
+"""Conservative audio beat evidence, separate from user-confirmed time grids.
+
+This module estimates a listening hypothesis, not a trusted notation fact.
+Tracker pulses, onset regularity, grid residual, and metric contrast are kept
+as separate evidence fields so ambiguity can be exposed instead of converted
+into an authoritative tempo or meter.  Every returned meter mapping remains
+an unconfirmed candidate until an explicit review path adopts it.
+"""
 
 from pathlib import Path
 
@@ -22,7 +29,9 @@ POLICY = {
 }
 
 METER_LEVELS = (
-    # numerator, denominator, detected pulses per bar, quarter notes per pulse
+    # Each hypothesis specifies the visual meter and the quarter-note duration
+    # represented by one detected pulse.  The tuple is finite by design:
+    # the tracker proposes interpretations, rather than learning arbitrary meters.
     (3, 4, 3, 1.0),
     (3, 8, 3, 0.5),
     (6, 8, 2, 1.5),
@@ -55,6 +64,12 @@ def _performance_tempo_map(pulse_times, quarter_notes_per_pulse):
 
 
 def _metric_rows(envelope, pulse_times, quarter_bpm, sample_rate, performance_timing=False):
+    """Rank fixed meter hypotheses using downbeat-pulse salience contrast.
+
+    A row is a complete grid hypothesis, not a classification: it carries its
+    phase, tempo/meter maps, pickup estimate, and evidence counts together.
+    Candidates within 0.03 evidence-score points are retained as alternatives.
+    """
     pulse_times = np.asarray(pulse_times, dtype=float)
     if len(pulse_times) < POLICY["minimum_metric_pulses"]:
         return dict(status="insufficient_metric_pulses", pulse_seconds=pulse_times.tolist(),

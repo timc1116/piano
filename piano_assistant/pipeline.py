@@ -1,3 +1,10 @@
+"""Run the audio/MIDI/JSON evidence pipeline without overwriting prior output.
+
+This module owns the orchestration boundary: it validates the input kind,
+invokes a transcription backend only for audio, and always writes machine
+readable status before returning or raising an exception.
+"""
+
 from pathlib import Path
 
 from .analysis import analyze
@@ -7,6 +14,7 @@ from .report import critique_context, report_markdown
 
 
 def save_artifacts(piece, output):
+    """Write one immutable evidence package for a piece without changing it."""
     output = Path(output)
     analysis = analyze(piece)
     write_json(output / "piece.json", piece)

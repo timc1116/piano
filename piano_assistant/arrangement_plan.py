@@ -30,6 +30,12 @@ def compile_phrase(piece, request, proposal):
     source_note_id identifies an existing event retained/updated in the new layer.
     None means a new attack. Unmapped source IDs are removed, including in a
     subtraction-only plan. Everything outside source_note_ids is unchanged.
+
+    The proposal is an atomic dependency group, not a set of independent wishes:
+    its source IDs, anchors, target events, and deleted IDs must jointly replay
+    under the protection and allowed-range contracts.  The audit distinguishes
+    exact realization (which is testable) from role assignment and musical
+    acceptance (which remain hypotheses for later human review).
     """
     validate_request(piece, request)
     if len(encoded(proposal)) > MAX_BYTES:

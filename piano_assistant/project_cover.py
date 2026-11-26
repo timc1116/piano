@@ -18,7 +18,9 @@ MAX_UPLOAD = 20 * 1024 * 1024
 MAX_DOWNLOAD = 32 * 1024 * 1024
 FORMATS = {'.wav', '.m4a', '.mp3'}
 CDN_HOSTS = {'www.suno-api.io', 'cdn.suno.ai', 'cdn1.suno.ai', 'cdn2.suno.ai',
-             'cdn.suno.com', 'cdn1.suno.com', 'cdn2.suno.com'}
+             'cdn.suno.com', 'cdn1.suno.com', 'cdn2.suno.com',
+             'cdn.suno-api.io', 'media.suno-api.io',
+             'suno-api-hk-1437223057.cos.ap-hongkong.myqcloud.com'}
 DIGEST = re.compile(r'[0-9a-f]{64}')
 
 
@@ -211,23 +213,40 @@ def recover(spec, *, run=None):
     return run(approve_new=False,order_spec=spec)
 
 
-def download(client,url,path):
-    u=urlsplit(url)
-    if (u.scheme != 'https' or u.hostname not in CDN_HOSTS or u.port not in (None,443)
-        or u.username is not None or u.password is not None):
-        raise ValueError('候选音频地址未通过安全校验，可保留订单稍后重查。')
+class CandidateUnavailable(ValueError):
+    """Remote media unavailable; an exact-song API fallback is possible."""
+
+
+def trusted_media_url(url):
+    if not isinstance(url, str) or not url or any(ord(c) <= 32 or ord(c) == 127 or ord(c) == 92 for c in url):
+        return False
+    try:
+        u = urlsplit(url)
+        return (u.scheme == 'https' and u.hostname in CDN_HOSTS
+                and u.port in (None, 443) and u.username is None and u.password is None)
+    except ValueError:
+        return False
+
+
+def save_candidate_response(response, path, *, require_audio_type=False):
+    if response.status_code != 200:
+        raise CandidateUnavailable('候选音频暂时取不回。')
+    mime = response.headers.get('Content-Type', '').partition(';')[0].strip().lower()
+    if (mime and not (mime.startswith('audio/') or mime == 'application/octet-stream')
+            or require_audio_type and not mime):
+        raise CandidateUnavailable('服务商未返回候选音频文件。')
     with tempfile.NamedTemporaryFile(dir=path.parent,delete=False) as out:
         stage=Path(out.name)
         try:
-            with client.get(url, stream=True, allow_redirects=False, timeout=(15,120)) as response:
-                if response.status_code!=200:
-                    raise ValueError('候选音频暂时取不回。')
-                n=0
-                for b in response.iter_content(65536):
-                    n+=len(b)
-                    if n>MAX_DOWNLOAD:raise ValueError('候选音频超过本机大小限制。')
-                    if b: out.write(b)
-                if not n:raise ValueError('候选音频为空。')
+            n=0
+            for b in response.iter_content(65536):
+                n+=len(b)
+                if n>MAX_DOWNLOAD:
+                    raise CandidateUnavailable('候选音频超过本机大小限制。')
+                if b:
+                    out.write(b)
+            if not n:
+                raise CandidateUnavailable('候选音频为空。')
             out.close()
             try:
                 os.link(stage,path)
@@ -237,3 +256,10 @@ def download(client,url,path):
         finally:
             out.close()
             stage.unlink(missing_ok=True)
+
+
+def download(client,url,path):
+    if not trusted_media_url(url):
+        raise CandidateUnavailable('候选音频地址未通过安全校验，可保留订单稍后重查。')
+    with client.get(url, stream=True, allow_redirects=False, timeout=(15,120)) as response:
+        save_candidate_response(response, path)

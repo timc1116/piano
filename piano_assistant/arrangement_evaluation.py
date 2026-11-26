@@ -70,6 +70,14 @@ def verify_midi(doc,path):
 
 
 def evaluate_case(case,root,output,cancel=None,progress=None):
+    """Run one frozen-source controlled comparison and publish a verification package.
+
+    The baseline and candidate receive the same piano source, fixed instrument
+    preset, selection, calibration, loudness target, and safety gain.  Composition
+    notes and an expression-only MIDI arm are checked separately; only listening
+    by a human supplies the final music verdict.  Published files and the report
+    describe which comparisons are mechanically controlled and which remain unknown.
+    """
     root=Path(root);output=Path(output)
     if output.exists():raise FileExistsError(output)
     piece=json.loads((root/case['piece']['path']).read_text('utf8'))
@@ -147,6 +155,7 @@ def evaluate_case(case,root,output,cancel=None,progress=None):
 
 
 def blind_order(case_ids,seed):
+    """Create deterministic per-case display shuffles for human listening review."""
     rng=random.Random(seed);result={}
     for ident in sorted(case_ids):
         order=['original','old','new'];rng.shuffle(order);result[ident]=order
