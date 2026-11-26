@@ -79,6 +79,16 @@ def diagnose(root=None, module_finder=find_spec, version_info=None, pointer_bits
         detail='%s-bit %s' % (pointer_bits, implementation),
         repair='Install official Windows x86-64 CPython 3.9; 32-bit and Store aliases are unsupported.'))
 
+    english_entry = ('Open Piano.vbs', 'Diagnose Piano.vbs', 'Install or Repair Piano.vbs')
+    if any((root / entry).is_file() for entry in english_entry):
+        launcher, diagnostic, installer = english_entry
+    else:
+        workspace_entry = 'Piano 钢琴工作区.vbs'
+        launcher = (workspace_entry if (root / workspace_entry).is_file()
+                    or (root / 'scripts' / 'run_workspace.py').is_file()
+                    else '启动钢琴创作助手.vbs')
+        diagnostic = '诊断钢琴创作助手.vbs'
+        installer = '安装或修复钢琴创作助手.vbs'
     required_available = {}
     for module, label in REQUIRED_MODULES:
         present = module_finder(module) is not None
@@ -87,16 +97,12 @@ def diagnose(root=None, module_finder=find_spec, version_info=None, pointer_bits
         checks.append(_check(
             'module-' + module.replace('_', '-'), label, available,
             detail=detail,
-            repair='Run 安装或修复钢琴创作助手.vbs.'))
+            repair=f'Run {installer}.'))
 
-    workspace_entry = 'Piano 钢琴工作区.vbs'
-    launcher = (workspace_entry if (root / workspace_entry).is_file()
-                or (root / 'scripts' / 'run_workspace.py').is_file()
-                else '启动钢琴创作助手.vbs')
     for relative, label in (
             (launcher, 'double-click launcher'),
-            ('诊断钢琴创作助手.vbs', 'double-click diagnostic entry'),
-            ('安装或修复钢琴创作助手.vbs', 'double-click installer/repair entry'),
+            (diagnostic, 'double-click diagnostic entry'),
+            (installer, 'double-click installer/repair entry'),
             ('requirements.txt', 'base dependency manifest'),
             ('requirements-chatgpt-auth.txt', 'ChatGPT dependency manifest'),
             ('piano_assistant', 'application package')):

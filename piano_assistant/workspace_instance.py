@@ -119,7 +119,10 @@ def register_file_type(root):
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, classes + subkey) as key:
             winreg.SetValueEx(key, '', 0, winreg.REG_SZ, value)
     set_value(prog, 'Windows Piano project')
-    set_value(prog + r'\shell\open\command', f'wscript.exe "{root / "Piano 钢琴工作区.vbs"}" "%1"')
+    launcher = root / 'Open Piano.vbs'
+    if not launcher.is_file():
+        launcher = root / 'Piano 钢琴工作区.vbs'
+    set_value(prog + r'\shell\open\command', f'wscript.exe "{launcher}" "%1"')
     with winreg.CreateKey(winreg.HKEY_CURRENT_USER, classes + r'.piano\OpenWithProgids') as key:
         winreg.SetValueEx(key, prog, 0, winreg.REG_NONE, b'')
     try:

@@ -148,3 +148,18 @@ def test_qt_team_release_requires_current_launcher_not_legacy(tmp_path):
     current.unlink()
     previous.touch()
     assert check()['state'] == 'repair_required'
+
+def test_english_team_launchers(tmp_path):
+    root = release_root(tmp_path)
+    for old, new in (
+        ('启动钢琴创作助手.vbs', 'Open Piano.vbs'),
+        ('诊断钢琴创作助手.vbs', 'Diagnose Piano.vbs'),
+        ('安装或修复钢琴创作助手.vbs', 'Install or Repair Piano.vbs'),
+    ):
+        (root / old).rename(root / new)
+    def check():
+        return diagnose(root, module_finder=all_modules, module_importer=all_imports,
+                        version_info=(3, 9, 7))
+    assert check()['state'] == 'ready'
+    (root / 'Open Piano.vbs').unlink()
+    assert check()['state'] == 'repair_required'
