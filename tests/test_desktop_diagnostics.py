@@ -132,3 +132,19 @@ def test_release_archive_preserves_unicode_entry_names(tmp_path):
     with zipfile.ZipFile(archive) as source:
         assert source.namelist() == ['release-stage/启动钢琴创作助手.vbs']
         assert source.read(source.namelist()[0]) == b'fixture'
+
+def test_qt_team_release_requires_current_launcher_not_legacy(tmp_path):
+    root = release_root(tmp_path)
+    previous = root / '启动钢琴创作助手.vbs'
+    previous.unlink()
+    (root / 'scripts').mkdir()
+    (root / 'scripts' / 'run_workspace.py').touch()
+    current = root / 'Piano 钢琴工作区.vbs'
+    current.touch()
+    def check():
+        return diagnose(root, module_finder=all_modules, module_importer=all_imports,
+                        version_info=(3, 9, 7))
+    assert check()['state'] == 'ready'
+    current.unlink()
+    previous.touch()
+    assert check()['state'] == 'repair_required'

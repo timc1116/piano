@@ -1,5 +1,7 @@
 # Piano Windows 团队版
 
+请下载 `Piano-Windows-Team-20261126-r2.zip`。旧 ZIP 的首次安装检查有误。
+
 这是 2026-11-26 的 Qt／DuET 工作区，源自本机版本 `82186e1` 并包含当时本机的 Cover 结果取回修复。不要用旧版 Muse 或旧启动器。请下载发布 ZIP，而不是 GitHub 的整仓库 Download ZIP。
 
 1. 在 Windows x64 安装官方 64 位 CPython 3.9。

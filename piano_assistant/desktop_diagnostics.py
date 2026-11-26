@@ -89,8 +89,12 @@ def diagnose(root=None, module_finder=find_spec, version_info=None, pointer_bits
             detail=detail,
             repair='Run 安装或修复钢琴创作助手.vbs.'))
 
+    workspace_entry = 'Piano 钢琴工作区.vbs'
+    launcher = (workspace_entry if (root / workspace_entry).is_file()
+                or (root / 'scripts' / 'run_workspace.py').is_file()
+                else '启动钢琴创作助手.vbs')
     for relative, label in (
-            ('启动钢琴创作助手.vbs', 'double-click launcher'),
+            (launcher, 'double-click launcher'),
             ('诊断钢琴创作助手.vbs', 'double-click diagnostic entry'),
             ('安装或修复钢琴创作助手.vbs', 'double-click installer/repair entry'),
             ('requirements.txt', 'base dependency manifest'),
