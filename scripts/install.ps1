@@ -1,4 +1,4 @@
-param([string]$Python = '', [string]$Proxy = '')
+﻿param([string]$Python = '', [string]$Proxy = '', [string]$FailureReport = '')
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $dataRoot = if ($env:PIANO_ASSISTANT_DATA_ROOT) { $env:PIANO_ASSISTANT_DATA_ROOT } else { Join-Path $env:LOCALAPPDATA 'PianoAssistant' }
@@ -41,36 +41,66 @@ Do not select the Microsoft Store alias, 32-bit Python, or another Python versio
 '@
 }
 
-$selectedPython = Resolve-Python
-function Invoke-SelectedPython([Parameter(ValueFromRemainingArguments=$true)][object[]]$Arguments) {
-    & $selectedPython.Executable @($selectedPython.Prefix) @Arguments
-}
+
+$step = 'Prepare application data'
+$exitCode = 1
+$next = 'Extract the complete release to a writable folder and retry.'
+$marker = Join-Path $projectRoot '.ui-runtime/installed-release'
 Push-Location $projectRoot
 try {
-    Write-Host 'Piano Assistant local install/repair'
-    Write-Host "Validated interpreter: $($selectedPython.Detail.executable) · CPython $($selectedPython.Detail.version -join '.') · $($selectedPython.Detail.bits)-bit"
-    Write-Host "Application data root: $dataRoot"
+    if (Test-Path -LiteralPath $marker) { Remove-Item -LiteralPath $marker }
+    $cache = Join-Path $dataRoot '.cache'
+    New-Item -ItemType Directory -Force -Path $cache | Out-Null
+    if (-not $FailureReport) { $FailureReport = Join-Path $cache 'last-install-error.txt' }
+    if (Test-Path -LiteralPath $FailureReport) { Remove-Item -LiteralPath $FailureReport }
     $env:PIANO_ASSISTANT_DATA_ROOT = $dataRoot
-    New-Item -ItemType Directory -Force -Path $dataRoot | Out-Null
-    Invoke-SelectedPython @('-m', 'piano_assistant.windows_data', $projectRoot, $dataRoot, '--out', (Join-Path $dataRoot '.cache\migration.json'))
-    if ($LASTEXITCODE -ne 0) { throw 'Legacy data migration failed; original data was preserved and installation stopped' }
-    if (-not (Test-Path '.venv/Scripts/python.exe')) {
-        Invoke-SelectedPython @('-m', 'venv', '.venv')
-        if ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed' }
+    $step = 'Locate 64-bit CPython 3.9'
+    $next = 'For a computer without Python, extract the portable team ZIP and double-click Open Piano.vbs.'
+    $selected = Resolve-Python
+    $exe = $selected.Executable
+    $prefix = @($selected.Prefix)
+    function Run-Step([string]$Label, [string]$Program, [string[]]$Arguments) {
+        $script:step = $Label
+        Write-Host $Label
+        $firstError = ''
+        $lastLine = ''
+        $ErrorActionPreference = 'Continue'
+        & $Program @Arguments 2>&1 | ForEach-Object {
+            $line = "$_" -replace '(?i)https?://\S+', '[URL]'
+            if ($line.Trim()) { $lastLine = $line.Trim() }
+            if (-not $firstError -and $line -match '(?i)\b(error|exception|fatal)\b|[A-Za-z]+Error:') {
+                $firstError = $line.Trim()
+            }
+            Write-Host $line
+        }
+        if ($LASTEXITCODE -ne 0) {
+            $script:exitCode = $LASTEXITCODE
+            if ($firstError) { throw $firstError }
+            if ($lastLine) { throw $lastLine }
+            throw 'The process exited without an error message.'
+        }
     }
-    $venvProbe = & '.\.venv\Scripts\python.exe' -c "import platform,struct,sys; print('%d.%d|%d|%s' % (sys.version_info[0],sys.version_info[1],struct.calcsize('P')*8,platform.python_implementation()))"
-    if ($LASTEXITCODE -ne 0 -or $venvProbe -ne '3.9|64|CPython') { throw 'Existing .venv is not validated 64-bit CPython 3.9; it was not overwritten' }
-    $pipArgs = @('-m', 'pip', 'install', '--timeout', '120')
-    if ($Proxy) { $pipArgs += @('--proxy', $Proxy) }
-    & '.\.venv\Scripts\python.exe' @pipArgs '--upgrade' 'pip==25.3'
-    if ($LASTEXITCODE -ne 0) { throw 'pip upgrade failed; check the proxy argument' }
-    & '.\.venv\Scripts\python.exe' @pipArgs '-r' 'requirements-windows-py39.lock.txt'
-    if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed' }
-    & '.\.venv\Scripts\python.exe' -m pip check
-    if ($LASTEXITCODE -ne 0) { throw 'Dependency validation failed' }
-    & '.\.venv\Scripts\python.exe' -m piano_assistant desktop-diagnostics --out '.cache/desktop-diagnostics.txt'
-    if ($LASTEXITCODE -ne 0) { throw 'Desktop diagnostics failed; open .cache/desktop-diagnostics.txt' }
-    & (Join-Path $PSScriptRoot 'install-workspace-runtime.ps1') -Python (Join-Path $projectRoot '.venv/Scripts/python.exe') -Proxy $Proxy
-    Set-Content -LiteralPath (Join-Path $projectRoot '.ui-runtime/installed-release') -Value 'workspace' -Encoding Ascii
-    Write-Host 'Install/repair completed. No model was loaded and no account was accessed.'
+    $next = 'Keep the original data and send this report to the team before retrying.'
+    Run-Step 'Migrate local data' $exe ($prefix + @('-m','piano_assistant.windows_data',$projectRoot,$dataRoot,'--out',(Join-Path $cache 'migration.json')))
+    $venv = Join-Path $projectRoot '.venv/Scripts/python.exe'
+    $next = 'Extract a fresh copy of the portable team ZIP to a writable folder and open it there.'
+    if (-not (Test-Path -LiteralPath $venv)) { Run-Step 'Create virtual environment' $exe ($prefix + @('-m','venv','.venv')) }
+    Run-Step 'Validate virtual environment' $venv @('-c', "import sys,platform,struct; sys.exit(0 if sys.version_info[:2]==(3,9) and struct.calcsize('P')*8==64 and platform.python_implementation()=='CPython' else 2)")
+    $pipArgs = @('-m','pip','install','--disable-pip-version-check','--timeout','120')
+    if ($Proxy) { $pipArgs += @('--proxy',$Proxy) }
+    Run-Step 'Install pip' $venv ($pipArgs + @('--upgrade','pip==25.3'))
+    Run-Step 'Install transcription dependencies' $venv ($pipArgs + @('-r','requirements-windows-py39.lock.txt'))
+    Run-Step 'Check dependency versions' $venv @('-m','pip','check')
+    Run-Step 'Check desktop components' $venv @('-m','piano_assistant','desktop-diagnostics','--out',(Join-Path $cache 'desktop-diagnostics.txt'))
+    $runtime = Join-Path $projectRoot '.ui-runtime/site-packages'
+    Run-Step 'Install Qt and score renderer' $venv ($pipArgs + @('--upgrade','--no-deps','--target',$runtime,'-r','requirements-ui.txt'))
+    Run-Step 'Validate Qt and score renderer' $venv @('-B',(Join-Path $PSScriptRoot 'run_workspace.py'),'--check-runtime')
+    $step = 'Save successful install status'
+    Set-Content -LiteralPath $marker -Value 'workspace' -Encoding Ascii
+    Write-Host 'Piano installation completed.'
+} catch {
+    $message = "Installation stopped at: $step (exit $exitCode)" + [Environment]::NewLine + $_.Exception.Message + [Environment]::NewLine + "Next: $next"
+    if ($FailureReport) { [IO.File]::WriteAllText($FailureReport, $message, [Text.Encoding]::Unicode) }
+    [Console]::Error.WriteLine($message)
+    exit $exitCode
 } finally { Pop-Location }

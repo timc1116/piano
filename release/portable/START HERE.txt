@@ -1,0 +1,17 @@
+Piano for Windows x64 | Noncommercial team edition
+
+Extract the whole ZIP into a short, writable folder, then double-click Open Piano.vbs.
+The app uses the included Python, audio decoder, Basic Pitch transcription model,
+DuET notation model and score renderer. No setup, sign-in or API key is needed.
+
+Open the materials/transcription page, select a WAV, MP3 or M4A recording, and
+start transcription. The project filename is filled in for you. Open the new
+project, go to Scores, open Original Performance Notation, and preview the
+full draft. Click Export MusicXML immediately above the score page. The Save
+dialog lets you choose the destination. Use the visible score page for preview.
+
+Data and startup reports are under %LOCALAPPDATA%\PianoTeam. A damaged copy can
+be replaced by extracting the original ZIP into a new folder. Online services
+are optional. MuseScore-specific score playback and MIDI conversions are separate
+features. See Third Party/NOTICES.txt for model attribution and third-party terms.
+

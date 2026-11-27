@@ -11,12 +11,14 @@ def check_runtime():
     from importlib.metadata import version
     from PySide6 import QtCore, QtNetwork, QtQml, QtQuickControls2
     import shiboken6
+    import resvg_py
+    import verovio
     from piano_assistant import qt_workspace
 
     ui = ROOT / '.ui-runtime' / 'site-packages'
-    for module in (QtCore, shiboken6):
+    for module in (QtCore, shiboken6, resvg_py, verovio):
         if ui.resolve() not in Path(module.__file__).resolve().parents:
-            raise RuntimeError('Qt runtime is not loaded from this release')
+            raise RuntimeError('A workspace dependency is not loaded from this release')
     qml = Path(qt_workspace.__file__).with_name('qml')
     if not (qml / 'Workspace.qml').is_file():
         raise RuntimeError('Current Workspace QML entry is missing')

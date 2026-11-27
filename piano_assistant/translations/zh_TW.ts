@@ -2,6 +2,7 @@
 <TS version="2.1" language="zh_TW" sourcelanguage="zh_CN">
   <context>
     <name>Piano</name>
+    <message><source>本次可导出 MusicXML；没有可用的谱面 MIDI。</source><translation>本次可匯出 MusicXML；沒有可用的譜面 MIDI。</translation></message>
     <message><source>各分轨经 DuET 记谱，并对齐共同拍点。</source><translation>各分軌經 DuET 記譜，並對齊共同拍點。</translation></message>
     <message><source>DuET 记谱投影到共同拍点，保留此分轨乐器。</source><translation>DuET 記譜已對齊共同拍點，保留該分軌樂器。</translation></message>
     <message><source>DuET 自动记谱，拍号、时值与声部待核对。</source><translation>DuET 自動記譜，拍號、時值與聲部待核對。</translation></message>

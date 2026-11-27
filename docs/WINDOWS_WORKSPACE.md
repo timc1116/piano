@@ -33,7 +33,7 @@ $env:PIANO_DUET_MODEL = 'D:\models\DuET'
 .\.venv\Scripts\python.exe .\scripts\run_workspace.py
 ```
 
-双击启动器的用户也可以将这两项设为 Windows 用户环境变量，或在克隆根目录创建 `.piano-local/duet.json`，以 `python`、`model` 两个字段填写绝对路径。推理使用 CPU 和离线模式。DuET 专用预览支持在该环境安装 `verovio==6.4.1` 和 `resvg-py==0.5.0`，可用 `PIANO_DUET_FONT` 指向本地 Leipzig 字体。另可安装 MuseScore 3 提供排版、谱面回放及对齐谱 MIDI 转换，非默认安装位置用 `PIANO_MUSESCORE` 指向可执行文件。
+双击启动器的用户也可以将这两项设为 Windows 用户环境变量，或在克隆根目录创建 `.piano-local/duet.json`，以 `python`、`model` 两个字段填写绝对路径。推理使用 CPU 和离线模式。DuET 专用预览支持在该环境安装 `verovio==6.4.1` 和 `resvg-py==0.5.0`，可用 `PIANO_DUET_FONT` 指向本地 Leipzig 字体。Windows 安装或修复会同时安装备用的 Verovio 排版组件；不装 MuseScore 也可在软件中预览五线谱和导出 MusicXML。MuseScore 3 可选，用于谱面音频试听及对齐谱 MIDI 转换；非默认安装位置用 `PIANO_MUSESCORE` 指向可执行文件。
 
 ## 其他外部依赖与本地数据
 

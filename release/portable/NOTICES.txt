@@ -1,0 +1,37 @@
+Piano portable Windows build for noncommercial team use
+
+DuET: Note-Frame Dual Encoding for Piano Performance-to-Score Transcription.
+Wei Zeng and Ye Wang (arXiv:2610.21467), and the DuET contributors.
+Model publisher: Wayne42.
+Unmodified model and config: https://huggingface.co/Wayne42/DuET/tree/27e1ed4d66c5e36fdc656517317ffeb65e6fc58e
+Weight SHA-256: 89e07104358ca55ed3c8048c3d83b224c28e4ee0aa59e76a0ab0a9189ad114e0
+Model license: Creative Commons Attribution-NonCommercial 4.0 International.
+https://creativecommons.org/licenses/by-nc/4.0/
+The original terms and model card are in DuET/Model. Preserve them when sharing.
+DuET inference code (MIT): https://github.com/wei-zeng98/DuET/tree/ba5a21466fba4c70c60e851cff65ae47c96de963
+See DuET-LICENSE and DuET-THIRD-PARTY-NOTICES.md.
+
+Basic Pitch by Spotify, Apache-2.0. The ONNX model is included in the original
+basic-pitch 0.4.0 package. See basic_pitch-0.4.0.dist-info/LICENSE and NOTICE.
+https://github.com/spotify/basic-pitch
+Verovio: https://github.com/rism-digital/verovio/tree/version-5.4.0
+Leipzig notation font (unmodified). See piano_assistant/fonts/LICENSE.txt (SIL OFL 1.1).
+https://github.com/rism-digital/leipzig/tree/a8838c6fe6bf3aaf4bfb5d831436b4f7594dbf9c
+resvg-py: https://pypi.org/project/resvg-py/0.2.6/
+Qt for Python and Qt 6.10.3 are dynamically loaded, replaceable libraries.
+See the bundled Qt/PySide, Shiboken, LGPL and GPL notices. Source distributions:
+https://download.qt.io/archive/qt/6.10/6.10.3/single/
+https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.10.3-src/
+FFmpeg 4.2.2, GPL v3 or later, is a separate unchanged executable from imageio-ffmpeg.
+FFmpeg-build.txt includes the binary's configuration and copyright notice.
+https://ffmpeg.org/releases/ffmpeg-4.2.2.tar.xz
+https://github.com/imageio/imageio-ffmpeg/tree/v0.5.1
+The Python wrapper's BSD license is in imageio_ffmpeg-0.5.1.dist-info.
+
+The two CPython distributions are from python-build-standalone release 20251014:
+https://github.com/astral-sh/python-build-standalone/releases/tag/20251014
+Runtime/LICENSE.txt and DuET/Runtime/LICENSE.txt contain Python license texts.
+CPU PyTorch 2.5.1 is from https://download.pytorch.org/whl/cpu/torch/
+Distribution metadata and license notices are included alongside the libraries.
+Build-Inputs.json identifies the downloaded distributions and hashes.
+

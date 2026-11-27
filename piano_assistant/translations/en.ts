@@ -2,6 +2,7 @@
 <TS version="2.1" language="en" sourcelanguage="zh_CN">
   <context>
     <name>Piano</name>
+    <message><source>本次可导出 MusicXML；没有可用的谱面 MIDI。</source><translation>MusicXML is available. Score MIDI is not available for this export.</translation></message>
     <message><source>各分轨经 DuET 记谱，并对齐共同拍点。</source><translation>Every DuET part follows the shared beat grid.</translation></message>
     <message><source>DuET 记谱投影到共同拍点，保留此分轨乐器。</source><translation>DuET notation on the shared beat grid; the track instrument is preserved.</translation></message>
     <message><source>DuET 自动记谱，拍号、时值与声部待核对。</source><translation>DuET automatic score; check meter, note lengths and voices.</translation></message>

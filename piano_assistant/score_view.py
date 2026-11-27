@@ -32,11 +32,25 @@ def render_score(document, folder, cancel=None, part_id=None):
 
 # Render musicxml.
 def render_musicxml(xml, cancel=None, dpi=100):
+    """Render MusicXML with MuseScore if available, otherwise use the bundled renderer."""
+    from .score_renderer import render_pages
+
+    # Preserve the established MuseScore layout on computers that have it.
+    from .windows_data import portable
+    if not portable() and MUSESCORE.is_file():
+        try:
+            return _render_musescore(xml, cancel, dpi)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            if cancel is not None and cancel.is_set():
+                raise
+    # Verovio is independent of both the MuseScore executable and the DuET model.
+    return render_pages(xml, cancel, dpi)
+
+
+# Use the native editor renderer only when its executable is available.
+def _render_musescore(xml, cancel=None, dpi=100):
     """Engrave an already serialized score in its private working directory."""
     folder = Path(xml).parent
-    # Reject this input when not MUSESCORE.is_file().
-    if not MUSESCORE.is_file():
-        raise ValueError('未找到已有 MuseScore 3 后台排版组件；MusicXML 可独立导出。不会自动安装。')
     # Use run process to compute output.
     output = run_process([str(MUSESCORE), '-o', str(folder/'score.png'), '-r', str(dpi), str(xml)], cancel, timeout=60)
     # Write text.

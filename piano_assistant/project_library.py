@@ -3,6 +3,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
+from .windows_data import workspace_settings
 from PySide6.QtCore import QLockFile, QSettings, QStandardPaths
 
 
@@ -21,7 +22,7 @@ class ProjectLibrary:
     # Set up the project library state and dependencies.
     def __init__(self):
         # Use qsettings to compute settings.
-        self.settings = QSettings('PianoWorkspace', 'Piano')
+        self.settings = workspace_settings('PianoWorkspace', 'Piano')
 
     def entries(self):
         # Sync on settings.

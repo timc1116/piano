@@ -14,4 +14,4 @@ Piano 是一个 Windows 桌面工作区，用来转录和校对钢琴录音、�
 
 ## Windows 团队最新版
 
-[下载 r4 安装包](release/Piano-Windows-Team-20261127-r4.zip) · [安装说明](TEAM_WINDOWS_SETUP.md) · [Python 注释统计](docs/COMMENT_COVERAGE.md)
+[下载 r6c Windows x64 课程组便携版](https://github.com/timc1116/piano/releases/tag/piano-team-windows-r6c-nc) · [安装说明](TEAM_WINDOWS_SETUP.md) · [Python 注释统计](docs/COMMENT_COVERAGE.md)

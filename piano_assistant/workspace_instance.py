@@ -169,7 +169,8 @@ def register_file_type(root):
         return
     import winreg
     classes = 'Software\\Classes\\'
-    prog = 'WindowsPiano.Project'
+    from .windows_data import portable
+    prog = 'WindowsPiano.PortableProject' if portable() else 'WindowsPiano.Project'
     # Set value.
     def set_value(subkey, value):
         # Keep create key on winreg scoped to this block.

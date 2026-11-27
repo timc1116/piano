@@ -14,4 +14,4 @@ For earlier iterations and experiments, see the [GitHub project history index](h
 
 ## Current Windows team build
 
-[Download the r4 ZIP](release/Piano-Windows-Team-20261127-r4.zip) · [Setup](TEAM_WINDOWS_SETUP.md) · [Python comment coverage](docs/COMMENT_COVERAGE.md)
+[Download the r6c Windows x64 portable team release](https://github.com/timc1116/piano/releases/tag/piano-team-windows-r6c-nc) · [Setup](TEAM_WINDOWS_SETUP.md) · [Python comment coverage](docs/COMMENT_COVERAGE.md)

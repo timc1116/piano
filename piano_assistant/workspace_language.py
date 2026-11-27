@@ -3,6 +3,7 @@ from pathlib import Path
 from string import Formatter
 import re
 
+from .windows_data import workspace_settings
 from PySide6.QtCore import QCoreApplication, QLibraryInfo, QLocale, QSettings, QTranslator
 
 # Use with name on Path(__file__) to compute catalog.
@@ -122,7 +123,7 @@ class WorkspaceLanguage:
     # Set up the workspace language state and dependencies.
     def __init__(self):
         # Use qsettings to compute settings.
-        self.settings = QSettings('WindowsPiano', 'Workspace')
+        self.settings = workspace_settings('WindowsPiano', 'Workspace')
         # Use value on settings to compute saved.
         saved = self.settings.value('language', 'zh_CN')
         # Choose code based on saved in LANGUAGES.

@@ -353,7 +353,10 @@ def render(piece, temp_root, *, prefer_duet=False):
             try:
                 # Use write duet draft to compute alignment.
                 alignment = write_duet_draft(piece,path)
-            except duet_notation.GENERATION_ERRORS:
+            except duet_notation.GENERATION_ERRORS as exc:
+                from .windows_data import portable
+                if portable():
+                    raise RuntimeError(f'DuET score generation failed: {exc}') from exc
                 prefix = duet_notation.FALLBACK
         # Handle a missing alignment.
         if alignment is None:

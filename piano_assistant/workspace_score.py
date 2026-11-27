@@ -13,6 +13,7 @@ from .climax_midi import atomic_create
 from .local_notation import issue as local_issue
 from .local_score import local_xml
 from .musicxml_io import NotationGridError, export_musicxml
+from .windows_data import portable
 from .score_view import MUSESCORE, render_musicxml, run_process
 from .time_grid import TimeGrid
 
@@ -92,10 +93,8 @@ class DraftScore:
             path = Path(folder.name) / 'score.musicxml'
             # Write bytes on path.
             path.write_bytes(xml)
-            from .duet_notation import PREFIX
-            # Choose pages based on self.alignment.startswith(PREFIX).
-            pages = (_render_preview(path, self.alignment, self.draft)
-                     if self.alignment.startswith(PREFIX) else render_musicxml(path, dpi=180))
+            # Render the transposed MusicXML through the same preview path as the original.
+            pages = _render_preview(path, self.alignment, self.draft)
             return DraftScore(self.version, xml, pages, self.alignment, folder,
                               self.original_xml, offset, self.draft)
         except Exception:
@@ -110,7 +109,9 @@ class DraftScore:
         wav = folder / 'audition.wav'
         # Handle the case where not wav.exists().
         if not wav.exists():
-            # Divide to calculate pending.
+            # Score audio synthesis is separate from PNG preview and MusicXML.
+            if not MUSESCORE.is_file():
+                raise ValueError('Score audio requires MuseScore 3. You can still preview and export MusicXML.')
             pending = folder / 'rendering.wav'
             # Run process.
             run_process([MUSESCORE, '-o', pending, folder / 'score.musicxml'], timeout=120)
@@ -289,7 +290,7 @@ def generate_score(draft, temp_root, review=None):
             # Write on tree.
             tree.write(path, encoding='utf-8', xml_declaration=True)
         # Use render musicxml to compute pages.
-        pages = render_musicxml(path, dpi=180)
+        pages = _render_preview(path, alignment, False)
         # Use read bytes on path to compute xml.
         xml = path.read_bytes()
         return DraftScore(draft['version_id'], xml, pages, alignment, folder, xml)
@@ -303,7 +304,7 @@ def generate_score(draft, temp_root, review=None):
 def _render_preview(path, alignment, draft):
     from . import duet_notation
     # Handle the case where alignment.startswith(duet_notation.PREFIX).
-    if alignment.startswith(duet_notation.PREFIX):
+    if alignment.startswith(duet_notation.PREFIX) and not portable():
         try:
             return duet_notation.render_preview(path)
         except (OSError, ValueError, subprocess.SubprocessError):
@@ -311,9 +312,7 @@ def _render_preview(path, alignment, draft):
     try:
         return render_musicxml(path, dpi=180)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
-        # Reject this input when no draft.
-        if not draft:
-            raise
+        # Keep the generated MusicXML exportable even when no image renderer is available.
         return []
 
 
@@ -335,6 +334,8 @@ def generate_full_score(piece, sections, temp_root, draft, *, prefer_duet=False)
             except (OSError, ValueError, KeyError, RuntimeError, ET.ParseError, TimeoutError, subprocess.SubprocessError) as e:
                 # Write text.
                 (Path(folder.name) / 'duet-error.txt').write_text(type(e).__name__, encoding='utf8')
+                if portable():
+                    raise RuntimeError(f'DuET score generation failed: {e}') from e
                 prefix = duet_notation.FALLBACK
         # Handle a missing alignment.
         if alignment is None:

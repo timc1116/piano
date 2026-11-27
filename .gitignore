@@ -10,6 +10,11 @@ Untitled-6.py
 .tools/
 .runtimes/
 /release/*
+!/release/portable/
+/release/portable/*
+!/release/portable/Open Piano.vbs
+!/release/portable/START HERE.txt
+!/release/portable/NOTICES.txt
 !/release/windows/
 /release/windows/*
 !/release/windows/manifest.json

@@ -407,6 +407,7 @@ ScrollView {
                     visible: root.notation && !review.guided && root.session.scoreCurrent
                     enabled: !root.session.busy && !root.session.interacting
                     spacing: 6
+                    Button { text: qsTranslate("Piano","导出 MusicXML"); onClicked: xmlDialog.open() }
                     Label { text: qsTranslate("Piano","移调"); color: root.lightTheme ? "#1e2724" : "#eef4f8" }
                     Button { text: "−"; Accessible.name: qsTranslate("Piano","降一个半音"); onClicked: root.bridge.setScoreOffset(root.offset - 1) }
                     Label { text: root.pitchLabel; color: root.mint; horizontalAlignment: Text.AlignHCenter; Layout.minimumWidth: 85 }

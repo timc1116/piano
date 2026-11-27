@@ -29,6 +29,17 @@ def data_path(relative, root=None):
     return data_root(root) / Path(relative)
 
 
+def portable():
+    return os.environ.get('PIANO_PORTABLE') == '1'
+
+
+def workspace_settings(organization, name):
+    from PySide6.QtCore import QSettings
+    if portable():
+        return QSettings(str(data_path(name + '.ini')), QSettings.IniFormat)
+    return QSettings(organization, name)
+
+
 def _inventory(path):
     # Use path to compute path.
     path = Path(path)

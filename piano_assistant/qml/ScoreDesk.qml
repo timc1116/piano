@@ -866,7 +866,10 @@ Rectangle {
             Label { text: qsTranslate("Piano","谱件") }
             ComboBox { id: outputPart; objectName: "scoreExportPart"; onActivated: outputFormat.currentIndex=0; model: [qsTranslate("Piano","全部对齐谱件")].concat(desk.available.map(r=>r.label)); Layout.fillWidth: true }
             Label { text: qsTranslate("Piano","格式") }
-            Label { visible: !exports.midiAvailable; text: "MusicXML" }
+            Label {
+                visible: !exports.midiAvailable; Layout.fillWidth: true; wrapMode: Text.Wrap
+                text: qsTranslate("Piano","本次可导出 MusicXML；没有可用的谱面 MIDI。")
+            }
             ComboBox { id: outputFormat; visible: exports.midiAvailable; model: exports.midiAvailable ? [qsTranslate("Piano","MusicXML 和 MIDI"),"MusicXML","MIDI"] : ["MusicXML"]; Layout.fillWidth: true }
             StudioButton {
                 text: qsTranslate("Piano","确认导出"); marked: true

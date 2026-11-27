@@ -15,6 +15,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
 from .workspace_language import WorkspaceLanguage, tr, status_text, score_status_text
+from .windows_data import data_path
 from .project_library import ProjectLibrary, display_title
 from .workspace_model import WorkspaceModel, audio_preview
 from . import suno_api_io, project_cover
@@ -189,7 +190,7 @@ class WorkspaceBridge(QObject):
         # Prepare materials for this step.
         self.materials = MaterialsBridge(self)
         # Divide to calculate settings path.
-        self.settings_path = ROOT / '.cache' / 'qt-workspace.json'
+        self.settings_path = data_path('.cache/qt-workspace.json')
         try:
             # Normalize reduced to a boolean.
             self.reduced = bool(json.loads(self.settings_path.read_text('utf8')).get('reducedMotion', False))
@@ -1093,10 +1094,9 @@ class WorkspaceBridge(QObject):
         self.clear_score()
         self.score = score
         self.score_revision = self.review_revision
-        # Handle the case where score.draft and (not score.pages).
-        if score.draft and not score.pages:
-            # Use tr to compute message.
-            self.message = tr('草稿已生成，预览暂不可用。可导出 MusicXML。')
+        # A failed preview does not invalidate the generated score.
+        if not score.pages:
+            self.message = tr('乐谱已生成，暂时无法预览。可导出 MusicXML。')
             return
         self.message = f'五线谱已生成 · {len(score.pages)} 页'
 
@@ -3438,7 +3438,7 @@ class WorkspaceBridge(QObject):
 
 def main():
     # Divide to calculate log.
-    log = ROOT / '.cache' / 'qt-workspace.log'
+    log = data_path('.cache/qt-workspace.log')
     # Mkdir on parent.
     log.parent.mkdir(parents=True, exist_ok=True)
     def qt_message(kind, context, message):
