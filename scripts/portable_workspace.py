@@ -21,6 +21,10 @@ def configure():
         raise FileNotFoundError('Missing bundled FFmpeg.')
     for path in (python, model / 'config.json', model / 'model.safetensors',
                  basic / 'basic_pitch/saved_models/icassp_2022/nmp.onnx',
+                 ROOT / 'Transkun/Packages/transkun/pretrained/2.0.pt',
+                 ROOT / 'Transkun/Packages/transkun/pretrained/2.0.conf',
+                 ROOT / 'Transkun/Packages/torchaudio/__init__.py',
+                 ROOT / 'scripts/transkun_worker.py',
                  UI / 'PySide6/plugins/platforms/qwindows.dll'):
         if not path.is_file() or not path.stat().st_size:
             raise FileNotFoundError(str(path.relative_to(ROOT)))

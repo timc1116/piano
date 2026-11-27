@@ -26,9 +26,7 @@ def local_backends():
     basic = find_spec('basic_pitch')
     # Choose weights based on basic.
     weights = (Path(basic.origin).parent / 'saved_models/icassp_2022/nmp.onnx') if basic else Path('__missing__')
-    files = {'basic-pitch': [weights], 'transkun': [
-        ROOT / '.venv-transkun/Lib/site-packages/transkun/pretrained/2.0.pt',
-        ROOT / '.venv-transkun/Lib/site-packages/transkun/pretrained/2.0.conf']}
+    files = {'basic-pitch': [weights], 'transkun': []}
     # Process row from rows.
     for row in rows:
         row['available'] = row['available'] and all(p.is_file() and p.stat().st_size for p in files[row['name']])

@@ -117,7 +117,12 @@ def test_backend_statuses_are_runtime_checks_without_loading_models(tmp_path, mo
     assert rows[0]['available'] is True
     assert rows[1]['available'] is False
     (tmp_path / '.venv-transkun' / 'Scripts').mkdir(parents=True)
-    (tmp_path / '.venv-transkun' / 'Scripts' / 'python.exe').write_bytes(b'')
+    (tmp_path / '.venv-transkun' / 'Scripts' / 'python.exe').write_bytes(b'fixture')
     (tmp_path / 'scripts').mkdir()
-    (tmp_path / 'scripts' / 'transkun_worker.py').write_text('')
+    (tmp_path / 'scripts' / 'transkun_worker.py').write_text('# fixture')
+    assert workflow.backend_statuses(tmp_path)[1]['available'] is False
+    model = tmp_path / '.venv-transkun/Lib/site-packages/transkun/pretrained'
+    model.mkdir(parents=True)
+    for name in ('2.0.pt', '2.0.conf'):
+        (model / name).write_bytes(b'fixture')
     assert workflow.backend_statuses(tmp_path)[1]['available'] is True

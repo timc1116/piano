@@ -5,6 +5,7 @@ import json
 import shutil
 import subprocess
 import zipfile
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,8 +107,59 @@ def duet(build,stage):
                  dict(package='DuET model',revision=MODEL_REV,sha256=MODEL_SHA)])
     (stage/'Third Party/Build-Inputs.json').write_text(json.dumps(deps,indent=2),encoding='utf8')
 
+TRANSKUN_WHEEL_SHA = "7d7f5bf88b0d21f7da0415b089cff3bcbcbdda04e1a3c9719964947942c859fe"
+TRANSKUN_WEIGHT_SHA = "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c"
+TRANSKUN_CONFIG_SHA = "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6"
+
+
+def transkun(inputs, stage):
+    """Bundle the pinned worker overlay without duplicating CPU Python or Torch."""
+    source = inputs / "Packages"
+    packages = stage / "Transkun/Packages"
+    manifest = stage / "Third Party/Build-Inputs.json"
+    if packages.exists() or not (stage / "DuET/Runtime/python.exe").is_file():
+        raise ValueError("Build DuET first, then add Transkun once to a fresh stage.")
+    assets = source / "transkun/pretrained"
+    for path, expected in [(assets / "2.0.pt", TRANSKUN_WEIGHT_SHA),
+                           (assets / "2.0.conf", TRANSKUN_CONFIG_SHA)]:
+        if sha(path) != expected:
+            raise ValueError("Transkun asset checksum mismatch: " + path.name)
+    if not (source / "transkun-2.0.1.dist-info/LICENSE").is_file():
+        raise ValueError("Missing original Transkun license.")
+    if not (source / "torchaudio/__init__.py").is_file():
+        raise ValueError("Missing bundled torchaudio.")
+    if (source / "torch").exists() or list(source.glob("torch-*.dist-info")):
+        raise ValueError("The Transkun overlay must not replace bundled Torch.")
+    deps = []
+    for report in ("transkun-install.json", "torchaudio-install.json"):
+        for item in json.loads((inputs / report).read_text(encoding="utf8"))["install"]:
+            download = item["download_info"]
+            deps.append(dict(package=item["metadata"]["name"],
+                             version=item["metadata"]["version"],
+                             url=download["url"],
+                             sha256=download["archive_info"]["hashes"]["sha256"]))
+    indexed = {re.sub(r"[-_.]+", "-", item["package"].lower()): item for item in deps}
+    if indexed.get("transkun", {}).get("sha256") != TRANSKUN_WHEEL_SHA:
+        raise ValueError("Transkun dependency report does not match the pinned upstream wheel.")
+    if indexed.get("torchaudio", {}).get("version") != "2.5.1+cpu":
+        raise ValueError("The CPU torchaudio build must match shipped CPU Torch.")
+    for line in (ROOT / "requirements-transkun-windows-py311.lock.txt").read_text(encoding="utf8").splitlines():
+        if line and not line.startswith("#"):
+            name, version = line.split("==")
+            if name != "torch" and indexed.get(name, {}).get("version") != version:
+                raise ValueError("Missing or wrong Transkun dependency: " + name)
+    runtime(source, packages)
+    copy(ROOT / "requirements-transkun-windows-py311.lock.txt",
+         stage / "Third Party/requirements-transkun-windows-py311.lock.txt")
+    main_deps = json.loads(manifest.read_text(encoding="utf8"))
+    if not any(x.get("package") == "torch" and x.get("version") == "2.5.1+cpu" for x in main_deps):
+        raise ValueError("Missing matching CPU Torch in the core build.")
+    main_deps.extend(dict(item, component="Transkun") for item in deps)
+    manifest.write_text(json.dumps(main_deps, indent=2), encoding="utf8")
+
+
 def archive(stage,out):
-    for required in ('Open Piano.vbs','Runtime/python.exe','DuET/Runtime/python.exe','DuET/Model/model.safetensors','Third Party/Build-Inputs.json'):
+    for required in ('Open Piano.vbs','Runtime/python.exe','DuET/Runtime/python.exe','DuET/Model/model.safetensors','Transkun/Packages/transkun/pretrained/2.0.pt','Transkun/Packages/torchaudio/__init__.py','Third Party/Build-Inputs.json'):
         if not (stage/required).is_file():
             raise FileNotFoundError(required)
     tmp=out.with_suffix('.partial')
@@ -129,7 +181,7 @@ def archive(stage,out):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['core','duet','archive'])
+    parser.add_argument('action',choices=['core','duet','transkun','archive'])
     parser.add_argument('build',type=Path)
     parser.add_argument('stage',type=Path)
     parser.add_argument('--zip',type=Path)
@@ -139,5 +191,5 @@ if __name__=='__main__':
             parser.error('--zip is required')
         archive(args.stage,args.zip)
     else:
-        {'core':core,'duet':duet}[args.action](args.build,args.stage)
+        {'core':core,'duet':duet,'transkun':transkun}[args.action](args.build,args.stage)
 

@@ -35,3 +35,10 @@ CPU PyTorch 2.5.1 is from https://download.pytorch.org/whl/cpu/torch/
 Distribution metadata and license notices are included alongside the libraries.
 Build-Inputs.json identifies the downloaded distributions and hashes.
 
+
+Transkun 2.0.1 by Yujia Yan and contributors. The original package includes
+its pretrained checkpoint and configuration. Package and source:
+https://pypi.org/project/transkun/2.0.1/
+https://github.com/Yujia-Yan/Transkun
+See Transkun/Packages/transkun-2.0.1.dist-info/LICENSE.
+CPU torchaudio 2.5.1 is distributed with its original package notices.

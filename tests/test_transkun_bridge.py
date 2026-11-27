@@ -26,7 +26,7 @@ def test_predicted_pedal_and_unknown_confidence_contract(tmp_path):
 
 @pytest.mark.parametrize("failure", ["timeout", "exit"])
 def test_worker_failure_keeps_logs_and_never_falls_back(tmp_path, monkeypatch, failure):
-    monkeypatch.setattr(Path, "is_file", lambda _: True)
+    monkeypatch.setattr("piano_assistant.backends.transkun.transkun_parts_present", lambda _: True)
     monkeypatch.setattr("piano_assistant.backends.transkun.decode_audio", lambda *a, **k: 1)
     def fail(command, **kwargs):
         if failure == "timeout":
@@ -58,3 +58,19 @@ def test_raw_event_mapping_clips_boundaries_and_preserves_cc64(tmp_path):
     assert piece["pedals"] == [{"time": .2, "value": 127, "track": 0}, {"time": 1, "value": 0, "track": 0}]
     assert "other controllers: 1" in piece["warnings"][-1]
     assert raw[0]["start"] == -.1  # raw evidence must remain untouched
+
+def test_portable_worker_requires_nonempty_bundled_assets(tmp_path, monkeypatch):
+    from piano_assistant.backends import transkun_parts_present, transkun_runtime
+    monkeypatch.setenv("PIANO_PORTABLE", "1")
+    python, worker, weights = transkun_runtime(tmp_path)
+    assert python == tmp_path / "DuET/Runtime/python.exe"
+    assert weights == tmp_path / "Transkun/Packages/transkun/pretrained"
+    assert not transkun_parts_present(tmp_path)
+    for path in (python, worker, weights / "2.0.conf", weights / "2.0.pt"):
+        path.parent.mkdir(exist_ok=True, parents=True)
+        path.write_bytes(b"x")
+    assert transkun_parts_present(tmp_path)
+    (weights / "2.0.pt").write_bytes(b"")
+    assert not transkun_parts_present(tmp_path)
+    monkeypatch.delenv("PIANO_PORTABLE")
+    assert not transkun_parts_present(tmp_path)

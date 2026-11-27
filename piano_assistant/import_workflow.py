@@ -16,6 +16,7 @@ import time
 
 from .model import read_json, sha256
 from . import project_store
+from .backends import transkun_parts_present
 
 
 # Assemble the tuple for audio extensions.
@@ -33,16 +34,14 @@ def backend_statuses(root=None):
     root = Path(root or Path(__file__).resolve().parent.parent)
     # Collect the selected entries as basic missing.
     basic_missing = [name for name in ('basic_pitch', 'onnxruntime') if find_spec(name) is None]
-    # Divide to calculate transkun python.
-    transkun_python = root / '.venv-transkun' / 'Scripts' / 'python.exe'
-    # Divide to calculate transkun worker.
-    transkun_worker = root / 'scripts' / 'transkun_worker.py'
+    # Keep discovery in sync with the worker's actual layout.
+    transkun_available = transkun_parts_present(root)
     return [
         dict(name='basic-pitch', available=not basic_missing,
              detail=('主环境已就绪' if not basic_missing else
                      '缺少本地组件：' + ', '.join(basic_missing))),
-        dict(name='transkun', available=transkun_python.is_file() and transkun_worker.is_file(),
-             detail=('独立 CPU 环境已就绪' if transkun_python.is_file() and transkun_worker.is_file()
+        dict(name='transkun', available=transkun_available,
+             detail=('独立 CPU 环境已就绪' if transkun_available
                      else '尚未安装 Transkun 独立环境')),
     ]
 

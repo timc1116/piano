@@ -1,7 +1,7 @@
 Piano for Windows x64 | Noncommercial team edition
 
 Extract the whole ZIP into a short, writable folder, then double-click Open Piano.vbs.
-The app uses the included Python, audio decoder, Basic Pitch transcription model,
+The app uses the included Python, audio decoder, Transkun piano transcription model (default), Basic Pitch (alternative),
 DuET notation model and score renderer. No setup, sign-in or API key is needed.
 
 Open the materials/transcription page, select a WAV, MP3 or M4A recording, and

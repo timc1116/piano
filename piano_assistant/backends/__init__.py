@@ -1,5 +1,8 @@
 """Lazy backend discovery; importing this module loads no ML runtime."""
 
+import os
+from pathlib import Path
+
 from .base import BackendCapabilities
 
 # Use backend capabilities to compute basic pitch.
@@ -17,6 +20,27 @@ TRANSKUN = BackendCapabilities(
     velocity_source="model_prediction", calibrated_confidence=False,
     runtime="pytorch-cpu", environment=".venv-transkun (optional isolated worker)",
 )
+
+
+def transkun_runtime(root):
+    """Resolve one backend layout consistently for UI checks and worker execution."""
+    root = Path(root)
+    if os.environ.get("PIANO_PORTABLE") == "1":
+        python = root / "DuET/Runtime/python.exe"
+        packages = root / "Transkun/Packages"
+    else:
+        python = root / ".venv-transkun/Scripts/python.exe"
+        packages = root / ".venv-transkun/Lib/site-packages"
+    worker = root / "scripts/transkun_worker.py"
+    weights = packages / "transkun/pretrained"
+    return python, worker, weights
+
+
+def transkun_parts_present(root):
+    """Check for the worker and both model files without importing PyTorch."""
+    python, worker, weights = transkun_runtime(root)
+    return all(p.is_file() and p.stat().st_size
+               for p in (python, worker, weights / "2.0.pt", weights / "2.0.conf"))
 
 
 def list_backends():

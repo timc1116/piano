@@ -133,16 +133,14 @@ def diagnose(root=None, module_finder=find_spec, version_info=None, pointer_bits
         # Collect this entry in optional.
         optional.append(dict(id=module, label=label, available=available))
 
-    # Divide to calculate transkun python.
-    transkun_python = root / '.venv-transkun' / 'Scripts' / 'python.exe'
-    # Divide to calculate transkun worker.
-    transkun_worker = root / 'scripts' / 'transkun_worker.py'
+    # Use the same file checks as the transcription screen.
+    from .backends import transkun_parts_present
     backends = [
         dict(id='basic-pitch', available=(required_available.get('basic_pitch', False) and
                                           required_available.get('onnxruntime', False)),
              detail='included in the main environment'),
-        dict(id='transkun', available=transkun_python.is_file() and transkun_worker.is_file(),
-             detail='optional isolated CPU environment'),
+        dict(id='transkun', available=transkun_parts_present(root),
+             detail='isolated CPU worker and weights'),
     ]
 
     # Snapshot release as a dict.

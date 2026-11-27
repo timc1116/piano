@@ -1,6 +1,7 @@
 """Transkun-only interpreter entry point; read fixed package weights, save raw evidence."""
 from importlib.metadata import version
 from pathlib import Path
+import os
 import sys
 import time
 
@@ -10,8 +11,21 @@ from piano_assistant.backends.transkun_events import map_events
 from piano_assistant.model import new_piece, read_json, sha256, validate_piece, write_json
 
 
+PORTABLE_ASSETS = {
+    "2.0.pt": "50a80010effc2a59ffcd068a95cd2b29bd7f23a27a3515bc3ccd209c89a3d44c",
+    "2.0.conf": "d3d989214eb148230ee5df476d994dcde6af595904d3f968f1221d2e3bea5ac6",
+}
+
+
 def main():
     started = time.perf_counter()
+    portable = os.environ.get("PIANO_PORTABLE") == "1"
+    if portable:
+        # Reuse the bundled CPU Python and Torch, with only this worker seeing the overlay.
+        expected = (ROOT / "DuET/Runtime/python.exe").resolve()
+        if Path(sys.executable).resolve() != expected:
+            raise RuntimeError("Transkun did not start in the bundled CPU runtime.")
+        sys.path.insert(0, str(ROOT / "Transkun/Packages"))
     import moduleconf
     import psutil
     import soundfile as sf
@@ -21,6 +35,11 @@ def main():
     output = Path(request["output_dir"])
     package = Path(transkun.__file__).parent
     weight, config = package / "pretrained/2.0.pt", package / "pretrained/2.0.conf"
+    if portable:
+        # The upstream Torch checkpoint can execute pickle code; load only the pinned asset.
+        for asset in (weight, config):
+            if sha256(asset) != PORTABLE_ASSETS[asset.name]:
+                raise RuntimeError("Bundled Transkun asset checksum mismatch: " + asset.name)
     conf = moduleconf.parseFromFile(str(config))["Model"]
     torch.set_num_threads(4)
     model = conf.module.TransKun(conf=conf.config).to("cpu")
