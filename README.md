@@ -11,3 +11,7 @@ Piano 是一个 Windows 桌面工作区，用来转录和校对钢琴录音、�
 本地 DuET 权重和在线服务凭据不随源码提供。自动生成的谱件仍需听审或试奏。
 
 历史迭代和实验资料见 [GitHub 项目历史索引](https://github.com/timc1116/piano/blob/codex/p1b/docs/PROJECT_HISTORY.md)。
+
+## Windows 团队最新版
+
+[下载 r4 安装包](release/Piano-Windows-Team-20261127-r4.zip) · [安装说明](TEAM_WINDOWS_SETUP.md) · [Python 注释统计](docs/COMMENT_COVERAGE.md)

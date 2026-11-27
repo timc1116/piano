@@ -7,7 +7,9 @@ from .expression_evidence import expression_evidence
 
 def _sample(rows, limit):
     """Spread any truncation over the whole interval, including both endpoints."""
+    # Count items for count.
     count = len(rows)
+    # Choose selected based on count <= limit.
     selected = rows if count <= limit else [rows[round(i*(count-1)/(limit-1))] for i in range(limit)]
     return {'items': selected, 'total': count, 'omitted': count-len(selected),
             'sampling': 'all' if count <= limit else 'uniform chronological indices, not ranked'}
@@ -23,26 +25,39 @@ def compact_evidence(evidence):
     Pools use exact content (including fit, order and uncertainty), not chord
     names or fragment IDs. Different readings must not be merged by identity.
     """
+    # Reject this input when evidence.get('version') != 'arrangement_summary_1'.
     if evidence.get('version') != 'arrangement_summary_1':
         raise ValueError('Expected arrangement_summary_1')
+    # Use deepcopy to compute result.
     result = deepcopy(evidence)
     candidates, candidate_index = [], {}
     fragments, fragment_index = [], {}
 
     def intern(value, rows, index):
+        # Use dumps on json to compute key.
         key = json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
+        # Handle the case where key not in index.
         if key not in index:
+            # Count items for index[key].
             index[key] = len(rows)
+            # Collect value in rows.
             rows.append(value)
         return index[key]
 
+    # Process hypothesis from result['harmony'].
     for hypothesis in result['harmony']:
+        # Process window from hypothesis['windows']['items'].
         for window in hypothesis['windows']['items']:
+            # Process view from window['views'].
             for view in window['views']:
+                # Collect the selected entries as view['candidate_refs'].
                 view['candidate_refs'] = [intern(c, candidates, candidate_index)
                                           for c in view.pop('candidates')]
+    # Process relation from result['arrangement']['motif_relationships']['items'].
     for relation in result['arrangement']['motif_relationships']['items']:
+        # Process endpoint from ('from', 'to').
         for endpoint in ('from', 'to'):
+            # Use intern to compute relation[endpoint + '_ref'].
             relation[endpoint + '_ref'] = intern(relation.pop(endpoint), fragments, fragment_index)
     result['version'] = 'arrangement_summary_2'
     result['reference_tables'] = {
@@ -56,17 +71,27 @@ def compact_evidence(evidence):
 
 def expand_evidence(evidence):
     """Restore v1 content for local coverage verification, not archive validation."""
+    # Reject this input when evidence.get('version') != 'arrangement_summary_2'.
     if evidence.get('version') != 'arrangement_summary_2':
         raise ValueError('Expected arrangement_summary_2')
+    # Use deepcopy to compute result.
     result = deepcopy(evidence)
+    # Use pop on result to compute tables.
     tables = result.pop('reference_tables')
+    # Process hypothesis from result['harmony'].
     for hypothesis in result['harmony']:
+        # Process window from hypothesis['windows']['items'].
         for window in hypothesis['windows']['items']:
+            # Process view from window['views'].
             for view in window['views']:
+                # Collect the selected entries as view['candidates'].
                 view['candidates'] = [deepcopy(tables['chord_candidates'][i])
                                       for i in view.pop('candidate_refs')]
+    # Process relation from result['arrangement']['motif_relationships']['items'].
     for relation in result['arrangement']['motif_relationships']['items']:
+        # Process endpoint from ('from', 'to').
         for endpoint in ('from', 'to'):
+            # Use deepcopy to compute relation[endpoint].
             relation[endpoint] = deepcopy(tables['motif_fragments'][relation.pop(endpoint + '_ref')])
     result['version'] = 'arrangement_summary_1'
     return result
@@ -84,26 +109,37 @@ def _composition_evidence_v1(piece, analysis):
                                             'reasons', 'role', 'confirmed', 'confidence') if k in row}
 
     windows = []
+    # Process hypothesis from analysis['harmony']['hypotheses'].
     for hypothesis in analysis['harmony']['hypotheses']:
         rows = []
+        # Process window from hypothesis['windows'].
         for window in hypothesis['windows']:
+            # Skip this entry when not nearby(window).
             if not nearby(window):
                 continue
+            # Use compact span to compute row.
             row = compact_span(window)
+            # Read row['held_note_ids'] from window['held_note_ids'].
             row['held_note_ids'] = window['held_note_ids']
             row['pedal_note_ids'] = window['pedal_note_ids']
+            # Collect the selected entries as row['views'].
             row['views'] = [{
                 'basis': view['basis'], 'status': view['status'],
                 # Keep every competing interpretation, without repeated note arrays.
                 'candidates': [{k: c[k] for k in ('symbol', 'chord_pitch_classes', 'extra_pitch_classes', 'fit')}
                                for c in view['candidates']]
             } for view in window['interpretations']]
+            # Collect row in rows.
             rows.append(row)
+        # Collect this entry in windows.
         windows.append({'id': hypothesis['id'], 'windows': _sample(rows, 48)})
 
+    # Collect the selected entries as groups.
     groups = [compact_span(row) for row in analysis['segments'] if nearby(row)]
     structure = analysis['melodic_structure']['structure']
+    # Collect the selected entries as phrases.
     phrases = [compact_span(row) for row in structure['phrase_candidates'] if nearby(row)]
+    # Collect the selected entries as strands.
     strands = [compact_span(row) for row in analysis['melodic_structure']['strands'] if nearby(row)]
     return {
         'version': 'arrangement_summary_1', 'read_only_context_range': {'start': start, 'end': end},
@@ -130,41 +166,62 @@ def arrangement_evidence(piece, analysis, start, end):
     Kept in versioned evidence rather than request.context: historical context is
     compared exactly during archive replay and must retain its original shape.
     """
+    # Look up 'notes' on piece for notes.
     notes = piece.get('notes', [])
+    # Look up 'rhythm' on analysis for rhythm.
     rhythm = analysis.get('rhythm', {})
+    # Look up 'melodic_structure' on analysis for melodic.
     melodic = analysis.get('melodic_structure', {})
+    # Look up 'structure' on melodic for structure.
     structure = melodic.get('structure', {})
 
     def nearby(row):
         return row['start'] < end and row['end'] > start
 
+    # Select.
     def select(row, keys):
         return {key: deepcopy(row[key]) for key in keys if key in row}
 
     def density(row):
+        # Use select to compute result.
         result = select(row, ('start', 'end', 'note_onset_count', 'distinct_onset_count',
                               'notes_per_second', 'distinct_onsets_per_second'))
+        # Collect the selected entries as attacks.
         attacks = [n for n in notes if row['start'] <= n['start'] < row['end']]
+        # Choose result['attack_pitch_range'] based on attacks.
         result['attack_pitch_range'] = [min(n['pitch'] for n in attacks), max(n['pitch'] for n in attacks)] if attacks else None
+        # Choose result['attack_velocity_range'] based on attacks.
         result['attack_velocity_range'] = [min(n['velocity'] for n in attacks), max(n['velocity'] for n in attacks)] if attacks else None
         return result
 
     span_keys = ('start', 'end', 'note_ids', 'status', 'basis', 'label', 'strand_id')
+    # Look up 'section_candidates' on structure for sections.
     sections = structure.get('section_candidates', [])
+    # Look up 'density_windows' on rhythm for windows.
     windows = rhythm.get('density_windows', [])
+    # Index the selected entries as fragments.
     fragments = {r['id']: r for r in melodic.get('fragments', [])}
     relationships = []
+    # Process relation from melodic.get('relationships', []).
     for relation in melodic.get('relationships', []):
         a, b = (fragments.get(relation[key]) for key in ('from_fragment_id', 'to_fragment_id'))
+        # Skip this entry when a is None or b is None or (not (nearby(a) or nearby(b))).
         if a is None or b is None or not (nearby(a) or nearby(b)):
             continue
+        # Use select to compute row.
         row = select(relation, ('id', 'kind', 'shift_semitones', 'rhythm_relation', 'rhythm_scale',
                                 'rhythm_basis', 'same_candidate_strand', 'status', 'confirmed', 'confidence'))
+        # Combine the values for keys.
         keys = span_keys + ('id', 'intervals_semitones', 'contour', 'ioi', 'durations', 'rhythm_basis')
+        # Use select to compute row['from'].
         row['from'] = select(a, keys)
+        # Use select to compute row['to'].
         row['to'] = select(b, keys)
+        # Collect row in relationships.
         relationships.append(row)
+    # Sort on relationships.
     relationships.sort(key=lambda row: (row['from']['start'], row['to']['start']))
+    # Use counter to compute sources.
     sources = Counter(n.get('velocity_source') or 'unknown' for n in notes)
     return {
         'version': 'arrangement_evidence_1',

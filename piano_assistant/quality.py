@@ -41,19 +41,24 @@ def review_quality(piece):
     later attack groups; density uses one-second half-open windows. Thresholds
     are not calibrated, and every result requires listening against the source.
     """
+    # Read duplicate from RULES['possible_duplicate'].
     duplicate = RULES["possible_duplicate"]
     resonance = RULES["possible_resonance"]
     density = RULES["high_onset_density"]
     activation_threshold = RULES["transcription_review"]["activation_below"]
+    # Order the entries for notes.
     notes = sorted(piece["notes"], key=lambda n: (n["start"], n["pitch"], n["id"]))
     flags = []
     # This legacy signal is distinct from the provenance-gated shape heuristics below.
     for n in notes:
         if n.get("activation_score") is not None and n["activation_score"] < activation_threshold:
+            # Collect this entry in flags.
             flags.append(_flag("transcription_review", [n],
                                {"activation_score": n["activation_score"], "threshold": activation_threshold},
                                "较低模型激活；先核对录音，不据此判断弹错或自动改音。"))
+    # Collect the selected entries as eligible.
     eligible = [n for n in notes if n.get("origin") == "audio_transcription"]
+    # Assemble the mapping for metadata.
     metadata = {"rules_version": "0.6-3C.1", "method": "uncalibrated_heuristics",
                 "confidence": None, "thresholds": deepcopy(RULES),
                 "scope": "retained_audio_notes_per_track_program",
@@ -66,49 +71,75 @@ def review_quality(piece):
                                 "低激活仅复述已有 activation_score；残响规则仅适用于 Basic Pitch 的声学结束语义。"]}
     # Separate tracks/programs so coincident notes in different parts are not duplicates.
     tracks = defaultdict(list)
+    # Process n from eligible.
     for n in eligible:
+        # Collect n in tracks[n.get('track', 0), n.get('program', 0)].
         tracks[(n.get("track", 0), n.get("program", 0))].append(n)
+    # Process track notes from tracks.values().
     for track_notes in tracks.values():
+        # Create by pitch buckets on first use.
         by_pitch = defaultdict(list)
+        # Process n from track_notes.
         for n in track_notes:
+            # Collect n in by_pitch[n['pitch']].
             by_pitch[n["pitch"]].append(n)
+        # Process same pitch from by_pitch.values().
         for same_pitch in by_pitch.values():
+            # Process i, a from enumerate(same_pitch).
             for i, a in enumerate(same_pitch):
+                # Process b from same_pitch[i + 1:].
                 for b in same_pitch[i + 1:]:
+                    # Subtract to find gap.
                     gap = b["start"] - a["start"]
                     # Notes are sorted by start; later pairs cannot qualify past this gap.
                     if gap > duplicate["max_onset_gap_seconds"] + 1e-9:
                         break
+                    # Take the largest value for overlap.
                     overlap = max(0., min(a["end"], b["end"]) - b["start"])
                     # Normalize by the shorter note so the test is symmetric in duration.
                     ratio = overlap / min(a["end"] - a["start"], b["end"] - b["start"])
+                    # Handle the case where ratio >= duplicate['min_overlap_ratio'] - 1e-09.
                     if ratio >= duplicate["min_overlap_ratio"] - 1e-9:
+                        # Collect this entry in flags.
                         flags.append(_flag("possible_duplicate", [a, b],
                                            {"pitch": a["pitch"], "onset_gap_seconds": gap,
                                             "overlap_ratio_of_shorter_note": ratio},
                                            "同音高起音相距不超过 30 ms，重叠至少占较短音的 80%；疑似重复音，也可能是有意叠奏，请回听后确认。"))
+        # Handle the case where metadata['resonance_status'] == 'assessed'.
         if metadata["resonance_status"] == "assessed":
+            # Process n from track_notes.
             for n in track_notes:
+                # Skip this entry when n['end'] - n['start'] < resonance['min_duration_seconds'].
                 if n["end"] - n["start"] < resonance["min_duration_seconds"]:
                     continue
+                # Collect the selected entries as later.
                 later = [b for b in track_notes if n["start"] + resonance["onset_group_seconds"] < b["start"] < n["end"]]
                 anchors = []
+                # Process b from later.
                 for b in later:
                     # Compare to each group's first attack, not a chaining neighbor.
                     if not anchors or b["start"] - anchors[-1] > resonance["onset_group_seconds"]:
+                        # Collect b['start'] in anchors.
                         anchors.append(b["start"])
+                # Handle the case where len(anchors) >= resonance['min_later_onset_groups'].
                 if len(anchors) >= resonance["min_later_onset_groups"]:
+                    # Collect this entry in flags.
                     flags.append(_flag("possible_resonance", [n] + later,
                                        {"sustained_note_id": n["id"], "duration_seconds": n["end"] - n["start"],
                                         "later_onset_groups": len(anchors), "group_starts": anchors},
                                        "音符持续至少 2 秒并跨越至少 3 组后续起音；可能有残响尾音堆叠，也可能是有意长音或踏板。仅凭音符无法区分，请核对录音，勿自动截短。"))
+        # Collect the selected entries as starts.
         starts = [n["start"] for n in track_notes]
         i = 0
+        # Keep processing while i < len(track_notes).
         while i < len(track_notes):
+            # Combine the values for stop.
             stop = starts[i] + density["window_seconds"]
             # bisect_left makes the count cover [start, stop), excluding the right edge.
             j = bisect_left(starts, stop, lo=i)
+            # Handle the case where j - i >= density['min_notes'].
             if j - i >= density["min_notes"]:
+                # Collect this entry in flags.
                 flags.append(_flag("high_onset_density", track_notes[i:j],
                                    {"window_start": starts[i], "window_end_exclusive": stop,
                                     "onset_count": j - i, "notes_per_second": (j - i) / density["window_seconds"]},
@@ -117,7 +148,9 @@ def review_quality(piece):
                 i = j
             else:
                 i += 1
+    # Handle the case where no notes.
     if not notes:
+        # Collect this entry in flags.
         flags.append({"kind": "no_notes", "note_ids": [], "start": 0,
                       "end": piece["duration_seconds"], "status": "needs_listening_review",
                       "confidence": None, "evidence": {"note_count": 0},

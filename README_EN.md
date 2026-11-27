@@ -11,3 +11,7 @@ Piano is a Windows desktop workspace for transcribing and editing piano recordin
 DuET weights and online service credentials are not included. Automatically generated scores should be checked against the recording.
 
 For earlier iterations and experiments, see the [GitHub project history index](https://github.com/timc1116/piano/blob/codex/p1b/docs/PROJECT_HISTORY.md).
+
+## Current Windows team build
+
+[Download the r4 ZIP](release/Piano-Windows-Team-20261127-r4.zip) · [Setup](TEAM_WINDOWS_SETUP.md) · [Python comment coverage](docs/COMMENT_COVERAGE.md)

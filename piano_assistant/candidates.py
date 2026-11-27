@@ -32,13 +32,16 @@ def digest(value):
     return hashlib.sha256(encoded(value)).hexdigest()
 
 
+# Parse response.
 def parse_response(text):
     """Parse one bounded JSON object and reject duplicate keys or non-finite values."""
     if not isinstance(text, str) or len(text.encode('utf-8')) > MAX_BYTES:
         raise ValueError('Candidate response exceeds size limit')
     def pairs(items):
         result = {}
+        # Process key, value from items.
         for key, value in items:
+            # Reject this input when key in result.
             if key in result:
                 raise ValueError('Duplicate JSON field: ' + key)
             result[key] = value
@@ -57,10 +60,13 @@ def _short(value, depth=0):
     # Explicitly bounded evidence preview, never permission data or note lists.
     if depth > 7:
         return {'preview_omitted': True}
+    # Exit early when isinstance(value, dict).
     if isinstance(value, dict):
         return {k: _short(v, depth+1) for k, v in value.items() if k not in ('path', 'source')}
+    # Exit early when isinstance(value, list).
     if isinstance(value, list):
         return [_short(v, depth+1) for v in value[:8]]
+    # Exit early when isinstance(value, str).
     if isinstance(value, str):
         return value[:400]
     return value
@@ -75,9 +81,12 @@ def request_context(piece):
     """
     from .listening_review import review_state
     from .review_marks import marks_state
+    # Validate piece.
     validate_piece(piece)
+    # Reject this input when 'protection' not in piece.
     if 'protection' not in piece:
         raise ValueError('Save an explicit editing range before generating candidates')
+    # Reject this input when len(piece['notes']) > 2000.
     if len(piece['notes']) > 2000:
         raise ValueError('This candidate protocol supports at most 2000 notes')
     fields = ('id', 'pitch', 'start', 'end', 'velocity', 'track', 'program', 'origin', 'confidence')
@@ -86,22 +95,31 @@ def request_context(piece):
                'review_state': review_state(piece)['status'], 'review_marks': marks_state(piece),
                'tempo': deepcopy(piece['tempo']), 'meter': deepcopy(piece['meter']),
                'pedals': deepcopy(piece.get('pedals', []))}
+    # Process each key.
     for key in ('protection', 'constraints', 'annotations', 'time_grid'):
+        # Use deepcopy to compute context[key].
         context[key] = deepcopy(piece.get(key))
     return context
 
 
+# Build request.
 def build_request(piece, revision, intent, request_id=None):
     from .analysis import analyze
     from .composition_context import composition_evidence
     from .melody_flow import melody_flow_evidence
     from .melody_judgment import melody_role_hypotheses, joint_melody_diagnosis
+    # Text.
     _text(intent, 'creative intent', 4000)
+    # Reject this input when type(revision) is not int or revision < 0.
     if type(revision) is not int or revision < 0:
         raise ValueError('Invalid project revision')
+    # Use request context to compute context.
     context = request_context(piece)
+    # Use analyze to compute evidence.
     evidence = analyze(piece)
+    # Use melody role hypotheses to compute roles.
     roles = melody_role_hypotheses(piece, evidence)
+    # Snapshot request as a dict.
     request = dict(version='1', request_id=request_id or uuid.uuid4().hex,
                    source=source_reference(piece), revision=revision, intent=intent,
                    context=context, evidence={'source': source_reference(piece),
@@ -110,31 +128,39 @@ def build_request(piece, revision, intent, request_id=None):
                    'melody_flow': melody_flow_evidence(piece, evidence, roles),
                    'melody_diagnosis': joint_melody_diagnosis(piece, evidence, roles),
                    'prompt_revision': 'melody_flow_judgment_2'})
+    # Use digest to compute request['sha256'].
     request['sha256'] = digest(request)
+    # Validate request.
     validate_request(piece, request)
     return request
 
 
+# Validate request.
 def validate_request(piece, request):
     if not isinstance(request, dict) or set(request) != {
             'version', 'request_id', 'source', 'revision', 'intent', 'context', 'evidence', 'sha256'}:
         raise ValueError('Invalid candidate request fields')
     if request['version'] != '1' or request['source'] != source_reference(piece):
         raise ValueError('Candidate request source mismatch')
+    # Reject this input when type(request['revision']) is not int or request['revision'] < 0.
     if type(request['revision']) is not int or request['revision'] < 0:
         raise ValueError('Invalid request revision')
+    # Text.
     _text(request['intent'], 'intent', 4000)
     if not isinstance(request['request_id'], str) or not re.fullmatch('[a-zA-Z0-9_-]{1,80}', request['request_id']):
         raise ValueError('Invalid request ID')
+    # Reject this input when request['context'] != request_context(piece).
     if request['context'] != request_context(piece):
         raise ValueError('Request context does not match baseline')
     if not isinstance(request['evidence'], dict) or request['evidence'].get('source') != request['source']:
         raise ValueError('Analysis source mismatch')
+    # Index the selected entries as unsigned.
     unsigned = {k: v for k, v in request.items() if k != 'sha256'}
     if len(encoded(request)) > MAX_BYTES or request['sha256'] != digest(unsigned):
         raise ValueError('Invalid request fingerprint or size')
 
 
+# Validate slot.
 def validate_slot(slot):
     """Validate the flat strategy contract and dependency-group operation limits.
 
@@ -146,36 +172,55 @@ def validate_slot(slot):
         raise ValueError('Invalid candidate slot fields')
     if slot['strategy'] not in STRATEGIES or slot['status'] not in ('proposed', 'unavailable'):
         raise ValueError('Invalid candidate strategy/status')
+    # Text.
     _text(slot['reason'], 'candidate reason')
     groups = slot['groups']
+    # Reject this input when not isinstance(groups, list) or len(groups) > 8.
     if not isinstance(groups, list) or len(groups) > 8:
         raise ValueError('At most eight dependency groups allowed')
+    # Reject this input when (slot['status'] == 'proposed') != bool(groups).
     if (slot['status'] == 'proposed') != bool(groups):
         raise ValueError('Proposed candidates need groups; unavailable candidates must have none')
+    # Assemble the tuple for group ids, note ids.
     group_ids, note_ids = set(), set()
     total = 0
+    # Process group from groups.
     for group in groups:
         if not isinstance(group, dict) or set(group) != {'id', 'reason', 'operations'}:
             raise ValueError('Invalid dependency group fields')
+        # Text.
         _text(group['id'], 'group ID', 80)
+        # Text.
         _text(group['reason'], 'group reason')
+        # Reject this input when group['id'] in group_ids.
         if group['id'] in group_ids:
             raise ValueError('Duplicate group ID')
+        # Collect group['id'] in group ids.
         group_ids.add(group['id'])
         operations = group['operations']
+        # Reject this input when not isinstance(operations, list) or not operations.
         if not isinstance(operations, list) or not operations:
             raise ValueError('Empty dependency group')
+        # Accumulate total for this step.
         total += len(operations)
+        # Reject this input when total > 128.
         if total > 128:
             raise ValueError('At most 128 operations per candidate')
+        # Process operation from operations.
         for operation in operations:
+            # Reject this input when not isinstance(operation, dict).
             if not isinstance(operation, dict):
                 raise ValueError('Invalid candidate operation')
+            # Look up 'note_id' on operation for ident.
             ident = operation.get('note_id')
+            # Text.
             _text(ident, 'note ID', 160)
+            # Text.
             _text(operation.get('reason'), 'operation reason')
+            # Reject this input when ident in note_ids.
             if ident in note_ids:
                 raise ValueError('One operation per note ID across all groups')
+            # Collect ident in note ids.
             note_ids.add(ident)
 
 
@@ -185,6 +230,7 @@ def sound_signature(piece):
                          int(round(n['start'] * 1920)), int(round(n['end'] * 1920))) for n in piece['notes']))
 
 
+# Apply candidate.
 def apply_candidate(piece, plan, check_subsets=True):
     """Replay a candidate plan and verify all independently acceptable subsets.
 
@@ -199,27 +245,40 @@ def apply_candidate(piece, plan, check_subsets=True):
         raise ValueError('Creative candidate source/kind mismatch')
     if not isinstance(plan['request_sha256'], str) or not re.fullmatch('[a-f0-9]{64}', plan['request_sha256']):
         raise ValueError('Invalid request fingerprint')
+    # Request context.
     request_context(piece)
     slot = plan['slot']
+    # Validate slot.
     validate_slot(slot)
+    # Reject this input when slot['status'] != 'proposed'.
     if slot['status'] != 'proposed':
         raise ValueError('Unavailable candidate has no playable version')
     groups = slot['groups']
+    # Apply.
     def apply(groups_to_apply):
+        # Snapshot internal as a dict.
         internal = dict(version='1', kind='creative_modification', source=plan['source'],
                         operations=[deepcopy(op) for g in groups_to_apply for op in g['operations']])
+        # Use apply note plan to compute result.
         result = _apply_note_plan(piece, internal, 'creative_modification')
+        # Validate midi export.
         validate_midi_export(result)
+        # Reject this input when sound_signature(result) == sound_signature(piece).
         if sound_signature(result) == sound_signature(piece):
             raise ValueError('Candidate has no encoded musical change')
         return result
     # Every independently selectable subset must remain safe, including MIDI conflicts.
     if check_subsets:
+        # Process count from range(1, len(groups)).
         for count in range(1, len(groups)):
+            # Process subset from itertools.combinations(groups, count).
             for subset in itertools.combinations(groups, count):
+                # Apply.
                 apply(subset)
+    # Use apply to compute result.
     result = apply(groups)
     result['candidate'] = {'plan': deepcopy(plan)}
+    # Combine the values for result['version_id'].
     result['version_id'] = 'candidate-' + digest({'piece': piece, 'plan': plan})[:20]
     return validate_transition(piece, result)
 
@@ -232,37 +291,51 @@ def evaluate_response(piece, request, response):
     and revision compatibility across the complete three-strategy response.
     """
     from .revision import compare
+    # Validate request.
     validate_request(piece, request)
     if not isinstance(response, dict) or set(response) != {'version', 'request_sha256', 'source', 'candidates'}:
         raise ValueError('Invalid response envelope')
     if (response['version'] != '1' or response['source'] != request['source']
             or response['request_sha256'] != request['sha256'] or len(encoded(response)) > MAX_BYTES):
         raise ValueError('Response source/fingerprint/size mismatch')
+    # Read slots from response['candidates'].
     slots = response['candidates']
     if (not isinstance(slots, list) or len(slots) != 3
             or any(not isinstance(s, dict) for s in slots)
             or [s.get('strategy') for s in slots] != list(STRATEGIES)):
         raise ValueError('Response must contain the three ordered strategy slots')
     results, pieces, signatures = [], {}, set()
+    # Process slot from slots.
     for slot in slots:
         summary = {'strategy': slot['strategy']}
         try:
+            # Validate slot.
             validate_slot(slot)
+            # Handle the case where slot['status'] == 'unavailable'.
             if slot['status'] == 'unavailable':
+                # Merge these entries into summary.
                 summary.update(status='unavailable', reason=slot['reason'])
             else:
+                # Snapshot plan as a dict.
                 plan = dict(version='1', kind='creative_candidate', source=request['source'],
                             request_sha256=request['sha256'], slot=slot)
+                # Use apply candidate to compute candidate.
                 candidate = apply_candidate(piece, plan)
+                # Use sound signature to compute signature.
                 signature = sound_signature(candidate)
+                # Reject this input when signature in signatures.
                 if signature in signatures:
                     raise ValueError('Duplicate encoded music across candidates')
+                # Collect signature in signatures.
                 signatures.add(signature)
                 pieces[candidate['version_id']] = candidate
+                # Merge these entries into summary.
                 summary.update(status='validated', version_id=candidate['version_id'], reason=slot['reason'],
                                comparison=compare(piece, candidate))
         except (ValueError, TypeError, KeyError) as error:
+            # Merge these entries into summary.
             summary.update(status='rejected', reason=str(error))
+        # Collect summary in results.
         results.append(summary)
     return {'status': 'complete' if len(pieces) == 3 else 'partial' if pieces else 'failed',
             'slots': results, 'music_acceptance': 'not_verified', 'device_playback': 'not_tested'}, pieces

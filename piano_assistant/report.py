@@ -12,6 +12,7 @@ from .melodic_structure import melodic_structure_markdown
 
 def position_label(location):
     pos = location["position"]
+    # Handle a missing pos.
     if pos is None:
         return "仅秒级位置"
     return "%s第 %.6g 拍" % ("弱起（第0小节）" if pos["bar"] == 0 else "第%d小节" % pos["bar"], pos["beat_in_bar"])
@@ -19,8 +20,10 @@ def position_label(location):
 
 def report_markdown(piece, analysis):
     grid_message = "速度与小节：未据转录强行推断；导出 MIDI 的 120 BPM 仅用于时间编码。"
+    # Handle the case where 'time_grid' in piece.
     if "time_grid" in piece:
         grid = piece["time_grid"]
+        # Use the remainder for grid message.
         grid_message = ("时间网格：用户确认；原点 %.6g 秒，%d 段速度，%s，弱起 %.6g 四分音符拍。"
                         "原始秒级音符未量化；网格见下方配置，导出 MIDI 仍用120 BPM编码，不携带确认网格。") % (
                             grid["origin_seconds"], len(grid["tempo_map"]),
@@ -31,6 +34,7 @@ def report_markdown(piece, analysis):
              "- 时长：%.2f 秒；音符数：%d" % (piece["duration_seconds"], len(piece["notes"])),
              "- 风格：中性，根据录音判断。", "- " + grid_message, "",
              "## 调性候选", ""]
+    # Handle the case where 'time_grid' in piece.
     if "time_grid" in piece:
         lines[lines.index("## 调性候选"):lines.index("## 调性候选")] = [
             "## 用户确认的时间网格", "", "```json",
@@ -38,77 +42,114 @@ def report_markdown(piece, analysis):
     annotation_lines = ["## 音符标签与锁定", "",
                         "未列出的音符标签未知；锁定还须查看片段及声部保护。锁定保护音高、起止、力度及声部/手标签，不认证转录或可演奏性。",
                         "标签与锁定通过作品 JSON 保存，重新导入 MIDI 不会恢复。", ""]
+    # Look up 'notes' on piece.get('annotations', {}) for entries.
     entries = piece.get("annotations", {}).get("notes", [])
+    # Handle the case where entries.
     if entries:
         annotation_lines += ["| 音符 ID | 声部 / 状态 | 手 / 状态 | 锁定 |", "| --- | --- | --- | --- |"]
+        # Process entry from entries.
         for entry in entries:
+            # Collect this entry in annotation lines.
             annotation_lines.append("| %s | %s / %s | %s / %s | %s |" % (
                 entry["note_id"], entry["role"]["value"] or "未知", entry["role"]["status"],
                 entry["hand"]["value"] or "未知", entry["hand"]["status"], "是" if entry["locked"] else "否"))
     else:
         annotation_lines.append("尚未保存音符标签或持久化锁定。")
+    # Use index on lines to compute at.
     at = lines.index("## 调性候选")
+    # Combine the values for lines[at:at].
     lines[at:at] = annotation_lines + [""]
+    # Handle the case where 'constraints' in piece.
     if "constraints" in piece:
+        # Use index on lines to compute at.
         at = lines.index("## 调性候选")
         lines[at:at] = ["## 已保存的修改约束", "",
                        "受保护音符禁止修改音高、起止和力度；允许范围以秒为准，修改前后完整音符均须包含在内。",
                        "声部保护固定为保存时的音符 ID；更正标签、网格或解除普通锁不会移除这些约束。",
                        "```json", json.dumps(piece["constraints"], ensure_ascii=False, indent=2), "```", ""]
+    # Handle the case where 'protection' in piece.
     if "protection" in piece:
+        # Use index on lines to compute at.
         at = lines.index("## 调性候选")
         lines[at:at] = ["## 编辑范围与硬锁", "", "生成前核对 mode、selection、allowed_range、跨界授权和锁。所有模式均受硬锁限制。",
                        "```json", json.dumps(piece["protection"], ensure_ascii=False, indent=2), "```", ""]
+    # Handle the case where 'voice_candidates' in analysis.
     if "voice_candidates" in analysis:
+        # Use index on lines to compute at.
         at = lines.index("## 调性候选")
         lines[at:at] = [voices_markdown(analysis["voice_candidates"]), ""]
+    # Process k from analysis['key']['candidates'].
     for k in analysis["key"]["candidates"]:
+        # Collect this entry in lines.
         lines.append("- %s（轮廓相关系数 %.3f，不是正确概率）" % (k["name"], k["correlation"]))
+    # Handle the case where not analysis['key']['candidates'].
     if not analysis["key"]["candidates"]:
         lines.append("证据不足，暂不判断。")
     lines += ["", "## 局部和弦候选", "", "| 时间（秒） | 起点位置 | 新起音音符 ID | 候选 |", "| --- | --- | --- | --- |"]
+    # Process segment from analysis['segments'].
     for segment in analysis["segments"]:
         names = "; ".join(c["symbol"] + " (" + c["basis"] + ")" for c in segment["chord_candidates"]) or "未形成可靠和弦候选"
+        # Collect this entry in lines.
         lines.append("| %.2f–%.2f | %s | %s | %s |" % (segment["start"], segment["end"], position_label(segment["location"]["start"]), ", ".join(segment["note_ids"]), names))
+    # Handle the case where 'harmony' in analysis.
     if "harmony" in analysis:
         lines += ["", harmony_markdown(analysis["harmony"]), ""]
+    # Handle the case where 'functional_harmony' in analysis.
     if "functional_harmony" in analysis:
         lines += ["", functional_markdown(analysis["functional_harmony"]), ""]
+    # Handle the case where 'voice_leading' in analysis.
     if "voice_leading" in analysis:
         lines += ["", voice_leading_markdown(analysis["voice_leading"]), ""]
     rhythm = analysis["rhythm"]
+    # Handle the case where 'melodic_structure' in analysis.
     if "melodic_structure" in analysis:
         lines += ["", melodic_structure_markdown(analysis["melodic_structure"]), ""]
     lines += ["", "## 休止候选与节奏密度", "",
               "休止候选仅表示全体音符事件的空隙；踏板、余响与转录漏音可能影响听感，不能据此认定实际静音或谱面休止。",
               "小节位置仅依据用户确认网格；区间右端不含，可能标为下一小节。拍号未知或原点之前保留秒级位置。", "",
               "| 空隙（秒） | 类型 | 起点位置 | 终点位置（不含） |", "| --- | --- | --- | --- |"]
+    # Process gap from rhythm['rest_candidates'].
     for gap in rhythm["rest_candidates"]:
+        # Collect this entry in lines.
         lines.append("| %.6g–%.6g | %s | %s | %s |" % (gap["start"], gap["end"], gap["kind"],
                      position_label(gap["location"]["start"]), position_label(gap["location"]["end"])))
+    # Handle the case where not rhythm['rest_candidates'].
     if not rhythm["rest_candidates"]:
         lines.append("未发现音符事件空隙。")
     lines += ["", "密度按固定2秒窗口计算，末窗按实际长度；不同起音时刻只合并时间完全相同的起音。数值不代表复杂度或质量。", "",
               "| 时间（秒） | 音符起音数 | 不同起音时刻数 | 音符/秒 | 起音时刻/秒 |", "| --- | --- | --- | --- | --- |"]
+    # Process window from rhythm['density_windows'].
     for window in rhythm["density_windows"]:
+        # Collect this entry in lines.
         lines.append("| %.6g–%.6g | %d | %d | %.6g | %.6g |" % (
             window["start"], window["end"], window["note_onset_count"], window["distinct_onset_count"],
             window["notes_per_second"], window["distinct_onsets_per_second"]))
     lines += ["", "## 优先核对", ""]
+    # Look up 'listening_review' on analysis for review.
     review = analysis.get('listening_review', {})
     lines += ['人工听辨核对：%s；流程：%s。用户声明不等于人工真值或准确率验收，疑点继续显示。' %
               (review.get('status', 'not_verified'), review.get('workflow', 'pending')), '']
+    # Look up 'quality_review' on analysis for quality.
     quality = analysis.get("quality_review")
+    # Handle the case where quality.
     if quality:
+        # Accumulate lines for this step.
         lines += ["规则版本：%s；适用音符：%d；状态：%s。" % (
             quality["rules_version"], quality["eligible_note_count"], quality["status"]), ""]
+        # Accumulate lines for this step.
         lines += ["- " + item for item in quality["limitations"]] + [""]
+    # Process f from analysis['review_flags'].
     for f in analysis["review_flags"]:
+        # Collect this entry in lines.
         lines.append("- %.2f–%.2f：%s %s" % (f["start"], f["end"], ", ".join(f["note_ids"]), f["message"]))
+        # Handle the case where f.get('evidence').
         if f.get("evidence"):
+            # Collect this entry in lines.
             lines.append("  触发依据：`%s`" % json.dumps(f["evidence"], ensure_ascii=False, sort_keys=True))
+    # Handle the case where not analysis['review_flags'].
     if not analysis["review_flags"]:
         lines.append("未触发当前检查规则；不代表转录已验证准确。")
+    # Accumulate lines for this step.
     lines += ["", "## 限制", ""] + ["- " + w for w in piece["warnings"] + analysis["limitations"]]
     lines += ["", "## 下一步", "", "结合原录音和 critique_context.md，由 AI 给出 KEEP / MODIFY / OPTIONAL EXPERIMENT 评论。", ""]
     return "\n".join(lines)

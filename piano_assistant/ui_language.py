@@ -7,6 +7,7 @@ import weakref
 
 from .windows_data import data_path
 
+# Use data path to compute settings.
 SETTINGS = data_path('.cache/review-ui.json')
 MELODY_INTENT = '优先修整旋律线及对应伴奏。先识别可辨认的核心动机、特征节奏和乐句落点，结合曲风判断疑似犹豫、衔接生硬、拖沓或仓促、未妥善解决的张力；区分有意留白、rubato、切分与非预期停顿。允许有依据地调整旋律音高、起止、增删音，并协调伴奏的节奏、音区、疏密和和声，保留动机身份及有效表达，难度接近原版。给出具体音符与秒数、判断的不确定性及预期听感；原版合适时保留，不为流畅而机械量化或填满空隙。'
 LABELS = {'中文': 'zh', 'English': 'en'}
@@ -268,7 +269,9 @@ EN = {
 }
 DEFAULT_INTENT = '保留可辨认的旋律动机、演奏感和有效原意，判断伴奏是否支持旋律及乐句发展。可保留和声而调整织体、节奏、音区或留白，也可适度改善和声；难度接近原版，不为变化而变化，原版合适时请明确建议保留。'
 EN[DEFAULT_INTENT] = 'Preserve recognizable motifs, performed timing and effective ideas. Assess how accompaniment supports melody and phrasing. Develop texture, rhythm, register or space while retaining harmony, or refine harmony where useful. Keep difficulty close to the original; recommend keeping effective passages.'
+# Merge these entries into en.
 EN.update({'听辨核对修正': 'Listening-based correction', '本机用户': 'Local user'})
+# Merge these entries into en.
 EN.update({
     '旋律流畅性与伴奏': 'Melody flow & accompaniment',
     '应用旋律修整要求': 'Use melody refinement intent',
@@ -277,6 +280,7 @@ EN.update({
     MELODY_INTENT: 'Prioritize melody flow and its accompaniment. Identify recognizable core motifs, characteristic rhythm and phrase arrivals. Within the style, assess possible hesitation, awkward connections, dragging or rushed motion and unresolved tension. Distinguish intentional breath, rubato and syncopation from unintended pauses. Where justified, adjust melodic pitch, timing, duration or note inventory together with accompaniment rhythm, register, density and harmony. Preserve motivic identity and effective expression at similar difficulty. Cite note IDs and seconds, uncertainty and the expected audible effect. Keep effective original passages; avoid mechanical quantization or filling every gap.'
 })
 
+# Merge these entries into en.
 EN.update({
     '角色': 'Role', '确认声部角色': 'Confirm voice roles',
     '所选音符的角色 · 由你听辨确认，不自动猜最高音':
@@ -294,12 +298,14 @@ EN.update({
     '已保存 %d 个音符的角色为“%s”；音符、编辑范围和锁均未改变。':
         'Saved %d notes as “%s”; notes, editing scope, and locks are unchanged.'
 })
+# Merge these entries into en.
 EN.update({
     '语言已切换，但无法保存偏好；下次启动可能恢复默认语言。': 'Language changed, but the preference could not be saved for next time.',
     '%s，从同一选区起点播放': '%s, playing from the same selection start',
     '已取消：%s': 'Canceled: %s',
     '生成失败：%s': 'Generation failed: %s',
 })
+# Merge these entries into en.
 EN.update({
     '节拍与拍号': 'Beat & meter', '识别节拍与拍号': 'Detect beat & meter',
     '尚未识别。候选只作听辨参考，不会自动修改音符或确认拍号。':
@@ -362,6 +368,7 @@ EN.update({
         'Staged %d uniform 6/8 onset-group repairs: %s. Compare Before/After first; discard the draft if it is not better.',
     '；另%d处': '; %d more',
 })
+# Merge these entries into en.
 EN.update({
     '钢琴创作助手 · 开始': 'Piano Assistant · Start',
     '钢琴创作助手': 'Piano Assistant',
@@ -414,6 +421,7 @@ EN.update({
     '；': '; ',
     '：': ': ',
 })
+# Merge these entries into en.
 EN.update({
     'ChatGPT 账号': 'ChatGPT account', '分析与报告': 'Analysis & report',
     '刷新账号状态': 'Refresh account status', '登录 ChatGPT': 'Sign in with ChatGPT',
@@ -463,6 +471,7 @@ EN.update({
     '【未保存草稿】下方分析和原始报告仍对应保存版本；草稿尚未参与重新分析。\n\n':
         '[Unsaved draft] The analysis and raw report below still describe the saved version; the draft has not been reanalyzed.\n\n',
 })
+# Merge these entries into en.
 EN.update({
     '本机安装与更新状态': 'Local installation and update status',
     '检查本机安装': 'Check local installation',
@@ -474,6 +483,7 @@ EN.update({
         'Repair required: %s. Close the application, run the diagnostics entry, then use Install or Repair.',
     '无': 'none',
 })
+# Merge these entries into en.
 EN.update({
     '%s | %.5f–%.5f 秒 | %s | 源 %s | %s':
         '%s | %.5f–%.5f s | %s | source %s | %s',
@@ -566,6 +576,7 @@ EN.update({
     '首拍': 'Downbeat',
     '（已人工编辑）': ' (manually edited)',
 })
+# Merge these entries into en.
 EN.update({
     '%s · %d 音 · %s · 原钢琴独立保留；编辑后需重新制作试听。':
         '%s · %d notes · %s · original piano remains separate; render a new audition after editing.',
@@ -651,9 +662,11 @@ EN.update({
     '编配已取消；已有版本保持可用': 'Arrangement canceled; existing versions remain available.',
     '失败，原版本保留：%s': 'Failed; the original version is retained: %s',
 })
+# Use compile on re to compute token.
 TOKEN = re.compile(r'%[-+0-9.]*[sdf]')
 
 
+# Load language.
 def load_language(path=SETTINGS):
     try:
         value = json.loads(Path(path).read_text('utf-8'))['language']
@@ -662,26 +675,40 @@ def load_language(path=SETTINGS):
         return 'zh'
 
 
+# Group the state and operations for language.
 class Language:
+    # Set up the language state and dependencies.
     def __init__(self, language='zh'):
+        # Reject this input when language not in LABELS.values().
         if language not in LABELS.values():
             raise ValueError('Unknown UI language')
         self.language = language
+        # Start an empty mapping for bindings.
         self.bindings = {}
         self.patterns = []
+        # Process source, target from EN.items().
         for source, target in EN.items():
+            # Handle the case where TOKEN.search(source).
             if TOKEN.search(source):
+                # Use split on token to compute parts.
                 parts = TOKEN.split(source)
+                # Collect , target in patterns.
                 self.patterns.append((re.compile('^' + '(.*?)'.join(map(re.escape, parts)) + '$', re.S), target))
 
     def text(self, source, preserve_values=False):
+        # Exit early when self.language == 'zh' or not isinstance(source, str).
         if self.language == 'zh' or not isinstance(source, str):
             return source
+        # Exit early when source in EN.
         if source in EN:
             return EN[source]
+        # Process pattern, target from self.patterns.
         for pattern, target in self.patterns:
+            # Use fullmatch on pattern to compute match.
             match = pattern.fullmatch(source)
+            # Handle the case where match.
             if match:
+                # Use iter to compute values.
                 values = iter(match.groups())
                 return TOKEN.sub(
                     lambda _: next(values) if preserve_values else self.text(next(values)),
@@ -694,60 +721,92 @@ class Language:
 
     def bind(self, key, setter, source, preserve_values=False):
         self.bindings[key] = (setter, source, preserve_values)
+        # Setter.
         setter(self.text(source, preserve_values))
 
     def variable(self, master, value=''):
         return DisplayVariable(master, self, value)
 
+    # Set.
     def set(self, language):
+        # Reject this input when language not in LABELS.values().
         if language not in LABELS.values():
             raise ValueError('Unknown UI language')
         self.language = language
+        # Process setter, source, preserve values from list(self.bindings.values()).
         for setter, source, preserve_values in list(self.bindings.values()):
+            # Setter.
             setter(self.text(source, preserve_values))
 
     def widgets(self, parent):
         """Bind captions once, keeping widgets, geometry, selection and edits intact."""
         from tkinter import ttk
+        # Process widget from parent.winfo_children().
         for widget in parent.winfo_children():
             if isinstance(widget, (ttk.Label, ttk.Button, ttk.Checkbutton, ttk.LabelFrame)):
                 if 'textvariable' not in widget.keys() or not widget.cget('textvariable'):
+                    # Use cget on widget to compute source.
                     source = widget.cget('text')
+                    # Bind.
                     self.bind((str(widget), 'text'), lambda text, w=widget: w.configure(text=text), source)
+            # Handle the case where isinstance(widget, ttk.Notebook).
             if isinstance(widget, ttk.Notebook):
+                # Process tab from widget.tabs().
                 for tab in widget.tabs():
+                    # Bind.
                     self.bind((str(widget), tab), lambda text, w=widget, t=tab: w.tab(t, text=text), widget.tab(tab, 'text'))
+            # Handle the case where isinstance(widget, ttk.Treeview).
             if isinstance(widget, ttk.Treeview):
+                # Process column from ('#0', *widget.cget('columns')).
                 for column in ('#0', *widget.cget('columns')):
+                    # Bind.
                     self.bind((str(widget), column), lambda text, w=widget, c=column: w.heading(c, text=text), widget.heading(column, 'text'))
+            # Widgets.
             self.widgets(widget)
 
 
+# Group the state and operations for display variable.
 class DisplayVariable(tk.StringVar):
     """Read-only display text with its original template retained across switches."""
+    # Set up the display variable state and dependencies.
     def __init__(self, master, language, value):
         self.language = language
+        # Init on super().
         super().__init__(master)
+        # Set.
         self.set(value)
 
+    # Set.
     def set(self, value):
+        # Use ref on weakref to compute variable.
         variable = weakref.ref(self)
 
         def display(text):
+            # Use variable to compute target.
             target = variable()
+            # Use the available target.
             if target is not None:
+                # Set on string var.
                 tk.StringVar.set(target, text)
 
+        # Bind on language.
         self.language.bind(str(self), display, value, preserve_values=True)
 
 
+# Save language.
 def save_language(language, path=SETTINGS):
+    # Reject this input when language not in LABELS.values().
     if language not in LABELS.values():
         raise ValueError('Unknown UI language')
+    # Use path to compute path.
     path = Path(path)
+    # Mkdir on parent.
     path.parent.mkdir(parents=True, exist_ok=True)
+    # Use with suffix on path to compute temporary.
     temporary = path.with_suffix('.tmp')
+    # Write text on temporary.
     temporary.write_text(json.dumps({'language': language}), encoding='utf-8')
+    # Replace on temporary.
     temporary.replace(path)
 
 

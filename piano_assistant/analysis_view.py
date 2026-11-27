@@ -2,14 +2,21 @@
 
 
 def analysis_summary(piece, analysis, review, language='en'):
+    # Collect the selected entries as confirmed roles.
     confirmed_roles = [row for row in piece.get('annotations', {}).get('notes', [])
                        if row.get('role', {}).get('status') == 'user_confirmed']
+    # Look up 'time_grid' on piece for grid.
     grid = piece.get('time_grid')
+    # Look up 'candidates' on analysis.get('key', {}) for key candidates.
     key_candidates = analysis.get('key', {}).get('candidates', [])
+    # Total the values for chord candidates.
     chord_candidates = sum(len(row.get('chord_candidates', []))
                            for row in analysis.get('segments', []))
+    # Count items for motif candidates.
     motif_candidates = len(analysis.get('motif_candidates', []))
+    # Look up 'review_flags' on analysis for flags.
     flags = analysis.get('review_flags', [])
+    # Handle the case where language == 'en'.
     if language == 'en':
         lines = [
             'This is a program-generated evidence summary, not an aesthetic verdict or a claim that AI heard the recording.', '',
@@ -32,11 +39,15 @@ def analysis_summary(piece, analysis, review, language='en'):
                 review.get('status', 'not_verified'), len(confirmed_roles),
                 'confirmed' if grid and grid.get('status') == 'user_confirmed' else 'unconfirmed'),
         ]
+        # Handle the case where flags.
         if flags:
             lines += ['', 'Priority listening checks:']
+            # Accumulate lines for this step.
             lines += ['- %.2f–%.2f s: %s' % (row['start'], row['end'], row['message'])
                       for row in flags[:12]]
+            # Handle the case where len(flags) > 12.
             if len(flags) > 12:
+                # Collect this entry in lines.
                 lines.append('- %d more; see the raw report.' % (len(flags) - 12))
         return '\n'.join(lines)
     lines = [
@@ -60,10 +71,14 @@ def analysis_summary(piece, analysis, review, language='en'):
             review.get('status', 'not_verified'), len(confirmed_roles),
             '已确认' if grid and grid.get('status') == 'user_confirmed' else '未确认'),
     ]
+    # Handle the case where flags.
     if flags:
         lines += ['', '优先回听：']
+        # Accumulate lines for this step.
         lines += ['- %.2f–%.2f 秒：%s' % (row['start'], row['end'], row['message'])
                   for row in flags[:12]]
+        # Handle the case where len(flags) > 12.
         if len(flags) > 12:
+            # Collect this entry in lines.
             lines.append('- 另有 %d 处，详见原始报告。' % (len(flags) - 12))
     return '\n'.join(lines)
