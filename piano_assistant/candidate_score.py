@@ -5,6 +5,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from . import duet_review as duet
+from .windows_data import portable
 
 SCHEMA = 'candidate-stems-v1'
 SOLO_PREFIX = 'Standalone-Piano-'
@@ -376,7 +377,9 @@ def generate_parts(doc, folder, *, standalone_piano=False):
                 pages[key]=duet.render_musicxml(xml)
             except (OSError, ValueError, RuntimeError):
                 continue
-        # Use with suffix on xml to compute midi.
+        # Portable previews and XML exports work without a host notation editor.
+        if portable():
+            continue
         midi = xml.with_suffix('.mid')
         try:
             # Run process on duet.

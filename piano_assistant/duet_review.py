@@ -16,6 +16,7 @@ from .atomic_publish import publish_new_file
 from .keyboard_draft import check_file, split_hands
 from .keyboard_score import notation
 from .score_view import MUSESCORE, render_musicxml, run_process
+from .windows_data import portable
 from .workspace_model import snapshot
 
 PARTS = ('Piano', 'Violin', 'Ensemble')
@@ -529,12 +530,16 @@ def piano_events(doc, folder):
     piano_wav = folder/'analysis.wav'
     # Write on sf.
     sf.write(piano_wav,samples,rate,subtype='PCM_16')
-    # Divide to calculate python.
-    python = Path(__file__).resolve().parents[1]/'.venv-transkun/Scripts/python.exe'
-    # Divide to calculate raw.
     raw = folder/'transcription.mid'
-    # Run process.
-    run_process([python,'-m','transkun.transcribe',piano_wav,raw],timeout=600)
+    if portable():
+        from .backends import get_backend
+        from .backends.base import TranscriptionRequest
+        from .midi_io import export_midi
+        piece = get_backend('transkun').transcribe(TranscriptionRequest(piano_wav, folder))
+        export_midi(piece, raw)
+    else:
+        python = Path(__file__).resolve().parents[1]/'.venv-transkun/Scripts/python.exe'
+        run_process([python,'-m','transkun.transcribe',piano_wav,raw],timeout=600)
     instrument = pretty_midi.PrettyMIDI(str(raw)).instruments[0]
     # Order the entries for notes.
     notes = sorted((score_number(n.start,'note.start')+origin,
@@ -729,6 +734,8 @@ def generate(doc, folder, *, standalone_piano=False):
         if standalone_piano:
             # Use render aligned preview to compute previews[name].
             previews[name] = render_aligned_preview(path)
+            if portable():
+                continue
             # Use with suffix on path to compute midi.
             midi=path.with_suffix('.mid')
             try:
@@ -744,6 +751,8 @@ def generate(doc, folder, *, standalone_piano=False):
         else:
             # Use render musicxml to compute previews[name].
             previews[name] = render_musicxml(path)
+            if portable():
+                continue
             # Run process.
             run_process([MUSESCORE,'-o',path.with_suffix('.mid'),path])
             # Label midi.

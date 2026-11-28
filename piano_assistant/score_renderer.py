@@ -14,8 +14,13 @@ def render_pages(xml, cancel=None, dpi=150):
 
     # Use the font and engraving resources that are shipped inside the Verovio wheel.
     xml = Path(xml)
-    toolkit = verovio.toolkit()
-    toolkit.setResourcePath(str(Path(verovio.__file__).with_name('data')))
+    resources = Path(verovio.__file__).resolve().with_name('data')
+    # The Windows wheel's font loader accepts a relative path under a Unicode install folder.
+    if resources.is_relative_to(Path.cwd()):
+        resources = resources.relative_to(Path.cwd())
+    toolkit = verovio.toolkit(False)
+    if not toolkit.setResourcePath(str(resources)):
+        raise ValueError('Verovio could not load the bundled notation fonts.')
     options = dict(pageWidth=2100, pageHeight=2970, scale=45, adjustPageHeight=False,
                    breaks='auto', header='none', footer='none', font='Leipzig')
     if not toolkit.setOptions(options) or not toolkit.loadData(xml.read_text(encoding='utf-8-sig')):

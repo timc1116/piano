@@ -7,6 +7,7 @@ import subprocess
 import zipfile
 import re
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_SHA = '89e07104358ca55ed3c8048c3d83b224c28e4ee0aa59e76a0ab0a9189ad114e0'
@@ -134,10 +135,18 @@ def transkun(inputs, stage):
     for report in ("transkun-install.json", "torchaudio-install.json"):
         for item in json.loads((inputs / report).read_text(encoding="utf8"))["install"]:
             download = item["download_info"]
-            deps.append(dict(package=item["metadata"]["name"],
-                             version=item["metadata"]["version"],
-                             url=download["url"],
-                             sha256=download["archive_info"]["hashes"]["sha256"]))
+            entry = dict(package=item["metadata"]["name"], version=item["metadata"]["version"],
+                         sha256=download["archive_info"]["hashes"]["sha256"])
+            url = urlsplit(download["url"])
+            if url.scheme == "file":
+                # pip records the absolute build-machine wheelhouse in offline install reports.
+                filename = Path(unquote(url.path)).name
+                if not filename.endswith(".whl") or sha(inputs / "wheelhouse" / filename) != entry["sha256"]:
+                    raise ValueError("Offline wheel does not match pip's report: " + filename)
+                entry["filename"] = filename
+            else:
+                entry["url"] = download["url"]
+            deps.append(entry)
     indexed = {re.sub(r"[-_.]+", "-", item["package"].lower()): item for item in deps}
     if indexed.get("transkun", {}).get("sha256") != TRANSKUN_WHEEL_SHA:
         raise ValueError("Transkun dependency report does not match the pinned upstream wheel.")
