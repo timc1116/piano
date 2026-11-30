@@ -1,5 +1,13 @@
 # Muse — 钢琴创作助手
 
+> [!IMPORTANT]
+> **下载可直接运行的 Muse r7 / Download Muse r7 for Windows x64**
+> 
+> [**Download the portable Windows demo (1.06 GB)**](https://github.com/timc1116/piano/releases/download/piano-team-windows-r7-nc/Piano-Team-Windows-x64-r7-NC.zip) · [Release notes and SHA-256](https://github.com/timc1116/piano/releases/tag/piano-team-windows-r7-nc) · [Course source code](https://github.com/timc1116/piano/tree/course/muse-dsa-source)
+> 
+> 下载后完整解压，再双击 **`Open Piano.vbs`**。请勿下载 GitHub 自动生成的 `Source code (zip)` 来运行演示。
+> Extract the full archive and double-click **`Open Piano.vbs`**. No separate Python or MuseScore installation is needed. Non-commercial trial.
+
 [English](README_EN.md) | [中文使用指南](使用指南.md) | [功能清册](FEATURES.md) | [技术与架构](docs/ARCHITECTURE.md)
 
 Muse 是一个面向 Windows 的本地钢琴创作辅助程序。它把录音或 MIDI 转换为可审阅、可纠错、可保存和可比较的钢琴作品，并保留原始素材、源绑定关系、修改权限和版本历史。
